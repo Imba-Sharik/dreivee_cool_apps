@@ -8,7 +8,7 @@ from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status
 from rest_framework.decorators import api_view, parser_classes, renderer_classes, throttle_classes
 from rest_framework.exceptions import APIException, UnsupportedMediaType, ValidationError
-from rest_framework.parsers import MultiPartParser
+from rest_framework.parsers import JSONParser, MultiPartParser
 from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
@@ -26,6 +26,10 @@ class VoiceTranscriptionThrottle(AnonRateThrottle):
     rate = "10/min"
 
 
+class VoiceAnswerThrottle(VoiceTranscriptionThrottle):
+    scope = "voice_answer"
+
+
 class VoiceUpload(serializers.Serializer):
     audio = serializers.FileField()
 
@@ -41,6 +45,15 @@ class VoiceError(serializers.Serializer):
 
 
 class VoiceAssistantResponse(VoiceTranscript):
+    answer = serializers.CharField()
+    status = serializers.ChoiceField(choices=["ok", "partial"])
+
+
+class VoiceAnswerRequest(serializers.Serializer):
+    transcript = serializers.CharField(max_length=2000)
+
+
+class VoiceAnswerResponse(serializers.Serializer):
     answer = serializers.CharField()
     status = serializers.ChoiceField(choices=["ok", "partial"])
 
@@ -119,6 +132,25 @@ def assistant_answer(transcript):
     except AssistantUnavailable:
         return {"answer": "Сейчас не могу ответить. Попробуй ещё раз.", "status": "partial"}
     return {"answer": answer, "status": "ok"}
+
+
+@extend_schema(
+    operation_id="answerVoiceTranscript",
+    description="Generate an OpenAI answer from an existing transcript.",
+    request=VoiceAnswerRequest,
+    responses={200: VoiceAnswerResponse, 400: VoiceError, 415: VoiceError, 429: VoiceError},
+)
+@api_view(["POST"])
+@parser_classes([JSONParser])
+@renderer_classes([JSONRenderer])
+@throttle_classes([VoiceAnswerThrottle])
+def answer_voice_transcript(request):
+    if not isinstance(request.data, dict) or not isinstance(request.data.get("transcript"), str):
+        raise ValidationError({"detail": "Send a JSON object with a transcript field."})
+    serializer = VoiceAnswerRequest(data=request.data)
+    if not serializer.is_valid():
+        raise ValidationError({"detail": str(serializer.errors["transcript"][0])})
+    return Response(assistant_answer(serializer.validated_data["transcript"]))
 
 
 def sse_event(name, payload):

@@ -56,6 +56,10 @@ docker compose cp backend:/tmp/groq-stt-result.json ./groq-stt-result.json
 
 ## Текстовый ответ голосового помощника
 
+Для двух отдельных запросов сначала отправь аудио на `POST /api/voice/transcribe/` и сразу покажи возвращённый `transcript`. Затем отправь этот текст на `POST /api/voice/answer/` с `Content-Type: application/json` и телом `{"transcript":"Как настроение?"}`. Максимальная длина текста — 2000 символов.
+
+Второй маршрут вызывает OpenAI с инструкциями из `system.md` и возвращает только `answer` и `status`. При сбое OpenAI статус будет `partial`, а поле `answer` будет содержать запасную фразу.
+
 Добавь `OPENAI_API_KEY` и `OPENAI_MODEL` в корневой `.env` и пересоздай контейнер Django. Используй модель, доступную проекту OpenAI. Инструкции хранятся в [system.md](../backend/voice/prompts/system.md) и читаются один раз на процесс. После изменения файла перезапусти Django.
 
 `POST /api/voice/assistant/` принимает поле `audio` в `multipart/form-data` с теми же требованиями, что и `/api/voice/transcribe/`. Django передаёт транскрипт Groq и содержимое инструкций в отдельных полях запроса OpenAI. Данные конкретной смены пока отсутствуют, поэтому помощник сообщает об их отсутствии, если вопрос их требует.
