@@ -17,7 +17,11 @@ services:
     image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX}-backend:${IMAGE_TAG:?Set IMAGE_TAG}
     build:
       labels: *build-labels
+    env_file:
+      - path: ${VOICE_SECRETS_FILE:-/home/deploy/drivee-copilot/config/voice.env}
+        format: raw
     environment:
+      GROQ_API_KEY: !reset null
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY}
       DJANGO_PRODUCTION: "1"

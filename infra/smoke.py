@@ -27,6 +27,15 @@ def request(host, path, *, method="GET", headers=None, https=True):
         return response.status, response.headers, response.read()
 
 
+def check_voice_environment():
+    missing = [
+        name for name in ("GROQ_API_KEY", "FISH_AUDIO_API_KEY")
+        if not os.environ.get(name, "").strip()
+    ]
+    assert not missing, ("missing Django environment variables", missing)
+    print("Django voice credentials present")
+
+
 def check_http():
     status, _, body = request(FRONTEND, "/")
     assert status == 200 and f'href="{API_DOCS}"'.encode() in body, (status, "frontend Swagger link")
@@ -75,5 +84,6 @@ async def check_websocket():
 
 
 if __name__ == "__main__":
+    check_voice_environment()
     check_http()
     asyncio.run(check_websocket())
