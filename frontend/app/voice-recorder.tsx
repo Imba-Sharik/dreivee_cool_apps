@@ -2,14 +2,14 @@
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { AudioLines, Check, ChevronRight, CircleAlert, FileText, LoaderCircle, Mic, RotateCcw, Square } from "lucide-react";
-import { useTranscribeVoice } from "@/shared/api/generated/hooks/useTranscribeVoice";
+import { useAskVoiceAssistant } from "@/shared/api/generated/hooks/useAskVoiceAssistant";
 import { Button } from "@/shared/ui/button";
 
 const MIME_TYPES = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"];
 const steps = [
   { label: "Запись", icon: Mic },
   { label: "Распознавание", icon: AudioLines },
-  { label: "Текст", icon: FileText },
+  { label: "Ответ", icon: FileText },
 ];
 
 export function VoiceRecorder({ apiOrigin, children }: { apiOrigin: string; children: ReactNode }) {
@@ -19,7 +19,7 @@ export function VoiceRecorder({ apiOrigin, children }: { apiOrigin: string; chil
   const mounted = useRef(false);
   const [phase, setPhase] = useState<"idle" | "starting" | "recording">("idle");
   const [error, setError] = useState("");
-  const { mutate, reset, data, isPending, error: uploadError } = useTranscribeVoice({
+  const { mutate, reset, data, isPending, error: uploadError } = useAskVoiceAssistant({
     client: { baseURL: apiOrigin },
     mutation: { retry: false, networkMode: "always" },
   });
@@ -147,11 +147,11 @@ export function VoiceRecorder({ apiOrigin, children }: { apiOrigin: string; chil
   const busy = phase === "starting" || isPending;
   const currentStep = data ? 2 : isPending || uploadError ? 1 : recording || error ? 0 : -1;
   const ActionIcon = busy ? LoaderCircle : recording ? Square : message ? RotateCcw : Mic;
-  const action = isPending ? "Распознаём…" : phase === "starting" ? "Открываем микрофон…" :
-    recording ? "Остановить и распознать" : message ? "Попробовать снова" : data ? "Записать ещё" : "Начать запись";
-  const hint = isPending ? "Запись отправлена. Готовим текст." : phase === "starting" ? "Разрешите браузеру доступ к микрофону." :
-    recording ? "Идёт запись. Когда закончите говорить, нажмите «Остановить и распознать»." :
-    !message && !data ? "Запишите короткую фразу, чтобы увидеть её текст." : "";
+  const action = isPending ? "Готовим ответ…" : phase === "starting" ? "Открываем микрофон…" :
+    recording ? "Отправить запись" : message ? "Попробовать снова" : data ? "Записать ещё" : "Начать запись";
+  const hint = isPending ? "Запись отправлена. Ждём ответ помощника." : phase === "starting" ? "Разрешите браузеру доступ к микрофону." :
+    recording ? "Когда закончите говорить, нажмите «Отправить запись»." :
+    !message && !data ? "Задайте вопрос голосом, чтобы получить ответ помощника." : "";
 
   function toggleRecording() {
     if (busy) return;
@@ -179,14 +179,14 @@ export function VoiceRecorder({ apiOrigin, children }: { apiOrigin: string; chil
       {children}
       <section aria-labelledby="voice-heading" className="voice-panel">
         <div className="voice-toolbar">
-          <h2 id="voice-heading" className="text-2xl font-medium sm:text-3xl">Распознавание речи</h2>
+          <h2 id="voice-heading" className="text-2xl font-medium sm:text-3xl">Голосовой помощник</h2>
           <Button type="button" disabled={busy} className="voice-action" data-recording={recording}
             onClick={toggleRecording}>
             <ActionIcon aria-hidden="true" className={busy ? "motion-safe:animate-spin" : recording ? "fill-current" : ""} />
             {action}
           </Button>
         </div>
-        <ol aria-label="Этапы распознавания" className="voice-steps">
+        <ol aria-label="Этапы голосового запроса" className="voice-steps">
           {steps.map(({ label, icon }, index) => {
             const failed = index === currentStep && Boolean(message);
             const Icon = failed ? CircleAlert : index < currentStep ? Check : icon;
@@ -206,8 +206,8 @@ export function VoiceRecorder({ apiOrigin, children }: { apiOrigin: string; chil
         <div role="status" aria-atomic="true">
           {hint && <p className="voice-hint">{hint}</p>}
           {data && <div className="voice-transcript">
-            <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><FileText size={14} aria-hidden="true" />Расшифровка</span>
-            <p className="mt-2 text-lg leading-relaxed">{data.transcript}</p>
+            <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><FileText size={14} aria-hidden="true" />Ответ помощника</span>
+            <p className="mt-2 text-lg leading-relaxed">{data.answer}</p>
           </div>}
         </div>
         {message && <p role="alert" className="voice-error"><CircleAlert size={17} aria-hidden="true" />{message}</p>}

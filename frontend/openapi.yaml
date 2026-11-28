@@ -24,6 +24,63 @@ paths:
               schema:
                 $ref: '#/components/schemas/HealthUnavailable'
           description: ''
+  /api/voice/assistant/:
+    post:
+      operationId: askVoiceAssistant
+      description: Transcribe audio with Groq and generate a text answer with OpenAI.
+      tags:
+      - voice
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VoiceUploadRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceAssistantResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '413':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
   /api/voice/transcribe/:
     post:
       operationId: transcribeVoice
@@ -107,6 +164,34 @@ components:
       - unavailable
       type: string
       description: '* `unavailable` - unavailable'
+    VoiceAssistantResponse:
+      type: object
+      properties:
+        model:
+          type: string
+        transcript:
+          type: string
+        stt_latency_ms:
+          type: number
+          format: double
+        answer:
+          type: string
+        status:
+          $ref: '#/components/schemas/VoiceAssistantResponseStatusEnum'
+      required:
+      - answer
+      - model
+      - status
+      - stt_latency_ms
+      - transcript
+    VoiceAssistantResponseStatusEnum:
+      enum:
+      - ok
+      - partial
+      type: string
+      description: |-
+        * `ok` - ok
+        * `partial` - partial
     VoiceError:
       type: object
       properties:
