@@ -9,7 +9,7 @@ from rest_framework.decorators import api_view, renderer_classes
 from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 
-from voice.views import transcribe_voice
+from voice.views import transcribe_voice, voice_assistant
 
 
 @extend_schema(
@@ -42,6 +42,7 @@ def health(request):
 urlpatterns = [
     path("api/health/", health),
     path("api/voice/transcribe/", transcribe_voice),
+    path("api/voice/assistant/", voice_assistant),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
 ]
