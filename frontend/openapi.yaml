@@ -326,6 +326,8 @@ components:
       properties:
         answer:
           type: string
+        tts_text:
+          type: string
         status:
           $ref: '#/components/schemas/VoiceAssistantResponseStatusEnum'
       required:
@@ -342,6 +344,8 @@ components:
           type: number
           format: double
         answer:
+          type: string
+        tts_text:
           type: string
         status:
           $ref: '#/components/schemas/VoiceAssistantResponseStatusEnum'

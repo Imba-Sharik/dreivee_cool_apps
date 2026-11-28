@@ -8,7 +8,15 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { arrivalCommand, type Ride } from "./demo-order";
 import { AssistantAvatar, type AvatarState } from "./assistant-avatar";
 
-type Turn = { question: string; sentAt: number; notice?: string; failed?: boolean; reply?: string; repliedAt?: number };
+type Turn = {
+  question: string;
+  sentAt: number;
+  notice?: string;
+  failed?: boolean;
+  reply?: string;
+  speech?: string;
+  repliedAt?: number;
+};
 
 const clock = new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit" });
 const date = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric" });
@@ -40,19 +48,21 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
       setPreviewTurn(id);
     }
     let reply = "Не удалось получить ответ помощника. Попробуйте ещё раз.";
-    let failed = true;
+    let speech: string | undefined;
     try {
       const result = await answerVoiceTranscript({ transcript: question }, { baseURL: apiOrigin });
       if (result.status === "ok" && result.answer.trim()) {
         reply = result.answer;
-        failed = false;
+        speech = result.tts_text?.trim() || reply;
       }
     } catch {
       // Keep the driver's question visible if the service is unavailable.
     }
     const repliedAt = Date.now();
-    setTurns(history => history.map((turn, index) => index === id ? { ...turn, reply, failed, repliedAt } : turn));
-    if (!failed && active && session.current === voiceSession) play(reply);
+    setTurns(history => history.map((turn, index) => index === id
+      ? { ...turn, reply, speech, failed: !speech, repliedAt }
+      : turn));
+    if (speech && active && session.current === voiceSession) play(speech);
   }
 
   function finishPreview(confirmed: boolean) {
@@ -164,13 +174,13 @@ export function DriverChat({ turns, send, play, stage, notified, backToOrders, a
       {showChat ? <>
       <div ref={history} className="phone-history" role="log" aria-label="История диалога" tabIndex={0}>
         {turns.length === 0 && <p className="passenger-empty">Спросите о смене или включите голосовой режим.</p>}
-        {turns.map((turn, index) => <div className="phone-turn" key={index}>
-          {(index === 0 || date.format(turn.sentAt) !== date.format(turns[index - 1].sentAt)) &&
-            <p className="phone-date">{date.format(turn.sentAt)}</p>}
-          <ChatMessage driver text={turn.question} time={turn.sentAt} />
-          <ChatMessage text={turn.reply ?? "Готовлю ответ…"} time={turn.repliedAt} />
-          {turn.reply && !turn.failed && <button type="button" className="text-xs underline" onClick={() => play(turn.reply!)}>Прослушать ответ</button>}
-          {turn.notice && <p className="phone-notice" role="status">{turn.notice}</p>}
+        {turns.map(({ question, sentAt, reply, speech, repliedAt, notice }, index) => <div className="phone-turn" key={index}>
+          {(index === 0 || date.format(sentAt) !== date.format(turns[index - 1].sentAt)) &&
+            <p className="phone-date">{date.format(sentAt)}</p>}
+          <ChatMessage driver text={question} time={sentAt} />
+          <ChatMessage text={reply ?? "Готовлю ответ…"} time={repliedAt} />
+          {speech && <button type="button" className="text-xs underline" onClick={() => play(speech)}>Прослушать ответ</button>}
+          {notice && <p className="phone-notice" role="status">{notice}</p>}
         </div>)}
         {recordingError && <p className="phone-notice" role="alert">{recordingError}</p>}
       </div>

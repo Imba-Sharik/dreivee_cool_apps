@@ -538,6 +538,33 @@ test("rapid mute changes while permission is pending never attach an obsolete tr
   assert.equal(await micState(page), "false");
 });
 
+test("the chat shows plain text and uses the voice version for both playback modes", async t => {
+  const page = await setup(t, { startInChat: true });
+  const answer = "Подача — 800 м.";
+  const speech = "[спокойно] Подача — восемьсот метров.";
+  await page.route("**/api/voice/answer/**", route => route.fulfill({
+    json: { answer, tts_text: speech, status: "ok" },
+  }));
+  await page.route("**/api/voice/synthesize/**", route => route.fulfill({
+    contentType: "audio/mpeg", body: Buffer.from("test audio"),
+  }));
+
+  const input = page.getByRole("textbox", { name: "Сообщение водителя" });
+  await input.fill("Далеко подавать?");
+  await input.press("Enter");
+  await page.getByRole("log").getByText(answer, { exact: false }).waitFor();
+  assert.equal(await page.getByRole("log").getByText(speech, { exact: false }).count(), 0);
+  const manualPlayback = page.waitForRequest("**/api/voice/synthesize/**");
+  await page.getByRole("button", { name: "Прослушать ответ" }).click();
+  assert.equal((await manualPlayback).postDataJSON().text, speech);
+
+  await page.getByRole("button", { name: "Начать голосовой разговор" }).click();
+  const automaticPlayback = page.waitForRequest("**/api/voice/synthesize/**");
+  await input.fill("Повтори расстояние.");
+  await input.press("Enter");
+  assert.equal((await automaticPlayback).postDataJSON().text, speech);
+});
+
 test("partial provider answer is shown as failure and never synthesized", async t => {
   const page = await setup(t);
   await page.route("**/api/voice/answer/**", route => route.fulfill({

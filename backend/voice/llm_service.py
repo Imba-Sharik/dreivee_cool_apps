@@ -1,8 +1,23 @@
+import json
 import os
 from functools import lru_cache
 from pathlib import Path
 
 from openai import APIError, OpenAI
+
+
+REPLY_FIELDS = ("text", "tts_text")
+REPLY_FORMAT = {
+    "type": "json_schema",
+    "name": "drivee_reply",
+    "strict": True,
+    "schema": {
+        "type": "object",
+        "properties": {field: {"type": "string"} for field in REPLY_FIELDS},
+        "required": list(REPLY_FIELDS),
+        "additionalProperties": False,
+    },
+}
 
 
 class AssistantUnavailable(Exception):
@@ -26,13 +41,19 @@ def generate_answer(transcript):
                 model=model,
                 instructions=system_instructions(),
                 input=transcript,
+                text={"format": REPLY_FORMAT},
                 max_output_tokens=300,
                 store=False,
             )
     except (APIError, OSError) as exc:
         raise AssistantUnavailable("Could not generate an assistant answer.") from exc
 
-    answer = response.output_text.strip()
-    if not answer:
-        raise AssistantUnavailable("OpenAI returned an empty answer.")
-    return answer
+    try:
+        reply = json.loads(response.output_text)
+    except json.JSONDecodeError as exc:
+        raise AssistantUnavailable("OpenAI returned an invalid reply.") from exc
+    if not isinstance(reply, dict) or reply.keys() != set(REPLY_FIELDS):
+        raise AssistantUnavailable("OpenAI returned unexpected reply fields.")
+    if any(not isinstance(value, str) or not value.strip() for value in reply.values()):
+        raise AssistantUnavailable("OpenAI returned an empty or invalid reply field.")
+    return {field: reply[field].strip() for field in REPLY_FIELDS}

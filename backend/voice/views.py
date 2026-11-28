@@ -47,6 +47,7 @@ class VoiceError(serializers.Serializer):
 
 class VoiceAssistantResponse(VoiceTranscript):
     answer = serializers.CharField()
+    tts_text = serializers.CharField(required=False)
     status = serializers.ChoiceField(choices=["ok", "partial"])
 
 
@@ -56,6 +57,7 @@ class VoiceAnswerRequest(serializers.Serializer):
 
 class VoiceAnswerResponse(serializers.Serializer):
     answer = serializers.CharField()
+    tts_text = serializers.CharField(required=False)
     status = serializers.ChoiceField(choices=["ok", "partial"])
 
 
@@ -129,10 +131,10 @@ def voice_assistant(request):
 
 def assistant_answer(transcript):
     try:
-        answer = generate_answer(transcript)
+        reply = generate_answer(transcript)
     except AssistantUnavailable:
         return {"answer": "Сейчас не могу ответить. Попробуй ещё раз.", "status": "partial"}
-    return {"answer": answer, "status": "ok"}
+    return {"answer": reply["text"], "tts_text": reply["tts_text"], "status": "ok"}
 
 
 @extend_schema(
