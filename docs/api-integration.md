@@ -33,9 +33,9 @@ npm --prefix frontend run api:generate
 
 ## Потоковые интерфейсы
 
-- Django Channels принимает аудио с микрофона. После завершения реплики Django отправляет запись в Groq STT по HTTPS. Стандартные команды обрабатывает Django. Для сложной фразы Django вызывает внутренний серверный маршрут Next.js, который извлекает намерение из текста через Vercel AI SDK и `@ai-sdk/openai`.
+- Django Channels принимает аудио с микрофона. После завершения реплики Django отправляет запись в Groq STT по HTTPS. Стандартные команды обрабатывает Django. Для сложной фразы Django передаёт финальный транскрипт и необходимый контекст выбранной модели через LiteLLM. Ключи провайдеров хранятся на стороне Django.
 - Django проверяет и применяет команду. Fish Audio озвучивает динамические ответы. Частые подтверждения воспроизводятся из подготовленного аудио.
-- Один WebSocket сессии передаёт события симулятора и аудио между Django и браузером. Kubb обслуживает REST-операции. Владение состоянием, восстановление соединения и временные метки описаны в [архитектуре MVP](architecture.md).
+- Один WebSocket сессии передаёт события симулятора и аудио между Django и браузером. Kubb и TanStack Query обслуживают REST-операции. Фронтенд использует браузерные аудио-API и работает без Vercel AI SDK. Владение состоянием, восстановление соединения и временные метки описаны в [архитектуре MVP](architecture.md).
 
 ## Проверка Groq STT из Django
 
@@ -56,6 +56,5 @@ docker compose cp backend:/tmp/groq-stt-result.json ./groq-stt-result.json
 
 - [drf-spectacular](https://drf-spectacular.readthedocs.io/en/latest/readme.html)
 - [Генерация клиента Kubb и хуков TanStack Query](https://next.kubb.dev/docs/5.x/how-to/recipes)
-- [Транспорт Vercel AI SDK](https://ai-sdk.dev/docs/ai-sdk-ui/transport)
 - [Распознавание речи Groq](https://console.groq.com/docs/speech-to-text)
-- [Провайдер OpenAI для Vercel AI SDK](https://ai-sdk.dev/providers/ai-sdk-providers/openai)
+- [LiteLLM](https://docs.litellm.ai/)

@@ -12,7 +12,7 @@ from websockets.exceptions import InvalidStatus
 FRONTEND = "drive-assist.ru"
 API = "api.drive-assist.ru"
 FRONTEND_ORIGIN = f"https://{FRONTEND}"
-API_HEALTH = f"https://{API}/api/health/"
+API_DOCS = f"https://{API}/api/docs/"
 TLS_CONTEXT = ssl.create_default_context(cafile=os.environ.get("SMOKE_CA_FILE"))
 
 
@@ -29,7 +29,7 @@ def request(host, path, *, method="GET", headers=None, https=True):
 
 def check_http():
     status, _, body = request(FRONTEND, "/")
-    assert status == 200 and API_HEALTH.encode() in body, (status, "frontend health link")
+    assert status == 200 and f'href="{API_DOCS}"'.encode() in body, (status, "frontend Swagger link")
 
     status, headers, _ = request(FRONTEND, "/", https=False)
     assert status in (301, 307, 308) and headers["Location"] == f"{FRONTEND_ORIGIN}/", (
