@@ -64,6 +64,13 @@ docker compose cp backend:/tmp/groq-stt-result.json ./groq-stt-result.json
 
 Контракт доступен в Swagger UI. Для вывода ответа фронтенд вызывает новый маршрут и показывает поле `answer`.
 
+Для поэтапного вывода используй `POST /api/voice/assistant/stream/` с тем же полем `audio`. Отправь запрос через `fetch` и читай `response.body` как поток SSE (`text/event-stream`). Для запроса с файлом нужен POST. Фреймы событий разделены пустой строкой и могут приходить частями.
+
+- `transcript` приходит первым. Поле `data` содержит JSON с `transcript`, `model` и `stt_latency_ms`. Покажи распознанную фразу сразу.
+- `answer` приходит после OpenAI. Поле `data` содержит JSON с `answer` и `status` (`ok` или `partial`). Покажи ответ помощника. После этого поток закрывается.
+
+Ошибки загрузки и Groq возвращаются как обычный HTTP-ответ с JSON до начала потока. При сбое OpenAI приходит событие `answer` со статусом `partial`.
+
 ## Документация
 
 - [drf-spectacular](https://drf-spectacular.readthedocs.io/en/latest/readme.html)

@@ -1,5 +1,9 @@
+import json
 from pathlib import Path
 
+from asgiref.sync import sync_to_async
+from django.http import StreamingHttpResponse
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status
 from rest_framework.decorators import api_view, parser_classes, renderer_classes, throttle_classes
@@ -106,10 +110,45 @@ def transcribe_voice(request):
 @throttle_classes([VoiceTranscriptionThrottle])
 def voice_assistant(request):
     result = transcribe_upload(request)
+    return Response({**result, **assistant_answer(result["transcript"])})
+
+
+def assistant_answer(transcript):
     try:
-        answer = generate_answer(result["transcript"])
+        answer = generate_answer(transcript)
     except AssistantUnavailable:
-        return Response({
-            **result, "answer": "Сейчас не могу ответить. Попробуй ещё раз.", "status": "partial",
-        })
-    return Response({**result, "answer": answer, "status": "ok"})
+        return {"answer": "Сейчас не могу ответить. Попробуй ещё раз.", "status": "partial"}
+    return {"answer": answer, "status": "ok"}
+
+
+def sse_event(name, payload):
+    return f"event: {name}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
+
+
+async def assistant_events(result):
+    yield sse_event("transcript", result)
+    answer = await sync_to_async(assistant_answer, thread_sensitive=False)(result["transcript"])
+    yield sse_event("answer", answer)
+
+
+@extend_schema(
+    operation_id="streamVoiceAssistant",
+    description="Emit transcript and answer as two consecutive SSE events.",
+    request={"multipart/form-data": VoiceUpload},
+    responses={
+        (200, "text/event-stream"): OpenApiTypes.STR,
+        400: VoiceError, 413: VoiceError, 415: VoiceError, 429: VoiceError,
+        502: VoiceError, 503: VoiceError,
+    },
+)
+@api_view(["POST"])
+@parser_classes([MultiPartParser])
+@renderer_classes([JSONRenderer])
+@throttle_classes([VoiceTranscriptionThrottle])
+def stream_voice_assistant(request):
+    result = transcribe_upload(request)
+    return StreamingHttpResponse(
+        assistant_events(result),
+        content_type="text/event-stream; charset=utf-8",
+        headers={"Cache-Control": "no-store"},
+    )
