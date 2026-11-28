@@ -4,7 +4,7 @@ VPS `94.183.159.195` работает на Ubuntu 24.04 LTS. Caddy обслуж�
 
 ## 1. Установите Docker и подготовьте SSH
 
-Установите Docker Engine и Compose на чистой Ubuntu 24.04. Нужен Compose версии 2.24.4 или новее. Образы приложений собираются на `linux/amd64`, поэтому `uname -m` должен показать `x86_64`. При наличии Docker из другого источника проверьте конфликты пакетов перед переходом на официальный репозиторий. [Установка Docker на Ubuntu](https://docs.docker.com/engine/install/ubuntu/)
+Установите Docker Engine и Compose на чистой Ubuntu 24.04. Для production нужен Compose версии 2.30.0 или новее. Образы приложений собираются на `linux/amd64`, поэтому `uname -m` должен показать `x86_64`. При наличии Docker из другого источника проверьте конфликты пакетов перед переходом на официальный репозиторий. [Установка Docker на Ubuntu](https://docs.docker.com/engine/install/ubuntu/) · [Формат файлов окружения Compose](https://docs.docker.com/reference/compose-file/services/#env_file)
 
 ```bash
 uname -m
@@ -102,8 +102,12 @@ umask 077
 | --- | --- |
 | `VPS_SSH_PRIVATE_KEY` | Полное содержимое приватного ключа `drivee-gh-actions` |
 | `VPS_SSH_KNOWN_HOSTS` | Проверенная строка `known_hosts` для `94.183.159.195` |
+| `GROQ_API_KEY` | Однострочный ключ Groq для распознавания речи |
+| `FISH_AUDIO_API_KEY` | Однострочный ключ Fish Audio для синтеза речи |
 
 GitHub создаёт отдельные `GITHUB_TOKEN` для публикации и скачивания. Задание `deploy` передаёт токен с правом `packages: read` по SSH и использует его во временной конфигурации Docker на VPS. Сертификаты, ключ origin, пароль БД и ключ Django хранятся на VPS. Имя пользователя `deploy` и IP берутся из workflow. [Секреты GitHub Actions](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)
+
+При деплое GitHub передаёт ключи голосовых сервисов по SSH. На VPS развёртывание атомарно обновляет `/home/deploy/drivee-copilot/config/voice.env` с правами `0600`. Compose загружает файл только в Django-контейнер. Для ротации обновите секреты в GitHub и повторите деплой. Для проверки используйте smoke-тест и `docker compose config --quiet`, чтобы значения ключей не попали в вывод.
 
 Отправьте изменение в `master`. Workflow выполнит `npm audit`, сборку обоих образов, Django deployment checks и smoke-тесты production Compose с временным TLS-сертификатом. После успешных проверок он опубликует эти образы в GHCR под SHA коммита, по SSH передаст исходники этой ревизии и запустит `docker compose up --wait` на VPS. Затем повторит smoke-тесты по публичным HTTPS/WSS через Cloudflare. Повторный запуск job допустим. Если публикация прошла, а скачивание на VPS получило `denied`, проверьте **Manage Actions access** у обоих пакетов и повторите job `deploy`.
 
@@ -122,6 +126,8 @@ compose=(docker compose --project-name drivee-copilot --env-file "$root/config/p
 "${compose[@]}" ps
 "${compose[@]}" exec -T backend python - < infra/smoke.py
 ```
+
+Smoke-тест выводит `Django voice credentials present`, когда оба ключа доступны процессу Django. После запланированного перезапуска `backend` повторите ту же команду.
 
 Для диагностики origin с VPS в режиме автоматического TLS.
 

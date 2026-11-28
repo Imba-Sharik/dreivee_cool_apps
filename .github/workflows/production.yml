@@ -30,6 +30,8 @@ jobs:
           export BIND_ADDRESS=127.0.0.1
           export CADDY_TLS_MODE=origin-ca
           export ORIGIN_TLS_DIR="$RUNNER_TEMP/drivee-origin"
+          export VOICE_SECRETS_FILE="$RUNNER_TEMP/voice.env"
+          printf '%s\n' "ci-groq=\$literal" 'ci-fish=#fixture' | bash infra/write-voice-env.sh "$VOICE_SECRETS_FILE"
           POSTGRES_PASSWORD=$(openssl rand -hex 32)
           DJANGO_SECRET_KEY=$(openssl rand -hex 48)
           export POSTGRES_PASSWORD DJANGO_SECRET_KEY
@@ -67,6 +69,19 @@ jobs:
             caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
           "${compose[@]}" exec -T backend python -m django check --deploy --fail-level WARNING
           "${compose[@]}" exec -T -e SMOKE_CA_FILE=/tmp/smoke-ca.pem backend python - < infra/smoke.py
+          "${compose[@]}" exec -T frontend node -e '
+            if (["GROQ_API_KEY", "FISH_AUDIO_API_KEY"].some(name => Object.hasOwn(process.env, name))) {
+              throw new Error("Voice credentials must be isolated from frontend")
+            }'
+          "${compose[@]}" restart backend
+          "${compose[@]}" up -d --no-build --pull never --wait --wait-timeout 60
+          "${compose[@]}" exec -T backend python - <<'PY'
+          import os
+
+          assert os.environ.get("GROQ_API_KEY") == "ci-groq=$literal", "Groq fixture changed after restart"
+          assert os.environ.get("FISH_AUDIO_API_KEY") == "ci-fish=#fixture", "Fish Audio fixture changed after restart"
+          print("Django voice credentials preserved after restart")
+          PY
 
           if [[ $GITHUB_EVENT_NAME == push && $GITHUB_REF == refs/heads/master ]]; then
             docker save "$IMAGE_PREFIX-frontend:$IMAGE_TAG" "$IMAGE_PREFIX-backend:$IMAGE_TAG" |
@@ -131,9 +146,21 @@ jobs:
           SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.VPS_SSH_KNOWN_HOSTS }}
           GHCR_PULL_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          FISH_AUDIO_API_KEY: ${{ secrets.FISH_AUDIO_API_KEY }}
         run: |
           : "${SSH_PRIVATE_KEY:?Configure VPS_SSH_PRIVATE_KEY}"
           : "${SSH_KNOWN_HOSTS:?Configure VPS_SSH_KNOWN_HOSTS}"
+          for name in GROQ_API_KEY FISH_AUDIO_API_KEY; do
+            value=${!name}
+            if [[ $value != *[![:space:]]* || $value == *$'\n'* || $value == *$'\r'* ]]; then
+              printf 'Configure %s as a non-empty, single-line GitHub secret.\n' "$name" >&2
+              exit 1
+            fi
+          done
+          groq_key=$GROQ_API_KEY
+          fish_audio_key=$FISH_AUDIO_API_KEY
+          unset value GROQ_API_KEY FISH_AUDIO_API_KEY
           umask 077
           ssh_dir=$(mktemp -d)
           trap 'rm -f "$ssh_dir/key" "$ssh_dir/known_hosts"; rmdir "$ssh_dir"' EXIT
@@ -141,7 +168,7 @@ jobs:
           printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
 
           {
-            printf '%s\n' "$GITHUB_ACTOR" "$GHCR_PULL_TOKEN"
+            printf '%s\n' "$GITHUB_ACTOR" "$GHCR_PULL_TOKEN" "$groq_key" "$fish_audio_key"
             git archive --format=tar.gz "$GITHUB_SHA"
           } |
             ssh -T -i "$ssh_dir/key" -o IdentitiesOnly=yes -o BatchMode=yes \
@@ -149,10 +176,12 @@ jobs:
               -o ConnectTimeout=15 deploy@94.183.159.195 \
               "set -eu; umask 077;
                IFS= read -r ghcr_user; IFS= read -r ghcr_token;
+               IFS= read -r groq_key; IFS= read -r fish_audio_key;
                DOCKER_CONFIG=\$(mktemp -d); export DOCKER_CONFIG;
                trap 'docker logout ghcr.io >/dev/null 2>&1 || true; rm -f \"\$DOCKER_CONFIG/config.json\"; rmdir \"\$DOCKER_CONFIG\"' EXIT;
                printf '%s' \"\$ghcr_token\" | docker login ghcr.io -u \"\$ghcr_user\" --password-stdin;
                unset ghcr_token;
                release=\$(mktemp -d \"\$HOME/drivee-copilot/releases/${GITHUB_SHA}.XXXXXX\");
                tar -xz -C \"\$release\";
-               bash \"\$release/infra/deploy.sh\" \"\$release\" '$GITHUB_SHA' '$GITHUB_RUN_NUMBER'"
+               printf '%s\\n' \"\$groq_key\" \"\$fish_audio_key\" |
+                 bash \"\$release/infra/deploy.sh\" \"\$release\" '$GITHUB_SHA' '$GITHUB_RUN_NUMBER'"

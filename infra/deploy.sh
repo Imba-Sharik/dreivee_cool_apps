@@ -8,6 +8,7 @@ run=${3:?workflow run number required}
 [[ $IMAGE_TAG =~ ^[0-9a-f]{40}$ && $run =~ ^[1-9][0-9]*$ ]]
 
 root="$HOME/drivee-copilot"
+export VOICE_SECRETS_FILE="$root/config/voice.env"
 compose=(docker compose --project-name drivee-copilot --env-file "$root/config/production.env"
   -f "$release/compose.yaml" -f "$release/compose.production.yaml")
 
@@ -18,8 +19,13 @@ if [[ -f "$root/latest-run" ]] && ((run < $(<"$root/latest-run"))); then
   exit 0
 fi
 
-"${compose[@]}" config --quiet
-"${compose[@]}" pull
+staged_secrets=$(mktemp "$root/config/voice.env.XXXXXX")
+trap 'rm -f "$staged_secrets"' EXIT
+bash "$release/infra/write-voice-env.sh" "$staged_secrets"
+
+VOICE_SECRETS_FILE="$staged_secrets" "${compose[@]}" config --quiet
+VOICE_SECRETS_FILE="$staged_secrets" "${compose[@]}" pull
+mv -fT "$staged_secrets" "$VOICE_SECRETS_FILE"
 printf '%s\n' "$run" > "$root/latest-run.tmp"
 mv -f "$root/latest-run.tmp" "$root/latest-run"
 
