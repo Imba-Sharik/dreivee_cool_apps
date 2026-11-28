@@ -207,7 +207,7 @@ export function VoiceRecorder({ apiOrigin, children }: { apiOrigin: string; chil
           {hint && <p className="voice-hint">{hint}</p>}
           {data && <div className="voice-transcript">
             <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><FileText size={14} aria-hidden="true" />Ответ помощника</span>
-            <p className="mt-2 text-lg leading-relaxed">{data.answer}</p>
+            <p className="mt-2 text-lg leading-relaxed">{data.transcript}</p>
           </div>}
         </div>
         {message && <p role="alert" className="voice-error"><CircleAlert size={17} aria-hidden="true" />{message}</p>}
