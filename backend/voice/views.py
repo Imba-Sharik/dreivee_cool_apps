@@ -2,18 +2,19 @@ import json
 from pathlib import Path
 
 from asgiref.sync import sync_to_async
-from django.http import StreamingHttpResponse
+from django.http import HttpResponse, StreamingHttpResponse
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status
 from rest_framework.decorators import api_view, parser_classes, renderer_classes, throttle_classes
 from rest_framework.exceptions import APIException, UnsupportedMediaType, ValidationError
-from rest_framework.parsers import MultiPartParser
+from rest_framework.parsers import JSONParser, MultiPartParser
 from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
 from .llm_service import AssistantUnavailable, generate_answer
+from .synthesis import SpeechSynthesisError, SpeechSynthesisUnavailable, synthesize
 from .transcription import TranscriptionError, TranscriptionUnavailable, transcribe
 
 
@@ -24,6 +25,10 @@ AUDIO_EXTENSIONS = {".flac", ".m4a", ".mp3", ".mp4", ".mpeg", ".mpga", ".ogg", "
 class VoiceTranscriptionThrottle(AnonRateThrottle):
     scope = "voice_transcription"
     rate = "10/min"
+
+
+class VoiceAnswerThrottle(VoiceTranscriptionThrottle):
+    scope = "voice_answer"
 
 
 class VoiceUpload(serializers.Serializer):
@@ -41,6 +46,15 @@ class VoiceError(serializers.Serializer):
 
 
 class VoiceAssistantResponse(VoiceTranscript):
+    answer = serializers.CharField()
+    status = serializers.ChoiceField(choices=["ok", "partial"])
+
+
+class VoiceAnswerRequest(serializers.Serializer):
+    transcript = serializers.CharField(max_length=2000)
+
+
+class VoiceAnswerResponse(serializers.Serializer):
     answer = serializers.CharField()
     status = serializers.ChoiceField(choices=["ok", "partial"])
 
@@ -119,6 +133,61 @@ def assistant_answer(transcript):
     except AssistantUnavailable:
         return {"answer": "Сейчас не могу ответить. Попробуй ещё раз.", "status": "partial"}
     return {"answer": answer, "status": "ok"}
+
+
+@extend_schema(
+    operation_id="answerVoiceTranscript",
+    description="Generate an OpenAI answer from an existing transcript.",
+    request=VoiceAnswerRequest,
+    responses={200: VoiceAnswerResponse, 400: VoiceError, 415: VoiceError, 429: VoiceError},
+)
+@api_view(["POST"])
+@parser_classes([JSONParser])
+@renderer_classes([JSONRenderer])
+@throttle_classes([VoiceAnswerThrottle])
+def answer_voice_transcript(request):
+    if not isinstance(request.data, dict) or not isinstance(request.data.get("transcript"), str):
+        raise ValidationError({"detail": "Send a JSON object with a transcript field."})
+    serializer = VoiceAnswerRequest(data=request.data)
+    if not serializer.is_valid():
+        raise ValidationError({"detail": str(serializer.errors["transcript"][0])})
+    return Response(assistant_answer(serializer.validated_data["transcript"]))
+
+
+class VoiceSynthesisThrottle(VoiceTranscriptionThrottle):
+    scope = "voice_synthesis"
+
+
+class VoiceSynthesisRequest(serializers.Serializer):
+    text = serializers.CharField(max_length=1000)
+
+
+@extend_schema(
+    operation_id="synthesizeVoice",
+    description="Generate an MP3 from the assistant's answer using Fish Audio.",
+    request=VoiceSynthesisRequest,
+    responses={
+        (200, "audio/mpeg"): OpenApiTypes.BINARY,
+        400: VoiceError, 415: VoiceError, 429: VoiceError, 502: VoiceError, 503: VoiceError,
+    },
+)
+@api_view(["POST"])
+@parser_classes([JSONParser])
+@renderer_classes([JSONRenderer])
+@throttle_classes([VoiceSynthesisThrottle])
+def synthesize_voice(request):
+    if not isinstance(request.data, dict) or not isinstance(request.data.get("text"), str):
+        raise ValidationError({"detail": "Send a JSON object with a text field."})
+    serializer = VoiceSynthesisRequest(data=request.data)
+    if not serializer.is_valid():
+        raise ValidationError({"detail": str(serializer.errors["text"][0])})
+    try:
+        audio = synthesize(serializer.validated_data["text"])
+    except SpeechSynthesisUnavailable:
+        return Response({"detail": "Speech synthesis is unavailable."}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+    except SpeechSynthesisError:
+        return Response({"detail": "Speech synthesis failed."}, status=status.HTTP_502_BAD_GATEWAY)
+    return HttpResponse(audio, content_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
 
 def sse_event(name, payload):

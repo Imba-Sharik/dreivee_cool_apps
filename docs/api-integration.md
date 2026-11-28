@@ -56,6 +56,10 @@ docker compose cp backend:/tmp/groq-stt-result.json ./groq-stt-result.json
 
 ## Текстовый ответ голосового помощника
 
+Для двух отдельных запросов сначала отправь аудио на `POST /api/voice/transcribe/` и сразу покажи возвращённый `transcript`. Затем отправь этот текст на `POST /api/voice/answer/` с `Content-Type: application/json` и телом `{"transcript":"Как настроение?"}`. Максимальная длина текста — 2000 символов.
+
+Второй маршрут вызывает OpenAI с инструкциями из `system.md` и возвращает только `answer` и `status`. При сбое OpenAI статус будет `partial`, а поле `answer` будет содержать запасную фразу.
+
 Добавь `OPENAI_API_KEY` и `OPENAI_MODEL` в корневой `.env` и пересоздай контейнер Django. Используй модель, доступную проекту OpenAI. Инструкции хранятся в [system.md](../backend/voice/prompts/system.md) и читаются один раз на процесс. После изменения файла перезапусти Django.
 
 `POST /api/voice/assistant/` принимает поле `audio` в `multipart/form-data` с теми же требованиями, что и `/api/voice/transcribe/`. Django передаёт транскрипт Groq и содержимое инструкций в отдельных полях запроса OpenAI. Данные конкретной смены пока отсутствуют, поэтому помощник сообщает об их отсутствии, если вопрос их требует.
@@ -70,6 +74,12 @@ docker compose cp backend:/tmp/groq-stt-result.json ./groq-stt-result.json
 - `answer` приходит после OpenAI. Поле `data` содержит JSON с `answer` и `status` (`ok` или `partial`). Покажи ответ помощника. После этого поток закрывается.
 
 Ошибки загрузки и Groq возвращаются как обычный HTTP-ответ с JSON до начала потока. При сбое OpenAI приходит событие `answer` со статусом `partial`.
+
+## Озвучка ответа через Fish Audio
+
+`POST /api/voice/synthesize/` принимает JSON `{"text":"Спасибо, всё хорошо!"}` с текстом ответа помощника до 1000 символов. При успехе Django возвращает MP3 с типом `audio/mpeg`. Фронтенд может показать текст сразу и воспроизвести MP3 после отдельного запроса. Ошибки возвращаются в JSON. Статус 503 означает отсутствие ключа, а 502 — сбой или неожиданный ответ Fish Audio.
+
+Для локального Compose задай `FISH_AUDIO_API_KEY` в корневом `.env`. Production получает ключ из GitHub Actions Secrets. Значения по умолчанию для `FISH_AUDIO_MODEL`, `FISH_AUDIO_REFERENCE_ID` и `FISH_AUDIO_API_URL` заданы в Compose.
 
 ## Документация
 

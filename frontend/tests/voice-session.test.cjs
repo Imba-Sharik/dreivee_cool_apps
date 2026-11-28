@@ -1,0 +1,554 @@
+// Start frontend-dev first. Run with npm run test:voice after npx playwright install chromium.
+const assert = require("node:assert/strict");
+const { before, after, test } = require("node:test");
+const { chromium } = require("playwright");
+
+let browser;
+before(async () => {
+  browser = await chromium.launch({
+    channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
+    args: ["--autoplay-policy=no-user-gesture-required"],
+  });
+});
+after(async () => { await browser?.close(); });
+
+async function setup(t, options = {}) {
+  const page = await browser.newPage({ viewport: { width: options.width || 360, height: 800 } });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  t.after(async () => { await page.close(); assert.deepEqual(errors, []); });
+  page.setDefaultTimeout(6000);
+  page.setDefaultNavigationTimeout(30000);
+  await page.addInitScript(({ slowPermission, denied, holdSpeech }) => {
+    window.tracks = [];
+    window.requests = 0;
+    navigator.mediaDevices.getUserMedia = async () => {
+      window.requests++;
+      if (denied) throw new DOMException("Permission denied", "NotAllowedError");
+      if (slowPermission) await new Promise(resolve => { window.grant = resolve; });
+      const context = window.testAudio ??= new AudioContext();
+      await context.resume();
+      const destination = context.createMediaStreamDestination();
+      const tone = context.createOscillator();
+      const gain = context.createGain();
+      gain.gain.value = 0;
+      tone.connect(gain).connect(destination);
+      tone.start();
+      window.level = gain.gain;
+      window.tracks.push(destination.stream.getAudioTracks()[0]);
+      return destination.stream;
+    };
+    window.Audio = class {
+      async play() {
+        if (!this.src.startsWith("blob:")) throw new Error("Expected server audio");
+        window.playback = this;
+        if (!holdSpeech) setTimeout(() => { if (window.playback === this) this.onended(); }, 30);
+      }
+      pause() { if (window.playback === this) window.playback = null; }
+    };
+  }, options);
+  await page.route("**/api/voice/answer/**", async route => {
+    assert.ok(route.request().postDataJSON().transcript);
+    await route.fulfill({ json: { status: "ok", answer: "Ответ сервера о спросе." } });
+  });
+  await page.route("**/api/voice/synthesize/**", route => {
+    assert.equal(route.request().postDataJSON().text, "Ответ сервера о спросе.");
+    return route.fulfill({ contentType: "audio/mpeg", body: Buffer.from("test audio") });
+  });
+  await page.goto(process.env.VOICE_TEST_URL || "http://localhost:3000");
+  if (options.startOnMap) return page;
+  await enterAssistant(page);
+  if (options.startInChat) await page.locator(".voice-exit").click();
+  else await page.getByRole("button", { name: "Вернуться к разговору" }).click();
+  return page;
+}
+
+async function startOnMap(page) {
+  await page.getByRole("button", { name: "Начать голосовой разговор на карте", exact: true }).click();
+}
+
+async function enterAssistant(page) {
+  await startOnMap(page);
+  await page.getByRole("button", { name: "Открыть чат", exact: true }).click();
+}
+
+test("after reload the map avatar appears only when the banner avatar lands", async t => {
+  const page = await setup(t, { startOnMap: true });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => {
+    window.introFrames = { banner: 0, flight: 0, overlap: false };
+    function observe() {
+      const orb = document.querySelector(".assistant-entry .voice-orb");
+      const phase = document.querySelector(".banner-avatar") ? "banner" :
+        document.querySelector(".avatar-flight") ? "flight" : null;
+      if (phase && orb) {
+        window.introFrames[phase]++;
+        if (getComputedStyle(orb).opacity !== "0") window.introFrames.overlap = true;
+      }
+      if (!phase && window.introFrames.flight) return;
+      requestAnimationFrame(observe);
+    }
+    requestAnimationFrame(observe);
+  });
+  await page.reload();
+  await page.waitForFunction(() => window.introFrames.flight > 0 && !document.querySelector(".avatar-flight"));
+  const frames = await page.evaluate(() => window.introFrames);
+  assert.ok(frames.banner > 0);
+  assert.equal(frames.overlap, false);
+  assert.equal(await page.locator(".assistant-entry .voice-orb").evaluate(e => getComputedStyle(e).opacity), "1");
+});
+
+test("360px launcher starts voice in one tap, releases the mic on close and preserves the selected order", async t => {
+  const page = await setup(t, { startOnMap: true });
+  const toggle = page.locator(".assistant-entry");
+  const close = page.getByRole("button", { name: "Завершить голосовой разговор" });
+  assert.equal(await page.evaluate(() => window.requests), 0);
+  await toggle.click();
+  await page.getByText("Слушаю вас", { exact: true }).waitFor();
+  const feed = await page.locator(".order-feed").boundingBox();
+  const panel = await page.locator(".map-controls").boundingBox();
+  assert.ok(panel.y >= feed.y + feed.height && panel.x >= 0 && panel.x + panel.width <= 360);
+  await close.click();
+  assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+  await page.waitForFunction(() => window.tracks[0].readyState === "ended");
+  assert.equal(await page.evaluate(() => window.requests), 1);
+  await page.getByRole("article", { name: "Заказ · Иван" }).getByRole("button", { name: "Принять" }).click();
+  await page.getByRole("button", { name: "Развернуть детали" }).click();
+  await enterAssistant(page);
+  await page.getByRole("button", { name: "К карте заказов" }).click();
+  await page.getByRole("button", { name: "Свернуть детали" }).waitFor();
+  await page.getByText("У главного входа в театр", { exact: true }).waitFor();
+  await page.waitForFunction(() => window.tracks.every(track => track.readyState === "ended"));
+  await startOnMap(page);
+  await page.getByText("Слушаю вас", { exact: true }).waitFor();
+  assert.equal(await page.evaluate(() => window.requests), 3);
+});
+
+const micState = page => page.locator(".mic-toggle").getAttribute("aria-pressed");
+
+test("the map panel can be closed immediately after opening", async t => {
+  const page = await setup(t, { startOnMap: true, slowPermission: true });
+  await startOnMap(page);
+  await page.waitForFunction(() => Boolean(window.grant));
+  await page.getByRole("button", { name: "Завершить голосовой разговор" }).click();
+  await page.getByRole("button", { name: "Начать голосовой разговор на карте" }).waitFor();
+  await page.evaluate(() => window.grant());
+  await page.waitForFunction(() => window.tracks[0]?.readyState === "ended");
+});
+
+test("close button receives the click while a map transcription is pending", async t => {
+  const page = await setup(t, { startOnMap: true });
+  let pendingRequest;
+  await page.route("**/api/voice/transcribe/**", route => { pendingRequest = route; });
+  await startOnMap(page);
+  await speak(page);
+  await page.getByText("Распознаю речь…", { exact: true }).waitFor();
+  await page.locator('[data-avatar-state="transcribing"] svg').waitFor();
+  const close = page.getByRole("button", { name: "Завершить голосовой разговор" });
+  await close.scrollIntoViewIfNeeded();
+  const receiver = await close.evaluate(button => {
+    const rect = button.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    return button.contains(hit) ? "close" : hit?.className;
+  });
+  assert.equal(receiver, "close");
+  await close.click();
+  await page.waitForFunction(() => window.tracks[0]?.readyState === "ended");
+  await page.getByRole("button", { name: "Начать голосовой разговор на карте" }).waitFor();
+  const response = page.waitForResponse("**/api/voice/transcribe/**");
+  await pendingRequest.fulfill({ json: { transcript: "Поздняя расшифровка", model: "test", stt_latency_ms: 1 } });
+  await (await response).finished();
+  await enterAssistant(page);
+  assert.equal(await page.getByRole("log").getByText("Поздняя расшифровка", { exact: false }).count(), 0);
+});
+
+test("map voice reacts to microphone input, transcribes and speaks without hiding orders", async t => {
+  const page = await setup(t, { startOnMap: true, holdSpeech: true });
+  let receiveAnswer;
+  const answerRequested = new Promise(resolve => { receiveAnswer = resolve; });
+  await page.route("**/api/voice/answer/**", route => { receiveAnswer(route); });
+  await page.route("**/api/voice/transcribe/**", route => route.fulfill({
+    json: { transcript: "Где спрос?", model: "test", stt_latency_ms: 10 },
+  }));
+  await startOnMap(page);
+  const map = page.getByRole("region", { name: "Карта заказов" });
+  await map.getByText("Слушаю вас", { exact: true }).waitFor();
+  const orbWidth = await map.locator(".voice-orb").evaluate(el => el.offsetWidth);
+  assert.ok(orbWidth > 0);
+  await map.locator('[data-avatar-state="listening"] svg path').first().waitFor({ state: "attached" });
+  assert.ok(await map.locator(".voice-orb svg").evaluate(svg => svg.getBBox().width > svg.viewBox.baseVal.width / 2));
+  await page.evaluate(() => { window.level.value = 0.42; });
+  await page.waitForFunction(() => {
+    const orb = document.querySelector('.map-controls[data-voice="true"] .voice-orb');
+    return orb && new DOMMatrix(getComputedStyle(orb).transform).a > 1.12;
+  });
+  await map.getByRole("article", { name: "Заказ · Иван" }).getByRole("button", { name: "Отклонить" }).click();
+  await page.evaluate(() => { window.level.value = 0; });
+  await map.locator('[data-avatar-state="thinking"] svg').waitFor();
+  const pendingAnswer = await answerRequested;
+  assert.equal(pendingAnswer.request().postDataJSON().transcript, "Где спрос?");
+  await pendingAnswer.fulfill({ json: { status: "ok", answer: "Ответ сервера о спросе." } });
+  await page.waitForFunction(() => window.playback);
+  await map.getByText("Отвечаю", { exact: true }).waitFor();
+  await map.locator('[data-avatar-state="speaking"] svg').waitFor();
+  await map.getByRole("button", { name: "Завершить голосовой разговор" }).click();
+  await page.waitForFunction(() => window.tracks[0].readyState === "ended");
+  assert.equal(await map.getByRole("article").count(), 1);
+  assert.equal(await page.evaluate(() => window.requests), 1);
+  await enterAssistant(page);
+  await page.locator(".phone-history").getByText(/Ответ сервера о спросе/).waitFor();
+});
+async function speak(page) {
+  await page.getByText("Слушаю вас", { exact: true }).waitFor();
+  await page.evaluate(() => { window.level.value = 0.4; });
+  await page.waitForTimeout(650);
+  await page.evaluate(() => { window.level.value = 0; });
+}
+
+test("ending voice allows text-only chat and reloading never restarts the mic", async t => {
+  const page = await setup(t, { startInChat: true });
+  let uploads = 0;
+  await page.route("**/api/voice/transcribe/**", route => { uploads++; return route.abort(); });
+  const start = page.getByRole("button", { name: "Начать голосовой разговор" });
+  await start.waitFor();
+  await page.locator(".phone-compose input").fill("Где выше спрос?");
+  await page.locator(".phone-compose input").press("Enter");
+  await page.locator(".phone-history").getByText(/Ответ сервера о спросе/).waitFor();
+  assert.equal(await page.evaluate(() => window.requests), 1);
+  assert.ok(await page.evaluate(() => window.tracks.every(track => track.readyState === "ended")));
+  await start.click();
+  await page.getByText("Слушаю вас", { exact: true }).waitFor();
+  assert.equal(await page.evaluate(() => window.requests), 2);
+  await page.reload();
+  await page.getByRole("region", { name: "Карта заказов" }).waitFor();
+  await page.waitForTimeout(300);
+  assert.equal(await page.evaluate(() => window.requests), 0);
+  assert.equal(await page.locator(".mic-toggle").count(), 0);
+  assert.equal(uploads, 0);
+});
+
+test("processing and spoken replies keep one device and one microphone setting", async t => {
+  const page = await setup(t, { holdSpeech: true });
+  let release;
+  let count = 0;
+  await page.route("**/api/voice/transcribe/**", async route => {
+    count++;
+    assert.match(route.request().headers()["content-type"], /multipart\/form-data/);
+    await new Promise(resolve => { release = resolve; });
+    await route.fulfill({ json: { transcript: "Где спрос?", model: "test", stt_latency_ms: 1 } });
+  });
+  await page.waitForFunction(() => document.querySelector(".phone-caption h3")?.textContent === "Слушаю вас");
+  await page.waitForTimeout(1200);
+  assert.equal(count, 0);
+  await speak(page);
+  await page.getByText("Распознаю речь…", { exact: true }).waitFor();
+  assert.equal(await micState(page), "true");
+  assert.equal(await page.evaluate(() => window.tracks[0].readyState), "live");
+  release();
+  await page.waitForFunction(() => window.playback);
+  assert.equal(await micState(page), "true");
+  await page.evaluate(() => window.playback.onended());
+  await page.getByText("Слушаю вас", { exact: true }).waitFor();
+  assert.equal(await page.evaluate(() => window.requests), 1);
+  assert.equal(count, 1);
+  await speak(page);
+  await page.getByText("Распознаю речь…", { exact: true }).waitFor();
+  assert.equal(count, 2);
+  assert.equal(await page.evaluate(() => window.requests), 1);
+  release();
+});
+
+test("mute during transcription survives reply and a round trip through the orb", async t => {
+  const page = await setup(t, { width: 1280 });
+  let release;
+  await page.route("**/api/voice/transcribe/**", async route => {
+    await new Promise(resolve => { release = resolve; });
+    await route.fulfill({ json: { transcript: "Проверка", model: "test", stt_latency_ms: 1 } });
+  });
+  await speak(page);
+  await page.getByText("Распознаю речь…", { exact: true }).waitFor();
+  await page.locator(".mic-toggle").click();
+  await page.waitForFunction(() => window.tracks[0].readyState === "ended");
+  release();
+  await page.getByText("Микрофон выключен", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Перейти в переписку" }).click();
+  assert.equal(await micState(page), "false");
+  await page.getByText("Проверка", { exact: false }).first().waitFor();
+  await page.locator(".orb-return").click();
+  assert.equal(await micState(page), "false");
+  assert.equal(await page.evaluate(() => window.requests), 1);
+  await page.locator(".mic-toggle").click();
+  await page.waitForFunction(() => window.tracks.length === 2);
+  assert.equal(await micState(page), "true");
+});
+
+test("typing stays in voice; exit discards unfinished audio and keeps chat and draft", async t => {
+  const page = await setup(t);
+  let uploads = 0;
+  await page.route("**/api/voice/transcribe/**", route => { uploads++; return route.abort(); });
+  await page.waitForFunction(() => window.tracks.length === 1);
+  const input = page.locator(".phone-compose input");
+  await input.fill("Сколько я заработал?");
+  assert.equal(await micState(page), "true");
+  await input.press("Enter");
+  await page.locator(".phone-caption").getByText(/Ответ сервера о спросе/).waitFor();
+  await page.getByRole("button", { name: "Перейти в переписку" }).click();
+  await page.locator(".phone-history").getByText(/Ответ сервера о спросе/).waitFor();
+  await page.getByRole("button", { name: "Вернуться к разговору" }).click();
+  await page.locator(".phone-caption").waitFor();
+  assert.equal(await page.evaluate(() => window.requests), 1);
+  assert.equal(await micState(page), "true");
+  await input.fill("Черновик");
+  await page.evaluate(() => { window.level.value = 0.4; });
+  await page.waitForTimeout(300);
+  await page.locator(".voice-exit").click();
+  await page.waitForFunction(() => window.tracks.every(track => track.readyState === "ended"));
+  await page.locator(".phone-history").getByText(/Ответ сервера о спросе/).waitFor();
+  assert.equal(await input.inputValue(), "Черновик");
+  assert.equal(await page.locator(".mic-toggle").count(), 0);
+  assert.equal(uploads, 0);
+});
+
+test("chat docks its orb in the header and keeps active voice controls on one input row", async t => {
+  const page = await setup(t);
+  const composer = page.locator(".phone-compose");
+  const input = composer.getByRole("textbox");
+  const send = composer.getByRole("button", { name: "Отправить", exact: true });
+  await composer.locator(".mic-toggle").waitFor();
+  await composer.locator(".voice-exit").waitFor();
+  assert.equal(await page.locator(".phone-header button").count(), 0);
+  await page.locator(".orb-open").click();
+  const header = page.locator(".phone-header");
+  await header.getByRole("button", { name: "Вернуться к разговору" }).waitFor();
+  await composer.locator(".mic-toggle").click();
+  await header.getByText("Микрофон выключен").waitFor();
+  assert.equal(await composer.getByRole("button").count(), 2);
+  await input.fill("   ");
+  assert.equal(await send.count(), 0);
+  await input.fill("Где выше спрос?");
+  await send.waitFor();
+  const box = await input.boundingBox();
+  for (const button of await composer.getByRole("button").all()) {
+    const bounds = await button.boundingBox();
+    assert.ok(Math.abs(bounds.y + bounds.height / 2 - box.y - box.height / 2) < 1);
+  }
+  await composer.locator(".voice-exit").click();
+  await header.getByRole("button", { name: "Начать голосовой разговор" }).waitFor();
+  assert.ok((await input.boundingBox()).width > box.width);
+  await send.click();
+  await page.locator(".phone-history").getByText(/Ответ сервера о спросе/).waitFor();
+  assert.equal(await composer.getByRole("button").count(), 0);
+});
+
+test("exit during permission prompt releases a late stream", async t => {
+  const page = await setup(t, { slowPermission: true });
+  await page.waitForFunction(() => Boolean(window.grant));
+  await page.locator(".voice-exit").click();
+  await page.evaluate(() => window.grant());
+  await page.waitForFunction(() => window.tracks[0]?.readyState === "ended");
+  assert.equal(await page.evaluate(() => window.requests), 1);
+});
+
+test("offer cards overlay a fixed map; declining and replaying offers works at mobile and desktop widths", async t => {
+  const page = await setup(t, { startOnMap: true });
+  const phone = page.locator(".driver-phone");
+  await page.evaluate(() => document.fonts.ready);
+  const geometry = () => phone.locator(".order-map").evaluate(el => [el.clientWidth, el.clientHeight]);
+  for (const width of [320, 360, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await phone.scrollIntoViewIfNeeded();
+    const before = await geometry();
+    const cards = phone.getByRole("article");
+    assert.equal(await cards.count(), 2);
+    assert.ok(await phone.locator(".order-feed").evaluate(el => el.scrollWidth <= el.clientWidth));
+    await cards.first().getByRole("button", { name: "Отклонить" }).click();
+    await cards.first().getByText("Иван", { exact: true }).waitFor();
+    assert.deepEqual(await geometry(), before);
+    await cards.first().getByRole("button", { name: "Отклонить" }).click();
+    await phone.getByRole("button", { name: "Повторить демо" }).click();
+    assert.equal(await cards.count(), 2);
+  }
+});
+
+test("accepted second order advances through arrival and trip, preserving passenger chat at 360px", async t => {
+  const page = await setup(t, { width: 360, startOnMap: true });
+  const phone = page.locator(".driver-phone");
+  await phone.getByRole("article", { name: "Заказ · Иван" }).getByRole("button", { name: "Принять" }).click();
+  await phone.getByRole("heading", { name: /До подачи.*6 мин/ }).waitFor();
+  await phone.getByRole("img", { name: "Подача: Театр оперы и балета" }).waitFor();
+  await phone.getByRole("button", { name: "Поддержка" }).click();
+  await phone.getByText(/Если пассажира не видно/).waitFor();
+  await phone.getByRole("button", { name: "Поддержка" }).click();
+  await phone.getByRole("button", { name: "Уточнить место встречи" }).click();
+  assert.equal(await phone.getByRole("textbox", { name: "Сообщение пассажиру" }).inputValue(), "У какого входа вы ждёте?");
+  await phone.getByRole("button", { name: "Вернуться к заказу" }).click();
+  await phone.getByText("620 ₽", { exact: true }).waitFor();
+  const map = phone.locator(".order-map");
+  const height = (await map.boundingBox()).height;
+  await phone.getByRole("button", { name: "Развернуть детали" }).click();
+  await phone.getByText("У главного входа в театр").waitFor();
+  assert.ok((await map.boundingBox()).height < height);
+  await phone.getByRole("button", { name: "Я на месте" }).click();
+  await phone.getByText("Ожидаем пассажира").waitFor();
+  await phone.getByRole("button", { name: "Чат с пассажиром" }).click();
+  await phone.getByRole("button", { name: "Я на месте" }).click();
+  await phone.getByRole("button", { name: "Отправить пассажиру" }).click();
+  await phone.getByRole("button", { name: "Вернуться к заказу" }).click();
+  await phone.getByRole("button", { name: "Начать поездку" }).click();
+  await phone.getByRole("heading", { name: "Активная поездка" }).waitFor();
+  assert.equal(await phone.getByRole("radio").count(), 0);
+  await phone.getByText("Автовокзал", { exact: true }).waitFor();
+  await phone.getByRole("button", { name: "Чат с пассажиром" }).click();
+  await phone.getByRole("log").getByText(/Я на месте/).waitFor();
+  await phone.getByRole("button", { name: "Вернуться к заказу" }).click();
+  await phone.getByRole("button", { name: "Завершить поездку" }).click();
+  const summary = page.getByRole("region", { name: "Поездка завершена" });
+  await summary.getByText("620 ₽", { exact: true }).waitFor();
+  const rating = summary.getByRole("group", { name: "Оцените пассажира · Иван" });
+  assert.equal(await rating.getByRole("radio").count(), 5);
+  const submit = summary.getByRole("button", { name: "Отправить", exact: true });
+  assert.equal(await submit.isDisabled(), true);
+  await rating.locator("label").nth(3).click();
+  await rating.getByRole("radio", { name: "4 из 5" }).press("ArrowRight");
+  assert.equal(await rating.getByRole("radio", { name: "5 из 5" }).isChecked(), true);
+  const orb = summary.getByRole("button", { name: "Начать голосовой разговор на карте" });
+  await orb.locator(".voice-orb").waitFor();
+  assert.ok((await orb.boundingBox()).y < (await summary.getByRole("heading").boundingBox()).y);
+  await orb.click();
+  await summary.getByText("Слушаю вас", { exact: true }).waitFor();
+  await summary.getByRole("button", { name: "Открыть чат" }).click();
+  await page.getByRole("button", { name: "К карте заказов" }).click();
+  assert.equal(await rating.getByRole("radio", { name: "5 из 5" }).isChecked(), true);
+  await orb.click();
+  await submit.click();
+  await page.waitForFunction(() => window.tracks.every(track => track.readyState === "ended"));
+  assert.equal(await phone.getByRole("article").count(), 1);
+  await phone.getByRole("article", { name: "Заказ · Анна" }).waitFor();
+  await phone.getByRole("button", { name: "Предложить 550 ₽" }).click();
+  await phone.getByRole("button", { name: "Я на месте" }).click();
+  await phone.getByRole("button", { name: "Начать поездку" }).click();
+  await startOnMap(page);
+  await phone.getByText("Слушаю вас", { exact: true }).waitFor();
+  await phone.getByRole("button", { name: "Завершить поездку" }).click();
+  await summary.getByText("550 ₽", { exact: true }).waitFor();
+  assert.equal(await submit.isDisabled(), true);
+  assert.equal(await summary.getByRole("radio", { checked: true }).count(), 0);
+  await summary.getByRole("button", { name: "Пропустить", exact: true }).click();
+  await page.waitForFunction(() => window.tracks.every(track => track.readyState === "ended"));
+  await phone.getByRole("heading", { name: "Пока нет заказов" }).waitFor();
+});
+
+test("360px order flow changes shortcuts and requires confirmation before a demo passenger message", async t => {
+  const page = await setup(t, { width: 360, startOnMap: true });
+  const card = page.getByRole("article", { name: "Демозаказ" });
+  const suggestions = page.getByRole("group", { name: "Быстрые вопросы" });
+  const offer = page.getByRole("article", { name: "Заказ · Анна" });
+  await offer.getByText("500 ₽", { exact: true }).waitFor();
+  await offer.getByText("1,2 км").waitFor();
+  await enterAssistant(page);
+  assert.deepEqual(await suggestions.getByRole("button").allTextContents(), ["Где выше спрос?", "Сколько я заработал?"]);
+  assert.equal(await card.count(), 0);
+  await page.getByRole("button", { name: "К карте заказов" }).click();
+  await offer.getByRole("button", { name: "Предложить 550 ₽" }).click();
+  await page.getByRole("region", { name: "Принятый заказ" }).waitFor();
+  await card.getByText("550 ₽", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Чат с пассажиром" }).click();
+  await page.getByRole("heading", { name: "Анна" }).waitFor();
+  await page.getByRole("button", { name: "Вернуться к заказу" }).click();
+  await enterAssistant(page);
+  const notify = suggestions.getByRole("button", { name: /Сообщить пассажиру/ });
+  await notify.click();
+  const dialog = page.getByRole("dialog", { name: "Сообщение пассажиру" });
+  await dialog.getByText(/Здравствуйте! Я на месте/).waitFor();
+  await dialog.getByRole("button", { name: "Отмена" }).click();
+  await page.getByText("Отправка сообщения отменена.").waitFor();
+  await notify.click();
+  const rect = await dialog.boundingBox();
+  assert.ok(rect.x >= 0 && rect.x + rect.width <= 360);
+  await dialog.getByRole("button", { name: "Отправить", exact: true }).click();
+  await page.getByText(/Сообщение отправлено в демо:/).waitFor();
+  assert.equal(await notify.count(), 0);
+  assert.equal(await page.evaluate(() => window.requests), 2);
+  await page.getByRole("button", { name: "К карте заказов" }).click();
+  await page.getByRole("button", { name: "Чат с пассажиром" }).click();
+  const passengerHistory = page.getByRole("log", { name: "Сообщения пассажиру" });
+  await passengerHistory.getByText(/Здравствуйте! Я на месте/).waitFor();
+  assert.equal(await passengerHistory.locator("p").count(), 1);
+  await page.getByRole("textbox", { name: "Сообщение пассажиру" }).fill("Слева от входа.");
+  await page.getByRole("button", { name: "Отправить пассажиру" }).click();
+  await passengerHistory.getByText(/Слева от входа/).waitFor();
+  await page.getByRole("button", { name: "Вернуться к заказу" }).click();
+  await card.getByText("550 ₽", { exact: true }).waitFor();
+  await enterAssistant(page);
+  assert.equal(await page.locator(".phone-history").getByText(/Слева от входа/).count(), 0);
+
+  await page.locator(".orb-return").click();
+  const form = page.locator(".phone-compose");
+  const metrics = await form.evaluate(form => {
+    const input = form.querySelector("input");
+    const style = getComputedStyle(input);
+    const context = document.createElement("canvas").getContext("2d");
+    context.font = style.font;
+    const rect = input.getBoundingClientRect();
+    const mic = form.querySelector(".mic-toggle").getBoundingClientRect();
+    const exit = form.querySelector(".voice-exit").getBoundingClientRect();
+    return {
+      viewport: innerWidth, pageWidth: document.documentElement.scrollWidth,
+      available: input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
+      required: context.measureText(input.placeholder).width,
+      inOrder: rect.right <= mic.left && mic.right <= exit.left,
+      oneRow: Math.abs(rect.y + rect.height / 2 - exit.y - exit.height / 2) < 1,
+    };
+  });
+  assert.equal(metrics.viewport, 360);
+  assert.equal(metrics.pageWidth, 360);
+  assert.ok(metrics.available >= metrics.required && metrics.inOrder && metrics.oneRow, JSON.stringify(metrics));
+  t.diagnostic(`360px: placeholder needs ${metrics.required.toFixed(1)}px; available ${metrics.available}px`);
+});
+
+test("permission denial offers an explicit retry and text still works", async t => {
+  const page = await setup(t, { denied: true });
+  await page.getByText("Микрофон выключен", { exact: true }).waitFor();
+  assert.equal(await micState(page), "false");
+  await page.waitForTimeout(400);
+  assert.equal(await page.evaluate(() => window.requests), 1);
+  await page.locator(".mic-toggle").click();
+  await page.waitForFunction(() => window.requests === 2);
+  await page.locator(".phone-compose input").fill("Где спрос?");
+  await page.locator(".phone-compose input").press("Enter");
+  await page.getByRole("button", { name: "Перейти в переписку" }).click();
+  await page.locator(".phone-history").getByText(/Ответ сервера о спросе/).waitFor();
+});
+
+test("rapid mute changes while permission is pending never attach an obsolete track", async t => {
+  const page = await setup(t, { slowPermission: true });
+  await page.waitForFunction(() => Boolean(window.grant));
+  await page.evaluate(() => { window.firstGrant = window.grant; });
+  const mic = page.locator(".mic-toggle");
+  await mic.click();
+  await mic.click();
+  await page.waitForFunction(() => window.requests === 2);
+  await page.evaluate(() => window.grant());
+  await page.getByText("Слушаю вас", { exact: true }).waitFor();
+  await page.evaluate(() => window.firstGrant());
+  await page.waitForFunction(() => window.tracks.length === 2 && window.tracks[1].readyState === "ended");
+  assert.equal(await page.evaluate(() => window.tracks[0].readyState), "live");
+  await mic.click();
+  await page.waitForFunction(() => window.tracks.every(track => track.readyState === "ended"));
+  assert.equal(await micState(page), "false");
+});
+
+test("partial provider answer is shown as failure and never synthesized", async t => {
+  const page = await setup(t);
+  await page.route("**/api/voice/answer/**", route => route.fulfill({
+    json: { answer: "Резервный ответ", status: "partial" },
+  }));
+  let syntheses = 0;
+  page.on("request", request => { if (request.url().includes("/api/voice/synthesize/")) syntheses++; });
+  await page.locator(".phone-compose input").fill("Проверка");
+  await page.locator(".phone-compose input").press("Enter");
+  await page.locator(".orb-open").click();
+  await page.getByRole("log").getByText(/Не удалось получить ответ/).waitFor();
+  assert.equal(await page.getByText("Резервный ответ").count(), 0);
+  assert.equal(syntheses, 0);
+});

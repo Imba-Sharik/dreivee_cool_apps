@@ -53,6 +53,7 @@ REST_FRAMEWORK = {
     "UNAUTHENTICATED_USER": None,
 }
 SPECTACULAR_SETTINGS = {
+    "ENUM_NAME_OVERRIDES": {"VoiceAssistantResponseStatusEnum": ["ok", "partial"]},
     "COMPONENT_SPLIT_REQUEST": True,
     "TITLE": "Drivee Copilot API",
     "VERSION": "0.1.0",

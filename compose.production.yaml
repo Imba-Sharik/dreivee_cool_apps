@@ -22,6 +22,7 @@ services:
         format: raw
     environment:
       GROQ_API_KEY: !reset null
+      FISH_AUDIO_API_KEY: !reset null
       OPENAI_API_KEY: !reset null
       OPENAI_MODEL: !reset null
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
