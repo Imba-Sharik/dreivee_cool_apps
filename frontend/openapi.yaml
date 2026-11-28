@@ -1,0 +1,31 @@
+openapi: 3.0.3
+info:
+  title: Drive Assistant API
+  version: 0.1.0
+paths:
+  /api/health/:
+    get:
+      operationId: getHealth
+      responses:
+        "200":
+          description: PostgreSQL and Redis are available
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
+        "503":
+          description: A dependency is unavailable
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [unavailable]

@@ -19,27 +19,7 @@ PostgreSQL хранит данные для восстановления сос�
 - Django REST Framework и `drf-spectacular` публикуют OpenAPI через `/api/schema/` и Swagger UI через `/api/docs/`. В OpenAPI описываются загрузка смены, управление воспроизведением, чтение состояния, команды и скачивание лога. У операций должны быть стабильные `operationId`.
 - Kubb читает экспортированный `openapi.yaml` и генерирует типы TypeScript, HTTP-клиент и хуки TanStack Query. Экспорт схемы из Django и генерация клиента входят в один цикл обновления API. Схему можно экспортировать без запущенного сервера.
 
-В каталоге Django экспортируй схему командой `python manage.py spectacular --file openapi.yaml --validate`. Для конфигурации ниже положи экспорт рядом с `kubb.config.ts` в каталоге фронтенда.
-
-```sh
-npm install -D kubb @kubb/plugin-ts @kubb/plugin-axios @kubb/plugin-react-query
-npm install axios @tanstack/react-query
-```
-
-```ts
-import { defineConfig } from 'kubb/config'
-import { pluginAxios } from '@kubb/plugin-axios'
-import { pluginReactQuery } from '@kubb/plugin-react-query'
-import { pluginTs } from '@kubb/plugin-ts'
-
-export default defineConfig({
-  input: './openapi.yaml',
-  output: { path: './src/shared/api/generated', clean: true },
-  plugins: [pluginTs(), pluginAxios(), pluginReactQuery({ hooks: true })],
-})
-```
-
-Добавь скрипт `"api:generate": "kubb generate"` в `package.json` и запускай `npm run api:generate` после обновления схемы. Хуки используют `QueryClientProvider` в Next.js. При генерации Kubb очищает только `src/shared/api/generated/`. Рукописные адаптеры располагаются рядом в `src/shared/api/`.
+В `frontend/openapi.yaml` пока описана действующая проверка `/api/health/`. После подключения drf-spectacular замени файл экспортом из Django. Из каталога фронтенда запусти `npm run api:generate`. Kubb очищает только `src/shared/api/generated/`. Рукописные адаптеры располагаются рядом в `src/shared/api/`. Корневой layout подключает `QueryClientProvider`.
 
 ## Потоковые интерфейсы
 
