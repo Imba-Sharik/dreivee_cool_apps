@@ -1,19 +1,29 @@
-import { Activity } from "lucide-react";
-import { Button } from "@/shared/ui/button";
+import { ArrowUpRight, AudioLines, BookOpen } from "lucide-react";
+import { BackendStatus } from "./backend-status";
 
 export default function Home() {
   const apiOrigin = process.env.NEXT_PUBLIC_API_ORIGIN ?? "";
 
   return (
-    <main className="mx-auto max-w-xl space-y-4 px-6 py-12">
-      <h1 className="text-3xl font-semibold">Drive Assistant</h1>
-      <p>Стенд голосового помощника водителя</p>
-      <Button asChild>
-        <a href={`${apiOrigin}/api/health/`}>
-          <Activity aria-hidden="true" size={16} />
-          Проверить доступность API
+    <main className="drive-shell">
+      <header className="drive-header">
+        <div className="drive-brand"><AudioLines aria-hidden="true" /> Drive Assistant</div>
+        <a className="docs-link" href={`${apiOrigin}/api/docs/`}>
+          <BookOpen size={16} aria-hidden="true" /> Swagger UI <ArrowUpRight size={14} aria-hidden="true" />
         </a>
-      </Button>
+      </header>
+      <section className="drive-panel" aria-labelledby="drive-title">
+        <div className="drive-hero">
+          <div className="hero-copy">
+            <p>Стенд голосового помощника водителя</p>
+            <h1 id="drive-title">Drive<br /><span>Assistant</span></h1>
+          </div>
+          <div className="sound-art" aria-hidden="true">
+            <div className="sound-core"><AudioLines /></div>
+          </div>
+        </div>
+        <BackendStatus />
+      </section>
     </main>
   );
 }

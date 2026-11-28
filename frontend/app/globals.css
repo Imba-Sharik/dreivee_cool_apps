@@ -1,6 +1,19 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
 @theme inline {
+  --color-card: white;
+  --color-card-foreground: #18251f;
+  --color-popover: white;
+  --color-popover-foreground: #18251f;
+  --color-muted: #eef1ed;
+  --color-muted-foreground: #53645a;
+  --color-accent: #e9f1e8;
+  --color-accent-foreground: #193126;
+  --color-secondary: #e5ecdf;
+  --color-secondary-foreground: #23342b;
+  --color-input: #b9c5bd;
+  --color-destructive: #b43237;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-primary: var(--primary);
@@ -22,4 +35,37 @@
   body {
     @apply bg-background text-foreground;
   }
+}
+
+.drive-shell {
+  min-height: 100svh;
+  background: #eef1ed;
+  color: #18251f;
+  padding: 0 max(5vw, calc((100vw - 1120px) / 2)) 48px;
+  font-family: Inter, Arial, sans-serif;
+}
+.drive-header, .drive-brand, .docs-link, .status-trigger {
+  display: flex;
+  align-items: center;
+}
+.drive-header { justify-content: space-between; padding-block: 30px; gap: 12px; }
+.drive-brand { gap: 9px; font-weight: 750; letter-spacing: -.04em; }
+.drive-brand svg { background: #c9fa75; color: #193126; border-radius: 9px; padding: 5px; width: 32px; height: 32px; }
+.docs-link { gap: 8px; font-size: .85rem; font-weight: 600; padding: 8px 12px; border: 1px solid #c6cec7; border-radius: 20px; }
+.docs-link:hover { background: white; }
+.drive-panel { border-radius: 24px; border: 1px solid #d4dcd4; background: #fff; box-shadow: 0 18px 48px -32px #183f2b66; }
+.drive-hero { background: #152b23; color: #f3f5e9; border-radius: 23px 23px 0 0; min-height: 365px; position: relative; overflow: hidden; isolation: isolate; display: flex; align-items: center; padding: clamp(28px, 5vw, 72px); }
+.hero-copy { position: relative; z-index: 1; }
+.hero-copy p { font-size: .9rem; color: #ceded3; max-width: 22ch; margin-bottom: 24px; }
+.hero-copy h1 { font-size: clamp(4rem, 8vw, 7.6rem); font-weight: 650; line-height: .89; letter-spacing: -.075em; }
+.hero-copy h1 span { color: #cefc8f; }
+.sound-art { position: absolute; z-index: -1; right: -11%; top: 50%; transform: translateY(-50%); width: 65%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: repeating-radial-gradient(circle, transparent 0 6%, #68977866 6.1% 6.35%, transparent 6.5% 9%); }
+.sound-core { width: 25%; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; background: #c8f98b; color: #183328; box-shadow: 0 0 60px #c8f98b18; }
+.sound-core svg { width: 56%; height: 56%; stroke-width: 1.5; }
+.status-trigger { gap: 8px; padding: 9px 14px; border-radius: 999px; cursor: pointer; font-size: .875rem; font-weight: 600; }
+.status-trigger[data-state="open"], .status-trigger:hover { box-shadow: inset 0 0 0 1px currentColor; }
+@media (max-width: 600px) {
+  .drive-header { padding-block: 20px; }
+  .drive-hero { min-height: 335px; align-items: flex-end; }
+  .sound-art { width: 76%; right: -26%; top: 20%; }
 }
