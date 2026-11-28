@@ -24,6 +24,45 @@ paths:
               schema:
                 $ref: '#/components/schemas/HealthUnavailable'
           description: ''
+  /api/voice/answer/:
+    post:
+      operationId: answerVoiceTranscript
+      description: Generate an OpenAI answer from an existing transcript.
+      tags:
+      - voice
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoiceAnswerRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceAnswerResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
   /api/voice/assistant/:
     post:
       operationId: askVoiceAssistant
@@ -52,6 +91,115 @@ paths:
                 $ref: '#/components/schemas/VoiceError'
           description: ''
         '413':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+  /api/voice/assistant/stream/:
+    post:
+      operationId: streamVoiceAssistant
+      description: Emit transcript and answer as two consecutive SSE events.
+      tags:
+      - voice
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VoiceUploadRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            text/event-stream:
+              schema:
+                type: string
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '413':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+  /api/voice/synthesize/:
+    post:
+      operationId: synthesizeVoice
+      description: Generate an MP3 from the assistant's answer using Fish Audio.
+      tags:
+      - voice
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoiceSynthesisRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            audio/mpeg:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '400':
           content:
             application/json:
               schema:
@@ -164,6 +312,25 @@ components:
       - unavailable
       type: string
       description: '* `unavailable` - unavailable'
+    VoiceAnswerRequestRequest:
+      type: object
+      properties:
+        transcript:
+          type: string
+          minLength: 1
+          maxLength: 2000
+      required:
+      - transcript
+    VoiceAnswerResponse:
+      type: object
+      properties:
+        answer:
+          type: string
+        status:
+          $ref: '#/components/schemas/VoiceAssistantResponseStatusEnum'
+      required:
+      - answer
+      - status
     VoiceAssistantResponse:
       type: object
       properties:
@@ -199,6 +366,15 @@ components:
           type: string
       required:
       - detail
+    VoiceSynthesisRequestRequest:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required:
+      - text
     VoiceTranscript:
       type: object
       properties:

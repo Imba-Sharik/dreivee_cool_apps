@@ -38,14 +38,23 @@ async function setup(t, options = {}) {
       window.tracks.push(destination.stream.getAudioTracks()[0]);
       return destination.stream;
     };
-    window.speechSynthesis.speak = utterance => {
-      window.utterance = utterance;
-      if (!holdSpeech) setTimeout(() => {
-        if (window.utterance === utterance) utterance.onend();
-      }, 30);
+    window.Audio = class {
+      async play() {
+        if (!this.src.startsWith("blob:")) throw new Error("Expected server audio");
+        window.playback = this;
+        if (!holdSpeech) setTimeout(() => { if (window.playback === this) this.onended(); }, 30);
+      }
+      pause() { if (window.playback === this) window.playback = null; }
     };
-    window.speechSynthesis.cancel = () => { window.utterance = null; };
   }, options);
+  await page.route("**/api/voice/answer/**", async route => {
+    assert.ok(route.request().postDataJSON().transcript);
+    await route.fulfill({ json: { status: "ok", answer: "Ответ сервера о спросе." } });
+  });
+  await page.route("**/api/voice/synthesize/**", route => {
+    assert.equal(route.request().postDataJSON().text, "Ответ сервера о спросе.");
+    return route.fulfill({ contentType: "audio/mpeg", body: Buffer.from("test audio") });
+  });
   await page.goto(process.env.VOICE_TEST_URL || "http://localhost:3000");
   if (options.startOnMap) return page;
   await enterAssistant(page);
@@ -130,7 +139,7 @@ test("the map panel can be closed immediately after opening", async t => {
 test("close button receives the click while a map transcription is pending", async t => {
   const page = await setup(t, { startOnMap: true });
   let pendingRequest;
-  await page.route("**/api/voice/assistant/**", route => { pendingRequest = route; });
+  await page.route("**/api/voice/transcribe/**", route => { pendingRequest = route; });
   await startOnMap(page);
   await speak(page);
   await page.getByText("Распознаю речь…", { exact: true }).waitFor();
@@ -146,8 +155,8 @@ test("close button receives the click while a map transcription is pending", asy
   await close.click();
   await page.waitForFunction(() => window.tracks[0]?.readyState === "ended");
   await page.getByRole("button", { name: "Начать голосовой разговор на карте" }).waitFor();
-  const response = page.waitForResponse("**/api/voice/assistant/**");
-  await pendingRequest.fulfill({ json: { transcript: "Поздняя расшифровка", answer: "Ответ сервера о спросе.", status: "ok", model: "test", stt_latency_ms: 1 } });
+  const response = page.waitForResponse("**/api/voice/transcribe/**");
+  await pendingRequest.fulfill({ json: { transcript: "Поздняя расшифровка", model: "test", stt_latency_ms: 1 } });
   await (await response).finished();
   await enterAssistant(page);
   assert.equal(await page.getByRole("log").getByText("Поздняя расшифровка", { exact: false }).count(), 0);
@@ -155,8 +164,11 @@ test("close button receives the click while a map transcription is pending", asy
 
 test("map voice reacts to microphone input, transcribes and speaks without hiding orders", async t => {
   const page = await setup(t, { startOnMap: true, holdSpeech: true });
-  await page.route("**/api/voice/assistant/**", route => route.fulfill({
-    json: { transcript: "Где спрос?", answer: "Ответ сервера о спросе.", status: "ok", model: "test", stt_latency_ms: 10 },
+  let receiveAnswer;
+  const answerRequested = new Promise(resolve => { receiveAnswer = resolve; });
+  await page.route("**/api/voice/answer/**", route => { receiveAnswer(route); });
+  await page.route("**/api/voice/transcribe/**", route => route.fulfill({
+    json: { transcript: "Где спрос?", model: "test", stt_latency_ms: 10 },
   }));
   await startOnMap(page);
   const map = page.getByRole("region", { name: "Карта заказов" });
@@ -173,7 +185,10 @@ test("map voice reacts to microphone input, transcribes and speaks without hidin
   await map.getByRole("article", { name: "Заказ · Иван" }).getByRole("button", { name: "Отклонить" }).click();
   await page.evaluate(() => { window.level.value = 0; });
   await map.locator('[data-avatar-state="thinking"] svg').waitFor();
-  await page.waitForFunction(() => window.utterance?.text.includes("Ответ сервера о спросе"));
+  const pendingAnswer = await answerRequested;
+  assert.equal(pendingAnswer.request().postDataJSON().transcript, "Где спрос?");
+  await pendingAnswer.fulfill({ json: { status: "ok", answer: "Ответ сервера о спросе." } });
+  await page.waitForFunction(() => window.playback);
   await map.getByText("Отвечаю", { exact: true }).waitFor();
   await map.locator('[data-avatar-state="speaking"] svg').waitFor();
   await map.getByRole("button", { name: "Завершить голосовой разговор" }).click();
@@ -193,12 +208,12 @@ async function speak(page) {
 test("ending voice allows text-only chat and reloading never restarts the mic", async t => {
   const page = await setup(t, { startInChat: true });
   let uploads = 0;
-  await page.route("**/api/voice/assistant/**", route => { uploads++; return route.abort(); });
+  await page.route("**/api/voice/transcribe/**", route => { uploads++; return route.abort(); });
   const start = page.getByRole("button", { name: "Начать голосовой разговор" });
   await start.waitFor();
   await page.locator(".phone-compose input").fill("Где выше спрос?");
   await page.locator(".phone-compose input").press("Enter");
-  await page.locator(".phone-history").getByText(/выше в центре/).waitFor();
+  await page.locator(".phone-history").getByText(/Ответ сервера о спросе/).waitFor();
   assert.equal(await page.evaluate(() => window.requests), 1);
   assert.ok(await page.evaluate(() => window.tracks.every(track => track.readyState === "ended")));
   await start.click();
@@ -216,11 +231,11 @@ test("processing and spoken replies keep one device and one microphone setting",
   const page = await setup(t, { holdSpeech: true });
   let release;
   let count = 0;
-  await page.route("**/api/voice/assistant/**", async route => {
+  await page.route("**/api/voice/transcribe/**", async route => {
     count++;
     assert.match(route.request().headers()["content-type"], /multipart\/form-data/);
     await new Promise(resolve => { release = resolve; });
-    await route.fulfill({ json: { transcript: "Где спрос?", answer: "Ответ сервера о спросе.", status: "ok", model: "test", stt_latency_ms: 1 } });
+    await route.fulfill({ json: { transcript: "Где спрос?", model: "test", stt_latency_ms: 1 } });
   });
   await page.waitForFunction(() => document.querySelector(".phone-caption h3")?.textContent === "Слушаю вас");
   await page.waitForTimeout(1200);
@@ -230,9 +245,9 @@ test("processing and spoken replies keep one device and one microphone setting",
   assert.equal(await micState(page), "true");
   assert.equal(await page.evaluate(() => window.tracks[0].readyState), "live");
   release();
-  await page.waitForFunction(() => window.utterance);
+  await page.waitForFunction(() => window.playback);
   assert.equal(await micState(page), "true");
-  await page.evaluate(() => window.utterance.onend());
+  await page.evaluate(() => window.playback.onended());
   await page.getByText("Слушаю вас", { exact: true }).waitFor();
   assert.equal(await page.evaluate(() => window.requests), 1);
   assert.equal(count, 1);
@@ -246,9 +261,9 @@ test("processing and spoken replies keep one device and one microphone setting",
 test("mute during transcription survives reply and a round trip through the orb", async t => {
   const page = await setup(t, { width: 1280 });
   let release;
-  await page.route("**/api/voice/assistant/**", async route => {
+  await page.route("**/api/voice/transcribe/**", async route => {
     await new Promise(resolve => { release = resolve; });
-    await route.fulfill({ json: { transcript: "Проверка", answer: "Ответ сервера о спросе.", status: "ok", model: "test", stt_latency_ms: 1 } });
+    await route.fulfill({ json: { transcript: "Проверка", model: "test", stt_latency_ms: 1 } });
   });
   await speak(page);
   await page.getByText("Распознаю речь…", { exact: true }).waitFor();
@@ -270,15 +285,15 @@ test("mute during transcription survives reply and a round trip through the orb"
 test("typing stays in voice; exit discards unfinished audio and keeps chat and draft", async t => {
   const page = await setup(t);
   let uploads = 0;
-  await page.route("**/api/voice/assistant/**", route => { uploads++; return route.abort(); });
+  await page.route("**/api/voice/transcribe/**", route => { uploads++; return route.abort(); });
   await page.waitForFunction(() => window.tracks.length === 1);
   const input = page.locator(".phone-compose input");
   await input.fill("Сколько я заработал?");
   assert.equal(await micState(page), "true");
   await input.press("Enter");
-  await page.locator(".phone-caption").getByText(/2 400/).waitFor();
+  await page.locator(".phone-caption").getByText(/Ответ сервера о спросе/).waitFor();
   await page.getByRole("button", { name: "Перейти в переписку" }).click();
-  await page.locator(".phone-history").getByText(/2 400/).waitFor();
+  await page.locator(".phone-history").getByText(/Ответ сервера о спросе/).waitFor();
   await page.getByRole("button", { name: "Вернуться к разговору" }).click();
   await page.locator(".phone-caption").waitFor();
   assert.equal(await page.evaluate(() => window.requests), 1);
@@ -288,7 +303,7 @@ test("typing stays in voice; exit discards unfinished audio and keeps chat and d
   await page.waitForTimeout(300);
   await page.locator(".voice-exit").click();
   await page.waitForFunction(() => window.tracks.every(track => track.readyState === "ended"));
-  await page.locator(".phone-history").getByText(/2 400/).waitFor();
+  await page.locator(".phone-history").getByText(/Ответ сервера о спросе/).waitFor();
   assert.equal(await input.inputValue(), "Черновик");
   assert.equal(await page.locator(".mic-toggle").count(), 0);
   assert.equal(uploads, 0);
@@ -321,7 +336,7 @@ test("chat docks its orb in the header and keeps active voice controls on one in
   await header.getByRole("button", { name: "Начать голосовой разговор" }).waitFor();
   assert.ok((await input.boundingBox()).width > box.width);
   await send.click();
-  await page.locator(".phone-history").getByText(/выше в центре/).waitFor();
+  await page.locator(".phone-history").getByText(/Ответ сервера о спросе/).waitFor();
   assert.equal(await composer.getByRole("button").count(), 0);
 });
 
@@ -502,7 +517,7 @@ test("permission denial offers an explicit retry and text still works", async t 
   await page.locator(".phone-compose input").fill("Где спрос?");
   await page.locator(".phone-compose input").press("Enter");
   await page.getByRole("button", { name: "Перейти в переписку" }).click();
-  await page.locator(".phone-history").getByText(/выше в центре/).waitFor();
+  await page.locator(".phone-history").getByText(/Ответ сервера о спросе/).waitFor();
 });
 
 test("rapid mute changes while permission is pending never attach an obsolete track", async t => {
@@ -521,4 +536,19 @@ test("rapid mute changes while permission is pending never attach an obsolete tr
   await mic.click();
   await page.waitForFunction(() => window.tracks.every(track => track.readyState === "ended"));
   assert.equal(await micState(page), "false");
+});
+
+test("partial provider answer is shown as failure and never synthesized", async t => {
+  const page = await setup(t);
+  await page.route("**/api/voice/answer/**", route => route.fulfill({
+    json: { answer: "Резервный ответ", status: "partial" },
+  }));
+  let syntheses = 0;
+  page.on("request", request => { if (request.url().includes("/api/voice/synthesize/")) syntheses++; });
+  await page.locator(".phone-compose input").fill("Проверка");
+  await page.locator(".phone-compose input").press("Enter");
+  await page.locator(".orb-open").click();
+  await page.getByRole("log").getByText(/Не удалось получить ответ/).waitFor();
+  assert.equal(await page.getByText("Резервный ответ").count(), 0);
+  assert.equal(syntheses, 0);
 });

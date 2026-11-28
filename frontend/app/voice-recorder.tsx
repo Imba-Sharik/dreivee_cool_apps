@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BannerAvatar } from "./banner-avatar";
-import { useAskVoiceAssistant } from "@/shared/api/generated/hooks/useAskVoiceAssistant";
-import { DriverChat, PassengerMessagePreview, type VoiceView, useDemoConversation, useReplySpeech } from "./driver-chat";
+import { useTranscribeVoice } from "@/shared/api/generated/hooks/useTranscribeVoice";
+import { DriverChat, PassengerMessagePreview, type VoiceView, useConversation } from "./driver-chat";
+import { useReplySpeech } from "./use-reply-speech";
 import { useVoiceInput } from "./use-voice-input";
 import { DriverOrders, useDemoRide } from "./demo-order";
 
@@ -14,20 +15,21 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
   const [error, setError] = useState("");
   const [assistantOpen, setAssistantOpen] = useState(false);
   const ride = useDemoRide();
-  const conversation = useDemoConversation(ride);
   const session = useRef(0);
-  const { mutate, reset, isPending, error: uploadError } = useAskVoiceAssistant({
+  useEffect(() => () => { session.current++; }, []);
+  const { mutate, reset, isPending, error: uploadError } = useTranscribeVoice({
     client: { baseURL: apiOrigin },
     mutation: { retry: false, networkMode: "always" },
   });
   const active = view !== "chat";
-  const { speaking, speechError } = useReplySpeech(conversation.turns, active);
+  const { speaking, speechError, play, stop } = useReplySpeech(apiOrigin);
+  const conversation = useConversation(ride, apiOrigin, session, active, play);
   const listening = active && !muted;
   const processing = isPending || conversation.turns.some(turn => turn.reply === undefined);
   const input = useVoiceInput(listening, processing || speaking || conversation.preview, workspace, audio => {
     const id = session.current;
     mutate({ data: { audio } }, { onSuccess: result => {
-      if (id === session.current) conversation.send(result.transcript, result.answer);
+      if (id === session.current) void conversation.send(result.transcript);
     } });
   }, message => {
     setError(message);
@@ -53,6 +55,7 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
   function changeView(next: VoiceView) {
     if (next === "chat") {
       session.current++;
+      stop();
       reset();
       setError("");
     }
@@ -85,12 +88,12 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
       <div className="orders-screen" hidden={assistantOpen}>
         <DriverOrders ride={ride} startVoice={() => changeView("voice")} endVoice={() => changeView("chat")}
           mapVoice={active && !assistantOpen ? {
-            status: message || (speechError ? "Ответ доступен в чате" : voiceStatus),
+            status: message || (speechError ? "Ответ доступен в чате" : conversation.turns.at(-1)?.failed && !processing ? "Не удалось получить ответ" : voiceStatus),
             avatarState, muted, toggleMic, manual: input.manual, finishPhrase: input.finishPhrase,
           } : null}
           openChat={() => { changeView(active ? "transcript" : "chat"); setAssistantOpen(true); }} />
       </div>
-      {assistantOpen && <DriverChat {...conversation} avatarState={avatarState} view={view} changeView={changeView} muted={muted} toggleMic={toggleMic}
+      {assistantOpen && <DriverChat {...conversation} play={play} avatarState={avatarState} view={view} changeView={changeView} muted={muted} toggleMic={toggleMic}
         backToOrders={() => {
           changeView("chat");
           setAssistantOpen(false);

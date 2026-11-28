@@ -2,12 +2,13 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, Mic, MicOff, SendHorizontal, X } from "lucide-react";
+import { answerVoiceTranscript } from "@/shared/api/generated/clients/answerVoiceTranscript";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { arrivalCommand, type Ride } from "./demo-order";
 import { AssistantAvatar, type AvatarState } from "./assistant-avatar";
 
-type Turn = { question: string; sentAt: number; answer: string; reply?: string; repliedAt?: number };
+type Turn = { question: string; sentAt: number; notice?: string; failed?: boolean; reply?: string; repliedAt?: number };
 
 const clock = new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit" });
 const date = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric" });
@@ -21,55 +22,45 @@ function ChatMessage({ driver = false, text, time }: { driver?: boolean; text: s
   </p>;
 }
 
-function demoReply(question: string, { stage, order }: Ride) {
-  if (stage === "trip" && /куда|назначени/i.test(question)) return `Место назначения — ${order.destination}.`;
-  if (stage === "waiting" && /подава|подач|куда ехать/i.test(question)) return `Вы у места подачи. ${order.meeting}.`;
-  if (stage === "pickup" && /подава|подач|куда ехать/i.test(question)) return `${order.meeting}. До подачи примерно ${order.minutes} мин.`;
-  if (/заработ|доход|сколько/i.test(question)) return "В демо за смену вышло 2 400 ₽ за 4 часа.";
-  if (/спрос|район|заказ/i.test(question)) return "В примере спрос выше в центре. Посмотреть заказы рядом?";
-  if (/пассажир|сообщени/i.test(question)) {
-    if (stage === "trip") return "Откройте чат с пассажиром в карточке поездки.";
-    return stage === "pickup" || stage === "waiting" ? "Скажите «Я на месте», чтобы подготовить сообщение." : "Связь с пассажиром появится после принятия заказа.";
-  }
-  return "Я получил вашу фразу. Спросите о заработке или спросе в районе.";
-}
-
-export function useDemoConversation(ride: Ride) {
+export function useConversation(ride: Ride, apiOrigin: string, session: { current: number },
+  active: boolean, play: (text: string) => void) {
   const { stage, notified, arrival } = ride;
   const [turns, setTurns] = useState<Turn[]>([]);
   const [previewTurn, setPreviewTurn] = useState<number | null>(null);
   const nextId = useRef(0);
-  const pendingIndex = turns.findIndex(turn => turn.reply === undefined);
 
-  useEffect(() => {
-    if (pendingIndex < 0) return;
-    const timer = window.setTimeout(() => {
-      const repliedAt = Date.now();
-      setTurns(history => history.map((turn, index) => index === pendingIndex
-        ? { ...turn, reply: turn.answer, repliedAt } : turn));
-    }, 650);
-    return () => window.clearTimeout(timer);
-  }, [pendingIndex]);
-
-  function send(text: string, serverAnswer?: string) {
+  async function send(text: string) {
     const question = text.trim();
-    const sentAt = Date.now();
     if (!question) return;
     const id = nextId.current++;
-    let answer = serverAnswer ?? demoReply(question, ride);
-    if ((stage === "pickup" || stage === "waiting") && /я на месте|я приехал|я подъехал/i.test(question)) {
-      answer = notified ? "В демо пассажир уже получил сообщение." : "Проверьте текст сообщения пассажиру.";
-      if (!notified) setPreviewTurn(id);
+    const voiceSession = session.current;
+    const sentAt = Date.now();
+    setTurns(history => [...history, { question, sentAt }]);
+    if (!notified && (stage === "pickup" || stage === "waiting") && /я на месте|я приехал|я подъехал/i.test(question)) {
+      setPreviewTurn(id);
     }
-    setTurns(history => [...history, { question, answer, sentAt }]);
+    let reply = "Не удалось получить ответ помощника. Попробуйте ещё раз.";
+    let failed = true;
+    try {
+      const result = await answerVoiceTranscript({ transcript: question }, { baseURL: apiOrigin });
+      if (result.status === "ok" && result.answer.trim()) {
+        reply = result.answer;
+        failed = false;
+      }
+    } catch {
+      // Keep the driver's question visible if the service is unavailable.
+    }
+    const repliedAt = Date.now();
+    setTurns(history => history.map((turn, index) => index === id ? { ...turn, reply, failed, repliedAt } : turn));
+    if (!failed && active && session.current === voiceSession) play(reply);
   }
 
   function finishPreview(confirmed: boolean) {
     if (previewTurn === null) return;
     if (confirmed) ride.messagePassenger(arrival);
-    const answer = confirmed ? `Сообщение отправлено в демо: «${arrival}»` : "Отправка сообщения отменена.";
+    const notice = confirmed ? `Сообщение отправлено в демо: «${arrival}»` : "Отправка сообщения отменена.";
     setTurns(history => history.map((turn, index) => index === previewTurn
-      ? { ...turn, answer, reply: turn.reply === undefined ? undefined : answer } : turn));
+      ? { ...turn, notice } : turn));
     setPreviewTurn(null);
   }
 
@@ -79,43 +70,9 @@ export function useDemoConversation(ride: Ride) {
 
 export type VoiceView = "voice" | "transcript" | "chat";
 
-export function useReplySpeech(turns: Turn[], active: boolean) {
-  const [speaking, setSpeaking] = useState(false);
-  const [speechError, setSpeechError] = useState(false);
-  const completed = turns.filter(turn => turn.reply !== undefined).length;
-  const spoken = useRef(completed);
-
-  useEffect(() => {
-    if (!active || !window.speechSynthesis) return;
-    setSpeechError(false);
-    return () => { window.speechSynthesis.cancel(); setSpeaking(false); };
-  }, [active]);
-
-  useEffect(() => {
-    const previous = spoken.current;
-    spoken.current = completed;
-    if (!active || previous >= completed) return;
-    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
-      setSpeechError(true);
-      return;
-    }
-    for (const turn of turns.slice(previous, completed)) {
-      const utterance = new SpeechSynthesisUtterance(turn.reply);
-      utterance.lang = "ru-RU";
-      setSpeaking(true);
-      utterance.onend = () => setSpeaking(window.speechSynthesis.pending);
-      utterance.onerror = event => {
-        setSpeaking(false);
-        if (event.error !== "interrupted" && event.error !== "canceled") setSpeechError(true);
-      };
-      window.speechSynthesis.speak(utterance);
-    }
-  }, [active, turns, completed]);
-  return { speaking, speechError };
-}
-
-type Conversation = ReturnType<typeof useDemoConversation>;
+type Conversation = ReturnType<typeof useConversation>;
 type DriverChatProps = Pick<Conversation, "turns" | "send" | "stage" | "notified"> & {
+  play: (text: string) => void;
   backToOrders: () => void;
   avatarState: AvatarState;
   view: VoiceView;
@@ -132,7 +89,7 @@ type DriverChatProps = Pick<Conversation, "turns" | "send" | "stage" | "notified
   speechError: boolean;
 };
 
-export function DriverChat({ turns, send, stage, notified, backToOrders, avatarState,
+export function DriverChat({ turns, send, play, stage, notified, backToOrders, avatarState,
   view, changeView, muted, toggleMic, connected, manual,
   finishPhrase, transcribing, recordingError, speaking, voiceStatus, speechError }: DriverChatProps) {
   const showChat = view !== "voice";
@@ -212,6 +169,8 @@ export function DriverChat({ turns, send, stage, notified, backToOrders, avatarS
             <p className="phone-date">{date.format(turn.sentAt)}</p>}
           <ChatMessage driver text={turn.question} time={turn.sentAt} />
           <ChatMessage text={turn.reply ?? "Готовлю ответ…"} time={turn.repliedAt} />
+          {turn.reply && !turn.failed && <button type="button" className="text-xs underline" onClick={() => play(turn.reply!)}>Прослушать ответ</button>}
+          {turn.notice && <p className="phone-notice" role="status">{turn.notice}</p>}
         </div>)}
         {recordingError && <p className="phone-notice" role="alert">{recordingError}</p>}
       </div>
@@ -235,7 +194,7 @@ export function DriverChat({ turns, send, stage, notified, backToOrders, avatarS
         send(draft);
         setDraft("");
       }}>
-        <input aria-label="Сообщение водителя" placeholder="Введите сообщение" value={draft}
+        <input maxLength={2000} aria-label="Сообщение водителя" placeholder="Введите сообщение" value={draft}
           onChange={event => setDraft(event.target.value)} />
         {draft.trim() && <button type="submit" aria-label="Отправить"><SendHorizontal size={18} /></button>}
         {active && micButton}
