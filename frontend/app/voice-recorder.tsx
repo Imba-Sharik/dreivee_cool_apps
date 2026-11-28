@@ -25,7 +25,7 @@ export function VoiceRecorder({ apiOrigin, children }: { apiOrigin: string; chil
   });
   const status = uploadError?.response?.status;
   const message = error || (uploadError && (
-    status === 413 ? "Запись слишком большая." :
+    status === 413 ? "Запись слишком большая. Запишите фразу покороче." :
     status === 429 ? "Слишком много запросов. Попробуйте через минуту." :
     "Не удалось распознать запись. Попробуйте ещё раз."
   ));
@@ -95,13 +95,17 @@ export function VoiceRecorder({ apiOrigin, children }: { apiOrigin: string; chil
   async function startRecording() {
     setError("");
     reset();
+    if (!window.isSecureContext) {
+      setError("Откройте демо по HTTPS или на localhost, чтобы включить микрофон.");
+      return;
+    }
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      setError("Для записи нужен браузер с поддержкой микрофона и HTTPS или localhost.");
+      setError("Этот браузер не поддерживает запись. Откройте демо в другом браузере.");
       return;
     }
     const mimeType = MIME_TYPES.find((type) => MediaRecorder.isTypeSupported(type));
     if (!mimeType) {
-      setError("Браузер не поддерживает доступные форматы записи.");
+      setError("Формат записи не поддерживается. Попробуйте другой браузер.");
       return;
     }
     setPhase("starting");
@@ -141,7 +145,7 @@ export function VoiceRecorder({ apiOrigin, children }: { apiOrigin: string; chil
 
   const recording = phase === "recording";
   const busy = phase === "starting" || isPending;
-  const currentStep = data ? 2 : isPending || uploadError ? 1 : 0;
+  const currentStep = data ? 2 : isPending || uploadError ? 1 : recording || error ? 0 : -1;
   const ActionIcon = busy ? LoaderCircle : recording ? Square : message ? RotateCcw : Mic;
   const action = isPending ? "Распознаём…" : phase === "starting" ? "Открываем микрофон…" :
     recording ? "Остановить и распознать" : message ? "Попробовать снова" : data ? "Записать ещё" : "Начать запись";
@@ -175,7 +179,7 @@ export function VoiceRecorder({ apiOrigin, children }: { apiOrigin: string; chil
       {children}
       <section aria-labelledby="voice-heading" className="voice-panel">
         <div className="voice-toolbar">
-          <h2 id="voice-heading" className="text-2xl font-semibold tracking-tight sm:text-3xl">Распознавание речи</h2>
+          <h2 id="voice-heading" className="text-2xl font-medium sm:text-3xl">Распознавание речи</h2>
           <Button type="button" disabled={busy} className="voice-action" data-recording={recording}
             onClick={toggleRecording}>
             <ActionIcon aria-hidden="true" className={busy ? "motion-safe:animate-spin" : recording ? "fill-current" : ""} />
@@ -202,7 +206,7 @@ export function VoiceRecorder({ apiOrigin, children }: { apiOrigin: string; chil
         <div role="status" aria-atomic="true">
           {hint && <p className="voice-hint">{hint}</p>}
           {data && <div className="voice-transcript">
-            <span className="flex items-center gap-2 text-xs font-semibold text-muted-foreground"><FileText size={14} aria-hidden="true" />Расшифровка</span>
+            <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><FileText size={14} aria-hidden="true" />Расшифровка</span>
             <p className="mt-2 text-lg leading-relaxed">{data.transcript}</p>
           </div>}
         </div>

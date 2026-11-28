@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleHelp, Server, RefreshCw } from "lucide-react";
+import { Info, Server, RefreshCw } from "lucide-react";
 import { useGetHealth } from "@/shared/api/generated/hooks/useGetHealth";
 import { Button } from "@/shared/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
@@ -10,17 +10,17 @@ const states = {
   loading: {
     label: "Проверяем связь…",
     hint: "Ожидаем ответ сервера.",
-    style: "bg-stone-100 text-stone-700",
+    style: "bg-muted text-muted-foreground",
   },
   success: {
-    label: "Сервис доступен",
-    hint: "Сервер ответил и подтвердил связь с PostgreSQL и Redis.",
-    style: "bg-[#e7f4de] text-[#315c29]",
+    label: "Соединение установлено",
+    hint: "Сервер ответил. Хранилища данных доступны.",
+    style: "bg-accent text-accent-foreground",
   },
   error: {
-    label: "Сервис недоступен",
-    hint: "Не удалось подтвердить связь с сервером или его хранилищами.",
-    style: "bg-red-50 text-red-800",
+    label: "Связь не подтверждена",
+    hint: "Не удалось проверить связь с сервером и хранилищами данных. Попробуйте ещё раз.",
+    style: "bg-error-surface text-destructive",
   },
 };
 
@@ -35,8 +35,8 @@ export function BackendStatus() {
   const state = checking ? states.loading : available ? states.success : states.error;
 
   return (
-    <section aria-label="Связь с сервером" className="flex flex-wrap items-center justify-between gap-4 px-6 py-5 sm:px-10">
-      <h2 className="flex items-center gap-3 font-semibold"><Server size={19} aria-hidden="true" />Связь с сервером</h2>
+    <section aria-label="Связь с сервером" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3 sm:px-10">
+      <h2 className="flex items-center gap-3 font-medium"><Server size={19} aria-hidden="true" />Связь с сервером</h2>
       <div className="flex flex-wrap items-center gap-2">
         <span className="sr-only" role="status">{state.label}</span>
         <Popover>
@@ -46,7 +46,7 @@ export function BackendStatus() {
                 <PopoverTrigger asChild>
                   <button type="button" className={`status-trigger ${state.style}`}>
                     <span aria-hidden="true" className="size-2 rounded-full bg-current" />
-                    {state.label}<CircleHelp size={15} aria-hidden="true" />
+                    {state.label}<Info size={15} aria-hidden="true" />
                   </button>
                 </PopoverTrigger>
               </TooltipTrigger>
@@ -54,7 +54,7 @@ export function BackendStatus() {
             </Tooltip>
           </TooltipProvider>
           <PopoverContent align="end" aria-label="Подробности проверки" className="space-y-2">
-            <h3 className="font-semibold">Проверка соединения</h3>
+            <h3 className="font-medium">Проверка соединения</h3>
             <p className="text-sm">{state.hint}</p>
             <code className="text-xs text-muted-foreground">GET /api/health/</code>
           </PopoverContent>
