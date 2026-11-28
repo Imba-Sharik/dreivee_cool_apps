@@ -14,15 +14,7 @@ docker compose up -d --build --wait
 
 ## Развёртывание на VPS
 
-До первого запуска направьте DNS домена на VPS, откройте TCP-порты 80 и 443 и заполните корневой `.env`. Вместо примеров подставьте свой домен и два независимо сгенерированных секрета. Затем выполните ту же команду запуска. Caddy обслуживает домен по HTTPS, включая WebSocket через `wss://`. Локальные настройки по умолчанию публикуют порты только на loopback.
-
-```dotenv
-BIND_ADDRESS=0.0.0.0
-PUBLIC_HOST=drivee.example.org
-SITE_ADDRESS=drivee.example.org
-POSTGRES_PASSWORD=<случайный-пароль>
-DJANGO_SECRET_KEY=<случайный-ключ>
-```
+Production использует [drive-assist.ru](https://drive-assist.ru) для интерфейса и [api.drive-assist.ru](https://api.drive-assist.ru/api/health/) для REST и WebSocket. GitHub Actions публикует проверенные образы в GHCR и запускает деплой по SSH после успешных проверок `master`. Первый запуск, секреты, TLS и диагностика описаны в [инструкции по VPS](docs/production-deploy.md).
 
 ## Материалы команды
 
