@@ -22,6 +22,8 @@ services:
         format: raw
     environment:
       GROQ_API_KEY: !reset null
+      OPENAI_API_KEY: !reset null
+      OPENAI_MODEL: !reset null
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY}
       DJANGO_PRODUCTION: "1"

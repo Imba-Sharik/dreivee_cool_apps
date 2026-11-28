@@ -104,6 +104,9 @@ umask 077
 | `VPS_SSH_KNOWN_HOSTS` | Проверенная строка `known_hosts` для `94.183.159.195` |
 | `GROQ_API_KEY` | Однострочный ключ Groq для распознавания речи |
 | `FISH_AUDIO_API_KEY` | Однострочный ключ Fish Audio для синтеза речи |
+| `OPENAI_API_KEY` | Однострочный ключ OpenAI для текстового ответа помощника |
+
+В **Settings → Secrets and variables → Actions → Variables** можно задать `OPENAI_MODEL`. По умолчанию используется `gpt-4.1-mini`.
 
 GitHub создаёт отдельные `GITHUB_TOKEN` для публикации и скачивания. Задание `deploy` передаёт токен с правом `packages: read` по SSH и использует его во временной конфигурации Docker на VPS. Сертификаты, ключ origin, пароль БД и ключ Django хранятся на VPS. Имя пользователя `deploy` и IP берутся из workflow. [Секреты GitHub Actions](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)
 
@@ -127,7 +130,7 @@ compose=(docker compose --project-name drivee-copilot --env-file "$root/config/p
 "${compose[@]}" exec -T backend python - < infra/smoke.py
 ```
 
-Smoke-тест выводит `Django voice credentials present`, когда оба ключа доступны процессу Django. После запланированного перезапуска `backend` повторите ту же команду.
+Smoke-тест выводит `Django voice configuration present`, когда процессу Django доступны ключи Groq, Fish Audio и OpenAI и задана модель OpenAI. После запланированного перезапуска `backend` повторите ту же команду.
 
 Для диагностики origin с VPS в режиме автоматического TLS.
 

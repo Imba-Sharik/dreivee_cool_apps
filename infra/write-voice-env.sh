@@ -4,11 +4,13 @@ umask 077
 
 destination=${1:?Voice environment file required}
 
-if ! IFS= read -r groq_key || ! IFS= read -r fish_audio_key ||
-  [[ $groq_key != *[![:space:]]* || $fish_audio_key != *[![:space:]]* ||
-    $groq_key == *$'\r'* || $fish_audio_key == *$'\r'* ]]; then
-  echo 'Expected two non-empty, single-line voice credentials.' >&2
-  exit 1
-fi
+settings=()
+for name in GROQ_API_KEY FISH_AUDIO_API_KEY OPENAI_API_KEY OPENAI_MODEL; do
+  if ! IFS= read -r value || [[ $value != *[![:space:]]* || $value == *$'\r'* ]]; then
+    printf 'Expected a non-empty, single-line value for %s.\n' "$name" >&2
+    exit 1
+  fi
+  settings+=("$name=$value")
+done
 
-printf 'GROQ_API_KEY=%s\nFISH_AUDIO_API_KEY=%s\n' "$groq_key" "$fish_audio_key" > "$destination"
+printf '%s\n' "${settings[@]}" > "$destination"

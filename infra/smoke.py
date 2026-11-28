@@ -29,11 +29,11 @@ def request(host, path, *, method="GET", headers=None, https=True):
 
 def check_voice_environment():
     missing = [
-        name for name in ("GROQ_API_KEY", "FISH_AUDIO_API_KEY")
+        name for name in ("GROQ_API_KEY", "FISH_AUDIO_API_KEY", "OPENAI_API_KEY", "OPENAI_MODEL")
         if not os.environ.get(name, "").strip()
     ]
     assert not missing, ("missing Django environment variables", missing)
-    print("Django voice credentials present")
+    print("Django voice configuration present")
 
 
 def check_http():
