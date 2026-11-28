@@ -1,6 +1,8 @@
 Django>=5.2,<5.3
 channels>=4.2,<5
 channels-redis>=4.2,<5
+django-cors-headers>=4.9,<5
 psycopg[binary]>=3.2,<4
 redis>=5,<7
 uvicorn[standard]>=0.34,<1
+websockets>=15,<19

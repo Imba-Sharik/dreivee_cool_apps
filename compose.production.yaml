@@ -1,0 +1,85 @@
+x-logging: &logging
+  driver: local
+
+x-build-labels: &build-labels
+  org.opencontainers.image.source: ${OCI_SOURCE_URL:-https://github.com/NocarDvanSiegfried/dreivee_cool_apps}
+
+services:
+  frontend:
+    image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX}-frontend:${IMAGE_TAG:?Set IMAGE_TAG}
+    build:
+      args:
+        NEXT_PUBLIC_API_ORIGIN: https://api.drive-assist.ru
+      labels: *build-labels
+    logging: *logging
+
+  backend:
+    image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX}-backend:${IMAGE_TAG:?Set IMAGE_TAG}
+    build:
+      labels: *build-labels
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY}
+      DJANGO_PRODUCTION: "1"
+      DJANGO_ALLOWED_HOSTS: api.drive-assist.ru
+      DJANGO_CORS_ALLOWED_ORIGINS: https://drive-assist.ru
+      DJANGO_CSRF_TRUSTED_ORIGINS: https://drive-assist.ru
+      DJANGO_WEBSOCKET_ALLOWED_ORIGINS: https://drive-assist.ru,https://api.drive-assist.ru
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          from http.client import HTTPConnection;
+          connection = HTTPConnection('127.0.0.1', 8000, timeout=4);
+          connection.request('GET', '/api/health/',
+          headers={'Host': 'api.drive-assist.ru', 'X-Forwarded-Proto': 'https'});
+          raise SystemExit(connection.getresponse().status != 200)
+    networks:
+      - api
+      - data
+    logging: *logging
+
+  postgres:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    networks:
+      - data
+    logging: *logging
+
+  redis:
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    networks:
+      - data
+    logging: *logging
+
+  caddy:
+    environment:
+      CADDY_TLS_MODE: ${CADDY_TLS_MODE:-automatic}
+    ports: !override
+      - "${BIND_ADDRESS:-0.0.0.0}:80:80"
+      - "${BIND_ADDRESS:-0.0.0.0}:443:443"
+    volumes:
+      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./infra/caddy-tls:/etc/caddy/tls:ro
+      - type: bind
+        source: ${ORIGIN_TLS_DIR:?Set ORIGIN_TLS_DIR}
+        target: /etc/caddy/origin
+        read_only: true
+        bind:
+          create_host_path: false
+    networks:
+      - default
+      - api
+    logging: *logging
+
+networks:
+  api:
+  data:
+    internal: true
+
+volumes:
+  redis_data:

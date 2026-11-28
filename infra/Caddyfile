@@ -1,9 +1,30 @@
-{$SITE_ADDRESS} {
+(origin_tls) {
+	import /etc/caddy/tls/{$CADDY_TLS_MODE:automatic}.caddy
+}
+
+drive-assist.ru {
+	import origin_tls
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy frontend:3000
+}
+
+www.drive-assist.ru {
+	import origin_tls
+	header Strict-Transport-Security "max-age=31536000"
+	redir https://drive-assist.ru{uri} 308
+}
+
+api.drive-assist.ru {
+	import origin_tls
 	@backend path /api /api/* /ws /ws/*
 	handle @backend {
-		reverse_proxy backend:8000
+		header >Cache-Control "no-store"
+		reverse_proxy backend:8000 {
+			# Caddy derives X-Forwarded-Proto from the connection to this origin.
+			header_up -Forwarded
+		}
 	}
 	handle {
-		reverse_proxy frontend:3000
+		respond 404
 	}
 }

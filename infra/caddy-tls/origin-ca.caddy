@@ -1,0 +1,1 @@
+tls /etc/caddy/origin/cert.pem /etc/caddy/origin/key.pem

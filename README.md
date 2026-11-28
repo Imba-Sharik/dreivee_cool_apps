@@ -24,15 +24,7 @@ docker compose --profile dev up -d --build --renew-anon-volumes frontend-dev
 
 ## Развёртывание на VPS
 
-До первого запуска направьте DNS домена на VPS, откройте TCP-порты 80 и 443 и заполните корневой `.env`. Для PostgreSQL и Django подставьте два независимо сгенерированных секрета. Затем выполните ту же команду запуска. Caddy обслуживает домен по HTTPS, включая WebSocket через `wss://`. Локальные настройки по умолчанию публикуют порты только на loopback.
-
-```dotenv
-BIND_ADDRESS=0.0.0.0
-PUBLIC_HOST=drive-assist.ru
-SITE_ADDRESS=drive-assist.ru
-POSTGRES_PASSWORD=<случайный-пароль>
-DJANGO_SECRET_KEY=<случайный-ключ>
-```
+Production использует [drive-assist.ru](https://drive-assist.ru) для интерфейса и [api.drive-assist.ru](https://api.drive-assist.ru/api/health/) для REST и WebSocket. GitHub Actions публикует проверенные образы в GHCR и запускает деплой по SSH после успешных проверок `master`. Первый запуск, секреты, TLS и диагностика описаны в [инструкции по VPS](docs/production-deploy.md).
 
 ## Материалы команды
 

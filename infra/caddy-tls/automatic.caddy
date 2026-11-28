@@ -1,0 +1,5 @@
+tls {
+	issuer acme {
+		disable_tlsalpn_challenge
+	}
+}

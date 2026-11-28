@@ -1,0 +1,158 @@
+name: Check and deploy
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: Audit npm dependencies
+        run: docker run --rm -v "$PWD/frontend:/app:ro" -w /app node:22-bookworm-slim npm audit
+
+      - name: Build and smoke-test production images
+        shell: bash
+        run: |
+          export IMAGE_PREFIX="ghcr.io/${GITHUB_REPOSITORY,,}"
+          export IMAGE_TAG="$GITHUB_SHA"
+          export OCI_SOURCE_URL="https://github.com/$GITHUB_REPOSITORY"
+          export BIND_ADDRESS=127.0.0.1
+          export CADDY_TLS_MODE=origin-ca
+          export ORIGIN_TLS_DIR="$RUNNER_TEMP/drivee-origin"
+          POSTGRES_PASSWORD=$(openssl rand -hex 32)
+          DJANGO_SECRET_KEY=$(openssl rand -hex 48)
+          export POSTGRES_PASSWORD DJANGO_SECRET_KEY
+          mkdir -m 700 "$ORIGIN_TLS_DIR"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
+            -subj '/CN=drive-assist.ru' \
+            -addext 'subjectAltName=DNS:drive-assist.ru,DNS:www.drive-assist.ru,DNS:api.drive-assist.ru' \
+            -keyout "$ORIGIN_TLS_DIR/key.pem" -out "$ORIGIN_TLS_DIR/cert.pem"
+
+          cat > "$RUNNER_TEMP/compose.smoke.yaml" <<'YAML'
+          services:
+            caddy:
+              networks:
+                api:
+                  aliases: [drive-assist.ru, www.drive-assist.ru, api.drive-assist.ru]
+            backend:
+              volumes:
+                - ${ORIGIN_TLS_DIR}/cert.pem:/tmp/smoke-ca.pem:ro
+          YAML
+
+          docker compose config --quiet
+          compose=(docker compose --project-name drivee-ci -f compose.yaml -f compose.production.yaml
+            -f "$RUNNER_TEMP/compose.smoke.yaml")
+          cleanup() {
+            status=$?
+            if ((status != 0)); then "${compose[@]}" logs --tail 100 || true; fi
+            "${compose[@]}" down --volumes || true
+          }
+          trap cleanup EXIT
+
+          "${compose[@]}" config --quiet
+          "${compose[@]}" build --pull frontend backend
+          "${compose[@]}" up -d --no-build --wait --wait-timeout 180
+          "${compose[@]}" exec -T -e CADDY_TLS_MODE=automatic caddy \
+            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+          "${compose[@]}" exec -T backend python -m django check --deploy --fail-level WARNING
+          "${compose[@]}" exec -T -e SMOKE_CA_FILE=/tmp/smoke-ca.pem backend python - < infra/smoke.py
+
+          if [[ $GITHUB_EVENT_NAME == push && $GITHUB_REF == refs/heads/master ]]; then
+            docker save "$IMAGE_PREFIX-frontend:$IMAGE_TAG" "$IMAGE_PREFIX-backend:$IMAGE_TAG" |
+              gzip -1 > "$RUNNER_TEMP/drivee-images.tar.gz"
+          fi
+
+      - name: Save verified application images
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: production-images-${{ github.sha }}
+          path: ${{ runner.temp }}/drivee-images.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+          overwrite: true
+
+  publish:
+    needs: checks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
+        with:
+          name: production-images-${{ github.sha }}
+          path: ${{ runner.temp }}
+
+      - name: Publish verified images to GHCR
+        shell: bash
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io >/dev/null' EXIT
+          image_prefix="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker load -i "$RUNNER_TEMP/drivee-images.tar.gz"
+          docker push "$image_prefix-frontend:$GITHUB_SHA"
+          docker push "$image_prefix-backend:$GITHUB_SHA"
+
+  deploy:
+    needs: publish
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    concurrency:
+      group: drivee-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: Deploy the checked commit over SSH
+        shell: bash
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.VPS_SSH_KNOWN_HOSTS }}
+          GHCR_PULL_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          : "${SSH_PRIVATE_KEY:?Configure VPS_SSH_PRIVATE_KEY}"
+          : "${SSH_KNOWN_HOSTS:?Configure VPS_SSH_KNOWN_HOSTS}"
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -f "$ssh_dir/key" "$ssh_dir/known_hosts"; rmdir "$ssh_dir"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+
+          {
+            printf '%s\n' "$GITHUB_ACTOR" "$GHCR_PULL_TOKEN"
+            git archive --format=tar.gz "$GITHUB_SHA"
+          } |
+            ssh -T -i "$ssh_dir/key" -o IdentitiesOnly=yes -o BatchMode=yes \
+              -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
+              -o ConnectTimeout=15 deploy@94.183.159.195 \
+              "set -eu; umask 077;
+               IFS= read -r ghcr_user; IFS= read -r ghcr_token;
+               DOCKER_CONFIG=\$(mktemp -d); export DOCKER_CONFIG;
+               trap 'docker logout ghcr.io >/dev/null 2>&1 || true; rm -f \"\$DOCKER_CONFIG/config.json\"; rmdir \"\$DOCKER_CONFIG\"' EXIT;
+               printf '%s' \"\$ghcr_token\" | docker login ghcr.io -u \"\$ghcr_user\" --password-stdin;
+               unset ghcr_token;
+               release=\$(mktemp -d \"\$HOME/drivee-copilot/releases/${GITHUB_SHA}.XXXXXX\");
+               tar -xz -C \"\$release\";
+               bash \"\$release/infra/deploy.sh\" \"\$release\" '$GITHUB_SHA' '$GITHUB_RUN_NUMBER'"
