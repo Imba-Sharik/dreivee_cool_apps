@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 
 from asgiref.sync import sync_to_async
-from django.http import StreamingHttpResponse
+from django.http import HttpResponse, StreamingHttpResponse
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status
@@ -14,6 +14,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
 from .llm_service import AssistantUnavailable, generate_answer
+from .synthesis import SpeechSynthesisError, SpeechSynthesisUnavailable, synthesize
 from .transcription import TranscriptionError, TranscriptionUnavailable, transcribe
 
 
@@ -151,6 +152,42 @@ def answer_voice_transcript(request):
     if not serializer.is_valid():
         raise ValidationError({"detail": str(serializer.errors["transcript"][0])})
     return Response(assistant_answer(serializer.validated_data["transcript"]))
+
+
+class VoiceSynthesisThrottle(VoiceTranscriptionThrottle):
+    scope = "voice_synthesis"
+
+
+class VoiceSynthesisRequest(serializers.Serializer):
+    text = serializers.CharField(max_length=1000)
+
+
+@extend_schema(
+    operation_id="synthesizeVoice",
+    description="Generate an MP3 from the assistant's answer using Fish Audio.",
+    request=VoiceSynthesisRequest,
+    responses={
+        (200, "audio/mpeg"): OpenApiTypes.BINARY,
+        400: VoiceError, 415: VoiceError, 429: VoiceError, 502: VoiceError, 503: VoiceError,
+    },
+)
+@api_view(["POST"])
+@parser_classes([JSONParser])
+@renderer_classes([JSONRenderer])
+@throttle_classes([VoiceSynthesisThrottle])
+def synthesize_voice(request):
+    if not isinstance(request.data, dict) or not isinstance(request.data.get("text"), str):
+        raise ValidationError({"detail": "Send a JSON object with a text field."})
+    serializer = VoiceSynthesisRequest(data=request.data)
+    if not serializer.is_valid():
+        raise ValidationError({"detail": str(serializer.errors["text"][0])})
+    try:
+        audio = synthesize(serializer.validated_data["text"])
+    except SpeechSynthesisUnavailable:
+        return Response({"detail": "Speech synthesis is unavailable."}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+    except SpeechSynthesisError:
+        return Response({"detail": "Speech synthesis failed."}, status=status.HTTP_502_BAD_GATEWAY)
+    return HttpResponse(audio, content_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
 
 def sse_event(name, payload):

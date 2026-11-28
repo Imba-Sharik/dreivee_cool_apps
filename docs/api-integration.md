@@ -75,6 +75,12 @@ docker compose cp backend:/tmp/groq-stt-result.json ./groq-stt-result.json
 
 Ошибки загрузки и Groq возвращаются как обычный HTTP-ответ с JSON до начала потока. При сбое OpenAI приходит событие `answer` со статусом `partial`.
 
+## Озвучка ответа через Fish Audio
+
+`POST /api/voice/synthesize/` принимает JSON `{"text":"Спасибо, всё хорошо!"}` с текстом ответа помощника до 1000 символов. При успехе Django возвращает MP3 с типом `audio/mpeg`. Фронтенд может показать текст сразу и воспроизвести MP3 после отдельного запроса. Ошибки возвращаются в JSON. Статус 503 означает отсутствие ключа, а 502 — сбой или неожиданный ответ Fish Audio.
+
+Для локального Compose задай `FISH_AUDIO_API_KEY` в корневом `.env`. Production получает ключ из GitHub Actions Secrets. Значения по умолчанию для `FISH_AUDIO_MODEL`, `FISH_AUDIO_REFERENCE_ID` и `FISH_AUDIO_API_URL` заданы в Compose.
+
 ## Документация
 
 - [drf-spectacular](https://drf-spectacular.readthedocs.io/en/latest/readme.html)
