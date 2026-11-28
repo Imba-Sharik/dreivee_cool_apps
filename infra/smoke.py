@@ -52,9 +52,13 @@ def check_http():
         assert status == 200, (status, "CORS preflight")
         assert headers["Access-Control-Allow-Origin"] == (origin if allowed else None), origin
 
-    status, _, _ = request(API, "/api/health/", method="POST", headers={"Origin": FRONTEND_ORIGIN})
-    assert status == 403, (status, "missing CSRF token was accepted")
-    print("HTTPS, www redirect, API readiness, CORS and CSRF OK")
+    status, headers, _ = request(
+        API, "/api/health/", method="POST", headers={"Origin": FRONTEND_ORIGIN},
+    )
+    assert status == 405, (status, "health endpoint must reject POST")
+    allowed_methods = {method.strip() for method in headers.get("Allow", "").split(",")}
+    assert "GET" in allowed_methods and "POST" not in allowed_methods, headers.get("Allow")
+    print("HTTPS, www redirect, API readiness, CORS and health HTTP methods OK")
 
 
 async def check_websocket():
