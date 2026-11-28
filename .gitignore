@@ -5,3 +5,7 @@ node_modules/
 .next/
 __pycache__/
 .venv/
+.local-logs/
+frontend/next-env.d.ts
+frontend/*.tsbuildinfo
+frontend/src/shared/api/generated/

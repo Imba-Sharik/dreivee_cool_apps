@@ -1,4 +1,4 @@
-# Drivee Copilot
+# Drive Assistant
 
 Для запуска установите Docker Engine с плагином Compose v2 или Docker Desktop с Linux-контейнерами. Из корня проекта выполните:
 
@@ -11,6 +11,16 @@ docker compose up -d --build --wait
 - `docker compose ps` показывает состояние сервисов, `docker compose logs -f backend caddy` — журнал бэкенда и прокси.
 - `docker compose down` останавливает стенд. База, загрузки и сертификаты Caddy остаются в именованных томах.
 - Для другого локального порта укажите `HTTP_PORT=8080` в корневом `.env` и откройте `http://localhost:8080`.
+
+## Локальная разработка фронтенда
+
+На работающем стенде запустите отдельный Next.js в режиме разработки из корня проекта:
+
+```sh
+docker compose --profile dev up -d --build --renew-anon-volumes frontend-dev
+```
+
+Откройте [фронтенд в режиме разработки](http://localhost:3000/). Исходники берутся из рабочей ветки, правки страницы подхватываются автоматически. Запросы к `/api/` проксируются в Django. Зависимости и кэш Next.js находятся внутри Docker. После изменения зависимостей повторите команду. Остановить только dev-сервер можно командой `docker compose stop frontend-dev`.
 
 ## Развёртывание на VPS
 

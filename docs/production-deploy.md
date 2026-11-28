@@ -1,4 +1,4 @@
-# Развёртывание Drivee Copilot на VPS
+# Развёртывание Drive Assistant на VPS
 
 VPS `94.183.159.195` работает на Ubuntu 24.04 LTS. Caddy обслуживает Next.js на `https://drive-assist.ru`, REST на `https://api.drive-assist.ru/api/` и WebSocket на `wss://api.drive-assist.ru/ws/`. `www.drive-assist.ru` перенаправляется на основной домен с сохранением пути и строки запроса. Только Caddy публикует порты Compose.
 
