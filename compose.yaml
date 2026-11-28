@@ -1,6 +1,21 @@
 name: drivee-copilot
 
 services:
+  frontend-dev:
+    profiles: [dev]
+    build:
+      context: ./frontend
+      target: development
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      WATCHPACK_POLLING: "true"
+      DEV_API_ORIGIN: http://backend:8000
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+
   frontend:
     build: ./frontend
     restart: unless-stopped
@@ -20,7 +35,7 @@ services:
       POSTGRES_USER: drivee
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-drivee-dev}
       REDIS_URL: redis://redis:6379/0
-      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,${PUBLIC_HOST:-localhost}
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,backend,${PUBLIC_HOST:-localhost}
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-local-development-only}
     depends_on:
       postgres: {condition: service_healthy}
