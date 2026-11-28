@@ -54,16 +54,6 @@ docker compose cp backend:/tmp/groq-stt-result.json ./groq-stt-result.json
 
 В JSON сохраняются модель Whisper Large V3 Turbo, финальный транскрипт и `stt_latency_ms` от начала HTTP-запроса до получения ответа, включая загрузку файла. [Протокол Groq STT](https://console.groq.com/docs/speech-to-text)
 
-## Текстовый ответ голосового помощника
-
-Добавь `OPENAI_API_KEY` и `OPENAI_MODEL` в корневой `.env` и пересоздай контейнер Django. Используй модель, доступную проекту OpenAI. Инструкции хранятся в [system.md](../backend/voice/prompts/system.md) и читаются один раз на процесс. После изменения файла перезапусти Django.
-
-`POST /api/voice/assistant/` принимает поле `audio` в `multipart/form-data` с теми же требованиями, что и `/api/voice/transcribe/`. Django передаёт транскрипт Groq и содержимое инструкций в отдельных полях запроса OpenAI. Данные конкретной смены пока отсутствуют, поэтому помощник сообщает об их отсутствии, если вопрос их требует.
-
-Успешный ответ содержит `transcript`, `answer`, `status: "ok"`, `model` (модель Groq) и `stt_latency_ms`. При сбое OpenAI ответ имеет HTTP 200 и `status: "partial"`. В нём сохраняется транскрипт и возвращается короткая фраза о недоступности помощника. При сбое Groq сохраняются HTTP-статусы маршрута распознавания.
-
-Контракт доступен в Swagger UI. Для вывода ответа фронтенд вызывает новый маршрут и показывает поле `answer`.
-
 ## Документация
 
 - [drf-spectacular](https://drf-spectacular.readthedocs.io/en/latest/readme.html)
