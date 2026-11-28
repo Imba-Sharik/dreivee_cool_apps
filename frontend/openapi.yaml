@@ -1,0 +1,52 @@
+openapi: 3.0.3
+info:
+  title: Drivee Copilot API
+  version: 0.1.0
+paths:
+  /api/health/:
+    get:
+      operationId: getHealth
+      description: Check connectivity from Django to PostgreSQL and Redis.
+      tags:
+      - health
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthOk'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthUnavailable'
+          description: ''
+components:
+  schemas:
+    HealthOk:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/HealthOkStatusEnum'
+      required:
+      - status
+    HealthOkStatusEnum:
+      enum:
+      - ok
+      type: string
+      description: '* `ok` - ok'
+    HealthUnavailable:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/HealthUnavailableStatusEnum'
+      required:
+      - status
+    HealthUnavailableStatusEnum:
+      enum:
+      - unavailable
+      type: string
+      description: '* `unavailable` - unavailable'

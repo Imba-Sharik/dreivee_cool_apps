@@ -4,3 +4,5 @@ node_modules/
 .next/
 __pycache__/
 .venv/
+frontend/src/shared/api/generated/
+groq-stt-result.json
