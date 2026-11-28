@@ -35,8 +35,8 @@ export function BackendStatus() {
   const state = checking ? states.loading : available ? states.success : states.error;
 
   return (
-    <section aria-label="Связь с сервером" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3 sm:px-10">
-      <h2 className="flex items-center gap-3 font-medium"><Server size={19} aria-hidden="true" />Связь с сервером</h2>
+    <section aria-label="Связь с сервером" className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <h2 className="flex items-center gap-2 text-sm font-medium"><Server size={16} aria-hidden="true" />Связь с сервером</h2>
       <div className="flex flex-wrap items-center gap-2">
         <span className="sr-only" role="status">{state.label}</span>
         <Popover>
