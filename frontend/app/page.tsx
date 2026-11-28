@@ -13,19 +13,9 @@ export default function Home() {
           <BookOpen size={16} aria-hidden="true" /> Swagger UI <ArrowUpRight size={14} aria-hidden="true" />
         </a>
       </header>
-      <section className="drive-panel" aria-labelledby="drive-title">
-        <div className="drive-hero">
-          <div className="hero-copy">
-            <p>Стенд голосового помощника водителя</p>
-            <h1 id="drive-title">Drive<br /><span>Assistant</span></h1>
-          </div>
-          <div className="sound-art" aria-hidden="true">
-            <div className="sound-core"><AudioLines /></div>
-          </div>
-        </div>
+      <VoiceRecorder apiOrigin={apiOrigin}>
         <BackendStatus />
-        <VoiceRecorder apiOrigin={apiOrigin} />
-      </section>
+      </VoiceRecorder>
     </main>
   );
 }
