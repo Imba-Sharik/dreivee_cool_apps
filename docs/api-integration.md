@@ -39,6 +39,8 @@ npm --prefix frontend run api:generate
 
 ## Проверка Groq STT из Django
 
+Фронтенд записывает реплику через MediaRecorder и после остановки отправляет файл в поле `audio` запроса `multipart/form-data` на `POST /api/voice/transcribe/`. Django принимает записи до 10 МиБ и возвращает `transcript`, `model` и `stt_latency_ms`. В браузере микрофон работает на HTTPS или localhost.
+
 Добавь `GROQ_API_KEY` в корневой `.env`. Подготовь короткую запись на русском в WAV.
 
 Из корня проекта выполни:

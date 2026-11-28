@@ -1,5 +1,6 @@
 import { ArrowUpRight, AudioLines, BookOpen } from "lucide-react";
 import { BackendStatus } from "./backend-status";
+import { VoiceRecorder } from "./voice-recorder";
 
 export default function Home() {
   const apiOrigin = process.env.NEXT_PUBLIC_API_ORIGIN ?? "";
@@ -23,6 +24,7 @@ export default function Home() {
           </div>
         </div>
         <BackendStatus />
+        <VoiceRecorder apiOrigin={apiOrigin} />
       </section>
     </main>
   );
