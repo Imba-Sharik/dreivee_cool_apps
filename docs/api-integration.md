@@ -19,18 +19,43 @@ PostgreSQL хранит данные для восстановления сос�
 - Django REST Framework и `drf-spectacular` публикуют OpenAPI через `/api/schema/` и Swagger UI через `/api/docs/`. В OpenAPI описываются загрузка смены, управление воспроизведением, чтение состояния, команды и скачивание лога. У операций должны быть стабильные `operationId`.
 - Kubb читает экспортированный `openapi.yaml` и генерирует типы TypeScript, HTTP-клиент и хуки TanStack Query. Экспорт схемы из Django и генерация клиента входят в один цикл обновления API. Схему можно экспортировать без запущенного сервера.
 
-В `frontend/openapi.yaml` пока описана действующая проверка `/api/health/`. После подключения drf-spectacular замени файл экспортом из Django. Из каталога фронтенда запусти `npm run api:generate`. Kubb очищает только `src/shared/api/generated/`. Рукописные адаптеры располагаются рядом в `src/shared/api/`. Корневой layout подключает `QueryClientProvider`.
+Из корня проекта при запущенном Compose экспортируй схему и сгенерируй клиент:
+
+```sh
+docker compose exec -T backend python -m django spectacular --validate --fail-on-warn > frontend/openapi.yaml
+npm --prefix frontend ci
+npm --prefix frontend run api:generate
+```
+
+В Windows PowerShell 5.1 экспортируй через `cmd /c "docker compose exec -T backend python -m django spectacular --validate --fail-on-warn > frontend/openapi.yaml"`, чтобы сохранить UTF-8.
+
+Экспорт хранится в `frontend/openapi.yaml`. Kubb пишет типы, Axios-клиент и хуки TanStack Query в `frontend/src/shared/api/generated/`. Этот каталог генерируется локально. Рукописные адаптеры располагаются рядом в `src/shared/api/`. Корневой layout подключает `QueryClientProvider`.
 
 ## Потоковые интерфейсы
 
-- Django Channels принимает поток с микрофона и отправляет его в xAI STT по серверному WebSocket. Стандартные команды обрабатывает Django. Для сложной фразы Django вызывает внутренний серверный маршрут Next.js, который извлекает намерение из текста через Vercel AI SDK и `@ai-sdk/openai`.
+- Django Channels принимает аудио с микрофона. После завершения реплики Django отправляет запись в Groq STT по HTTPS. Стандартные команды обрабатывает Django. Для сложной фразы Django вызывает внутренний серверный маршрут Next.js, который извлекает намерение из текста через Vercel AI SDK и `@ai-sdk/openai`.
 - Django проверяет и применяет команду. Fish Audio озвучивает динамические ответы. Частые подтверждения воспроизводятся из подготовленного аудио.
 - Один WebSocket сессии передаёт события симулятора и аудио между Django и браузером. Kubb обслуживает REST-операции. Владение состоянием, восстановление соединения и временные метки описаны в [архитектуре MVP](architecture.md).
+
+## Проверка Groq STT из Django
+
+Добавь `GROQ_API_KEY` в корневой `.env`. Подготовь короткую запись на русском в WAV.
+
+Из корня проекта выполни:
+
+```sh
+docker compose up -d --build --wait
+docker compose cp command.wav backend:/tmp/command.wav
+docker compose exec -T backend python -m django check_groq_stt /tmp/command.wav --output /tmp/groq-stt-result.json
+docker compose cp backend:/tmp/groq-stt-result.json ./groq-stt-result.json
+```
+
+В JSON сохраняются модель Whisper Large V3 Turbo, финальный транскрипт и `stt_latency_ms` от начала HTTP-запроса до получения ответа, включая загрузку файла. [Протокол Groq STT](https://console.groq.com/docs/speech-to-text)
 
 ## Документация
 
 - [drf-spectacular](https://drf-spectacular.readthedocs.io/en/latest/readme.html)
 - [Генерация клиента Kubb и хуков TanStack Query](https://next.kubb.dev/docs/5.x/how-to/recipes)
 - [Транспорт Vercel AI SDK](https://ai-sdk.dev/docs/ai-sdk-ui/transport)
-- [Распознавание речи xAI](https://docs.x.ai/developers/model-capabilities/audio/speech-to-text)
+- [Распознавание речи Groq](https://console.groq.com/docs/speech-to-text)
 - [Провайдер OpenAI для Vercel AI SDK](https://ai-sdk.dev/providers/ai-sdk-providers/openai)

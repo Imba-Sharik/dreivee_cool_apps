@@ -5,5 +5,6 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 RUN useradd --create-home app && install -d -o app -g app /srv/uploads
 COPY config ./config
+COPY voice ./voice
 USER app
 CMD ["sh", "-ec", "python -m django migrate --noinput && exec uvicorn config.asgi:application --host 0.0.0.0 --port 8000 --no-proxy-headers"]

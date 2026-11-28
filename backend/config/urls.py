@@ -1,10 +1,31 @@
 from django.conf import settings
 from django.db import DatabaseError, connection
-from django.http import JsonResponse
 from django.urls import path
+from drf_spectacular.utils import extend_schema, inline_serializer
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from redis import Redis, RedisError
+from rest_framework import serializers, status
+from rest_framework.decorators import api_view, renderer_classes
+from rest_framework.renderers import JSONRenderer
+from rest_framework.response import Response
 
 
+@extend_schema(
+    operation_id="getHealth",
+    description="Check connectivity from Django to PostgreSQL and Redis.",
+    responses={
+        200: inline_serializer(
+            name="HealthOk",
+            fields={"status": serializers.ChoiceField(choices=["ok"])},
+        ),
+        503: inline_serializer(
+            name="HealthUnavailable",
+            fields={"status": serializers.ChoiceField(choices=["unavailable"])},
+        ),
+    },
+)
+@api_view(["GET"])
+@renderer_classes([JSONRenderer])
 def health(request):
     try:
         with connection.cursor() as cursor:
@@ -12,8 +33,12 @@ def health(request):
         with Redis.from_url(settings.REDIS_URL, socket_connect_timeout=2, socket_timeout=2) as cache:
             cache.ping()
     except (DatabaseError, RedisError):
-        return JsonResponse({"status": "unavailable"}, status=503)
-    return JsonResponse({"status": "ok"})
+        return Response({"status": "unavailable"}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+    return Response({"status": "ok"})
 
 
-urlpatterns = [path("api/health/", health)]
+urlpatterns = [
+    path("api/health/", health),
+    path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
+    path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
+]

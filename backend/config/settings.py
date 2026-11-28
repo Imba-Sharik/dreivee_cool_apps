@@ -10,7 +10,14 @@ DEBUG = False
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS")
 ROOT_URLCONF = "config.urls"
 ASGI_APPLICATION = "config.asgi.application"
-INSTALLED_APPS = ["django.contrib.contenttypes", "channels", "corsheaders"]
+INSTALLED_APPS = [
+    "django.contrib.contenttypes",
+    "channels",
+    "corsheaders",
+    "rest_framework",
+    "drf_spectacular",
+    "voice",
+]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "corsheaders.middleware.CorsMiddleware",
@@ -34,6 +41,22 @@ if os.environ.get("DJANGO_PRODUCTION") == "1":
     # HSTS is scoped to this hostname. Browser preload requires a separate decision.
     SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W021"]
 
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "APP_DIRS": True,
+    },
+]
+REST_FRAMEWORK = {
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "DEFAULT_AUTHENTICATION_CLASSES": [],
+    "UNAUTHENTICATED_USER": None,
+}
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Drivee Copilot API",
+    "VERSION": "0.1.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+}
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",

@@ -9,3 +9,4 @@ __pycache__/
 frontend/next-env.d.ts
 frontend/*.tsbuildinfo
 frontend/src/shared/api/generated/
+groq-stt-result.json
