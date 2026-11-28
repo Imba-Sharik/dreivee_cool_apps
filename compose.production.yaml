@@ -57,11 +57,14 @@ services:
     logging: *logging
 
   caddy:
+    environment:
+      CADDY_TLS_MODE: ${CADDY_TLS_MODE:-automatic}
     ports: !override
       - "${BIND_ADDRESS:-0.0.0.0}:80:80"
       - "${BIND_ADDRESS:-0.0.0.0}:443:443"
     volumes:
       - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./infra/caddy-tls:/etc/caddy/tls:ro
       - type: bind
         source: ${ORIGIN_TLS_DIR:?Set ORIGIN_TLS_DIR}
         target: /etc/caddy/origin

@@ -1,5 +1,5 @@
 (origin_tls) {
-	tls /etc/caddy/origin/cert.pem /etc/caddy/origin/key.pem
+	import /etc/caddy/tls/{$CADDY_TLS_MODE:automatic}.caddy
 }
 
 drive-assist.ru {

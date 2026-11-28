@@ -51,7 +51,9 @@ ssh-keygen -t ed25519 -f "$HOME/.ssh/drivee-gh-actions" -N '' -C drivee-github-a
 
 ## 2. Подготовьте TLS для Cloudflare Full (strict)
 
-От пользователя `deploy` создайте закрытый ключ и CSR на VPS.
+По умолчанию Caddy получает публичные сертификаты через ACME HTTP-01 и автоматически продлевает их. Оставьте DNS-записи проксируемыми и обеспечьте доступ Cloudflare к `80/tcp`. Cloudflare должен пропускать `/.well-known/acme-challenge/*` до Caddy по HTTP. Сохраните том `caddy_data`, в котором хранятся сертификаты и данные ACME. Публичный сертификат подходит для **Full (strict)**. [ACME HTTP-01](https://letsencrypt.org/docs/challenge-types/) · [Full (strict)](https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/full-strict/)
+
+Для режима с собственным сертификатом Cloudflare Origin CA добавьте `CADDY_TLS_MODE=origin-ca` в `production.env`. От пользователя `deploy` создайте закрытый ключ и CSR на VPS.
 
 ```bash
 umask 077
@@ -68,9 +70,9 @@ openssl req -new -newkey rsa:3072 -nodes \
 openssl x509 -in cert.pem -noout -dates -ext subjectAltName
 ```
 
-Оставьте DNS-записи проксируемыми и выберите **SSL/TLS → Overview → Full (strict)**. Проверьте, что в Cloudflare разрешены WebSockets и правила кэша обходят `/api/` и `/ws/` на `api.drive-assist.ru`. Сертификат Origin CA доверен Cloudflare. Для прямой диагностики origin скачайте соответствующий корневой сертификат из документации Cloudflare и передайте его в `curl --cacert`. Запланируйте замену origin-сертификата до истечения срока. После замены PEM-файлов перезапустите Caddy. [Cloudflare Origin CA](https://developers.cloudflare.com/ssl/origin-configuration/origin-ca/) · [Full (strict)](https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/full-strict/) · [WebSockets](https://developers.cloudflare.com/network/websockets/)
+Для Origin CA замените сертификат до истечения срока и перезапустите Caddy после замены PEM-файлов. Для обоих режимов выберите **SSL/TLS → Overview → Full (strict)**. Проверьте, что в Cloudflare разрешены WebSockets и правила кэша обходят `/api/` и `/ws/` на `api.drive-assist.ru`. [Cloudflare Origin CA](https://developers.cloudflare.com/ssl/origin-configuration/origin-ca/) · [WebSockets](https://developers.cloudflare.com/network/websockets/)
 
-## 3. Создайте конфигурацию и предоставьте доступ к GHCR
+## 3. Создайте конфигурацию
 
 Один раз, до первого запуска PostgreSQL, создайте файл `/home/deploy/drivee-copilot/config/production.env`. Если файл уже существует, сохраните действующие значения. Изменение переменной `POSTGRES_PASSWORD` после инициализации тома требует отдельной ротации пароля роли в PostgreSQL.
 
@@ -90,31 +92,20 @@ umask 077
 )
 ```
 
-Если образы GHCR закрытые, войдите в реестр от имени `deploy` с GitHub-аккаунтом, которому разрешено читать оба пакета. Используйте отдельный classic PAT с `read:packages`. Сначала настройте Docker credential helper, если он доступен на сервере. При стандартном сохранении Docker ограничьте доступ к `~/.docker/config.json` режимом `0600`.
-
-```bash
-read -rp 'GitHub username: ' ghcr_user
-read -rsp 'GHCR read:packages token: ' ghcr_token
-printf '\n'
-printf '%s' "$ghcr_token" | docker login ghcr.io -u "$ghcr_user" --password-stdin
-unset ghcr_token
-chmod 600 "$HOME/.docker/config.json"
-```
-
-Образы `dreivee_cool_apps-frontend` и `dreivee_cool_apps-backend` создаются при первой успешной публикации. Проверьте, что настройки организации и пакетов позволяют GitHub Actions публиковать их, а учётной записи VPS скачивать их. Для fork замените `IMAGE_PREFIX` на `ghcr.io/<owner>/<repo>` в нижнем регистре. [Аутентификация GHCR](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)
+Образы `dreivee_cool_apps-frontend` и `dreivee_cool_apps-backend` создаются при первой успешной публикации. Репозиторию нужен доступ GitHub Actions на запись и чтение обоих пакетов. Для fork замените `IMAGE_PREFIX` на `ghcr.io/<owner>/<repo>` в нижнем регистре. [Аутентификация GHCR](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)
 
 ## 4. Настройте GitHub Actions и запустите первый деплой
 
-Создайте в репозитории окружение `production` и разрешите деплой из `master`. Добавьте секреты окружения.
+В **Settings → Secrets and variables → Actions** добавьте секреты репозитория. Деплой запускается только при `push` в `master`.
 
 | GitHub Secret | Значение |
 | --- | --- |
 | `VPS_SSH_PRIVATE_KEY` | Полное содержимое приватного ключа `drivee-gh-actions` |
 | `VPS_SSH_KNOWN_HOSTS` | Проверенная строка `known_hosts` для `94.183.159.195` |
 
-`GITHUB_TOKEN` создаётся GitHub на время выполнения workflow. Сертификат, ключ origin, пароль БД и ключ Django хранятся на VPS. Имя пользователя `deploy` и IP берутся из workflow. [Окружения GitHub Actions](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
+GitHub создаёт отдельные `GITHUB_TOKEN` для публикации и скачивания. Задание `deploy` передаёт токен с правом `packages: read` по SSH и использует его во временной конфигурации Docker на VPS. Сертификаты, ключ origin, пароль БД и ключ Django хранятся на VPS. Имя пользователя `deploy` и IP берутся из workflow. [Секреты GitHub Actions](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)
 
-Отправьте изменение в `master`. Workflow выполнит `npm audit`, сборку обоих образов, Django deployment checks и smoke-тесты production Compose с временным TLS-сертификатом. После успешных проверок он опубликует эти образы в GHCR под SHA коммита, по SSH передаст исходники этой ревизии и запустит `docker compose up --wait` на VPS. Затем повторит smoke-тесты по публичным HTTPS/WSS через Cloudflare. Повторный запуск job допустим. Если публикация прошла, а первый `pull` на VPS получил `denied`, предоставьте доступ к созданным пакетам и повторите job `deploy`.
+Отправьте изменение в `master`. Workflow выполнит `npm audit`, сборку обоих образов, Django deployment checks и smoke-тесты production Compose с временным TLS-сертификатом. После успешных проверок он опубликует эти образы в GHCR под SHA коммита, по SSH передаст исходники этой ревизии и запустит `docker compose up --wait` на VPS. Затем повторит smoke-тесты по публичным HTTPS/WSS через Cloudflare. Повторный запуск job допустим. Если публикация прошла, а скачивание на VPS получило `denied`, проверьте **Manage Actions access** у обоих пакетов и повторите job `deploy`.
 
 ## 5. Проверьте первый запуск и сохранность данных
 
@@ -132,15 +123,16 @@ compose=(docker compose --project-name drivee-copilot --env-file "$root/config/p
 "${compose[@]}" exec -T backend python - < infra/smoke.py
 ```
 
-Для диагностики origin с VPS после загрузки соответствующего корневого сертификата Cloudflare.
+Для диагностики origin с VPS в режиме автоматического TLS.
 
 ```bash
 curl --noproxy '*' --fail --show-error \
-  --cacert /path/to/cloudflare-origin-ca.pem \
   --resolve api.drive-assist.ru:443:127.0.0.1 \
   https://api.drive-assist.ru/api/health/
 ```
 
+В режиме Origin CA добавьте `--cacert` с соответствующим [корневым сертификатом Cloudflare](https://developers.cloudflare.com/ssl/origin-configuration/origin-ca/).
+
 Диагностика контейнеров: `"${compose[@]}" logs --tail 100 caddy backend`. В именованных томах хранятся PostgreSQL, загруженные файлы, Redis AOF и состояние Caddy. Делайте резервные копии PostgreSQL и загрузок, а также отдельно защищайте конфигурацию и TLS-ключ. Перезапуск по политике `unless-stopped` срабатывает при завершении процесса и запуске Docker. Healthcheck отдельно сообщает о состоянии процесса и не инициирует перезапуск контейнера сам.
 
-Если smoke-тест после обновления падает, job завершается ошибкой, а `current` остаётся на последней успешной ревизии. Обновлённые контейнеры могут быть уже запущены. Для диагностики возьмите каталог новой ревизии из `releases/`. Для отката выберите предыдущий каталог, укажите его SHA в `IMAGE_TAG` и выполните `"${compose[@]}" pull`, затем `"${compose[@]}" up -d --no-build --pull never --wait`. Используйте прежние образы только после проверки совместимости уже применённых миграций. При откате и обычном обслуживании сохраняйте тома.
+Если smoke-тест после обновления падает, job завершается ошибкой, а `current` остаётся на последней успешной ревизии. Обновлённые контейнеры могут быть уже запущены. Для диагностики возьмите каталог новой ревизии из `releases/`. Для отката выберите предыдущий каталог, укажите его SHA в `IMAGE_TAG` и выполните `"${compose[@]}" up -d --no-build --pull never --wait`. Если прежних образов больше нет на VPS, перед командой скачайте их с доступом `read:packages`. Используйте прежние образы только после проверки совместимости уже применённых миграций. При откате и обычном обслуживании сохраняйте тома.

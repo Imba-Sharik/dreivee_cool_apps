@@ -28,6 +28,7 @@ jobs:
           export IMAGE_TAG="$GITHUB_SHA"
           export OCI_SOURCE_URL="https://github.com/$GITHUB_REPOSITORY"
           export BIND_ADDRESS=127.0.0.1
+          export CADDY_TLS_MODE=origin-ca
           export ORIGIN_TLS_DIR="$RUNNER_TEMP/drivee-origin"
           POSTGRES_PASSWORD=$(openssl rand -hex 32)
           DJANGO_SECRET_KEY=$(openssl rand -hex 48)
@@ -62,6 +63,8 @@ jobs:
           "${compose[@]}" config --quiet
           "${compose[@]}" build --pull frontend backend
           "${compose[@]}" up -d --no-build --wait --wait-timeout 180
+          "${compose[@]}" exec -T -e CADDY_TLS_MODE=automatic caddy \
+            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
           "${compose[@]}" exec -T backend python -m django check --deploy --fail-level WARNING
           "${compose[@]}" exec -T -e SMOKE_CA_FILE=/tmp/smoke-ca.pem backend python - < infra/smoke.py
 
@@ -81,23 +84,14 @@ jobs:
           retention-days: 7
           overwrite: true
 
-  deploy:
+  publish:
     needs: checks
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    environment: production
-    concurrency:
-      group: drivee-production
-      cancel-in-progress: false
     permissions:
-      contents: read
       packages: write
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
-        with:
-          persist-credentials: false
-
       - uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
         with:
           name: production-images-${{ github.sha }}
@@ -115,11 +109,28 @@ jobs:
           docker push "$image_prefix-frontend:$GITHUB_SHA"
           docker push "$image_prefix-backend:$GITHUB_SHA"
 
+  deploy:
+    needs: publish
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    concurrency:
+      group: drivee-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
       - name: Deploy the checked commit over SSH
         shell: bash
         env:
           SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.VPS_SSH_KNOWN_HOSTS }}
+          GHCR_PULL_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           : "${SSH_PRIVATE_KEY:?Configure VPS_SSH_PRIVATE_KEY}"
           : "${SSH_KNOWN_HOSTS:?Configure VPS_SSH_KNOWN_HOSTS}"
@@ -129,11 +140,19 @@ jobs:
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$ssh_dir/key"
           printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
 
-          git archive --format=tar.gz "$GITHUB_SHA" |
+          {
+            printf '%s\n' "$GITHUB_ACTOR" "$GHCR_PULL_TOKEN"
+            git archive --format=tar.gz "$GITHUB_SHA"
+          } |
             ssh -T -i "$ssh_dir/key" -o IdentitiesOnly=yes -o BatchMode=yes \
               -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
               -o ConnectTimeout=15 deploy@94.183.159.195 \
               "set -eu; umask 077;
+               IFS= read -r ghcr_user; IFS= read -r ghcr_token;
+               DOCKER_CONFIG=\$(mktemp -d); export DOCKER_CONFIG;
+               trap 'docker logout ghcr.io >/dev/null 2>&1 || true; rm -f \"\$DOCKER_CONFIG/config.json\"; rmdir \"\$DOCKER_CONFIG\"' EXIT;
+               printf '%s' \"\$ghcr_token\" | docker login ghcr.io -u \"\$ghcr_user\" --password-stdin;
+               unset ghcr_token;
                release=\$(mktemp -d \"\$HOME/drivee-copilot/releases/${GITHUB_SHA}.XXXXXX\");
                tar -xz -C \"\$release\";
                bash \"\$release/infra/deploy.sh\" \"\$release\" '$GITHUB_SHA' '$GITHUB_RUN_NUMBER'"
