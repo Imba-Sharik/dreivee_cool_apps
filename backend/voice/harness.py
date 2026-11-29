@@ -3,6 +3,7 @@ import json
 import logging
 from dataclasses import dataclass
 
+from .driver_tools import COMMAND_SCHEMAS, TOOLS_BY_NAME, command_from_tool
 from .llm_service import AssistantUnavailable, parse_reply
 
 
@@ -40,8 +41,8 @@ def dialogue_input(history, text):
     return [*history, {"role": "user", "content": text}]
 
 
-def run_turn(request, messages, context, command_schema, actions, observations):
-    """Return an answer or hand one legacy command back to Django for validation.
+def run_turn(request, messages, context, observations):
+    """Return an answer or hand a named driver action back to Django for execution.
 
     request is a generator so the voice path can forward speech events immediately.
     Once an observation was requested, the remainder of the turn is read-only.
@@ -52,7 +53,7 @@ def run_turn(request, messages, context, command_schema, actions, observations):
     for step in range(MAX_OBSERVATIONS + 1):
         schemas = read_schemas if step < MAX_OBSERVATIONS else []
         if step == 0:
-            schemas = [command_schema, *schemas]
+            schemas = [*COMMAND_SCHEMAS, *schemas]
         response = yield from request(inputs, schemas)
         if response.status != "completed":
             raise AssistantUnavailable("Incomplete model response")
@@ -63,12 +64,10 @@ def run_turn(request, messages, context, command_schema, actions, observations):
         if len(calls) != 1:
             raise AssistantUnavailable("Expected a single tool call")
         call = calls[0]
-        if call.name == command_schema["name"] and step == 0:
-            command = json.loads(call.arguments)
-            if isinstance(command, dict) and command.get("action") in actions:
-                logger.debug("Assistant proposed demo command action=%s", command["action"])
-                return command, None
-            raise AssistantUnavailable("Invalid demo command")
+        if step == 0 and call.name in TOOLS_BY_NAME:
+            command = command_from_tool(TOOLS_BY_NAME[call.name], json.loads(call.arguments))
+            logger.debug("Assistant proposed tool=%s", call.name)
+            return command, None
         reader = readers.get(call.name)
         if reader is None or step >= MAX_OBSERVATIONS or json.loads(call.arguments) != {}:
             raise AssistantUnavailable("Observation not permitted")

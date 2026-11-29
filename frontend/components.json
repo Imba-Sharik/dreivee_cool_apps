@@ -17,5 +17,8 @@
     "utils": "@/shared/lib/utils",
     "lib": "@/shared/lib",
     "hooks": "@/shared/lib/hooks"
+  },
+  "registries": {
+    "@mapcn": "https://mapcn.dev/r/{name}.json"
   }
 }

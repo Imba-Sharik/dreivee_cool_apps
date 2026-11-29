@@ -30,8 +30,21 @@ class HarnessTests(TestCase):
         result = self.turn()
         self.assertEqual(result["status"], "partial")
         self.assertEqual(result["state"]["revision"], 0)
-        self.assertEqual([tool["name"] for tool in create.call_args.kwargs["tools"]], ["ride_command"])
+        advertised = {tool["name"] for tool in create.call_args.kwargs["tools"]}
+        self.assertEqual(advertised, {
+            "orders_recommend", "orders_accept", "orders_decline", "orders_bid",
+            "trip_arrive", "trip_start", "trip_finish", "trip_rate", "trip_skip_rating",
+            "trip_meeting", "trip_destination", "messages_draft_passenger", "messages_draft_support",
+            "messages_confirm", "messages_cancel",
+        })
         create.assert_called_once()
+
+    def test_bid_cannot_override_action_or_add_arguments(self, openai):
+        create = openai.return_value.__enter__.return_value.responses.create
+        create.return_value = tool_call("orders_bid", '{"order":"market","value":500,"action":"accept"}')
+        result = self.turn()
+        self.assertEqual(result["status"], "partial")
+        self.assertEqual(result["state"]["revision"], 0)
 
     @patch("voice.harness.OBSERVATION_TOOLS", (ObservationTool("get_orders", "Заказы", ("visible",)),))
     def test_observation_returns_to_model(self, openai):
@@ -49,8 +62,8 @@ class HarnessTests(TestCase):
     @patch("voice.harness.OBSERVATION_TOOLS", (ObservationTool("get_orders", "Заказы", ("visible",)),))
     def test_observation_cannot_turn_into_a_bid(self, openai):
         create = openai.return_value.__enter__.return_value.responses.create
-        create.side_effect = [tool_call("get_orders"), tool_call("ride_command",
-            '{"action":"bid","order":"market","value":500}')]
+        create.side_effect = [tool_call("get_orders"), tool_call("orders_bid",
+            '{"order":"market","value":500}')]
         result = self.turn()
         self.assertEqual(result["status"], "partial")
         self.assertEqual(result["state"]["price"], 0)

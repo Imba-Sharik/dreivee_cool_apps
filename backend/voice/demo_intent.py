@@ -5,7 +5,7 @@ import re
 from openai import APIError, OpenAI
 
 from . import harness
-from .demo_ride import ACTIONS, ORDERS
+from .demo_ride import ORDERS
 from .llm_service import AssistantUnavailable, REPLY_FORMAT, system_instructions
 
 
@@ -81,21 +81,6 @@ def local_intent(text, state):
     return None
 
 
-TOOL = {
-    "type": "function", "name": "ride_command", "strict": True,
-    "description": "Запросить явное действие водителя или посмотреть рекомендацию и маршрут.",
-    "parameters": {
-        "type": "object", "additionalProperties": False,
-        "properties": {
-            "action": {"type": "string", "enum": list(ACTIONS)},
-            "order": {"type": ["string", "null"], "enum": [*ORDERS, None]},
-            "value": {"type": ["integer", "null"], "description": "Сумма ставки или оценка 1–5."},
-            "text": {"type": ["string", "null"], "description": "Текст для указанного получателя."},
-        }, "required": ["action", "order", "value", "text"],
-    },
-}
-
-
 SPEECH_FIRST_FORMAT = {
     **REPLY_FORMAT,
     "schema": {
@@ -151,11 +136,11 @@ def interpret(text, state, history, streaming):
         raise AssistantUnavailable()
     context = harness.shift_context(state)
     instructions = system_instructions() + (
-        "\nПонимай команды и вопросы водителя. Для явной команды вызови ride_command. "
+        "\nПонимай команды и вопросы водителя. Для явной команды вызови соответствующий инструмент. "
         "Для вопросов о том, как выполнить действие, или при отрицании отвечай словами. "
         "Если неизвестен адресат, сумма или действие, задай уточнение. "
         "Не приписывай водителю выбор первого заказа. Его/этот относится к focus. "
-        "Для вопроса о лучшем заказе используй recommend. Не подтверждай действие самостоятельно. "
+        "Для вопроса о лучшем заказе используй orders_recommend. Не подтверждай действие самостоятельно. "
         "Состояние демо и справочник: " + json.dumps([context, ORDERS], ensure_ascii=False)
     )
     try:
@@ -174,7 +159,7 @@ def interpret(text, state, history, streaming):
                 return client.responses.create(**options)
 
             return (yield from harness.run_turn(
-                request, harness.dialogue_input(history, text), context, TOOL, ACTIONS,
+                request, harness.dialogue_input(history, text), context,
                 harness.OBSERVATION_TOOLS,
             ))
     except (APIError, OSError, ValueError) as exc:
