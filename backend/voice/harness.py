@@ -34,7 +34,8 @@ OBSERVATION_TOOLS: tuple[ObservationTool, ...] = ()
 
 
 def shift_context(state):
-    return {key: state[key] for key in STATE_FIELDS}
+    return {**{key: state[key] for key in STATE_FIELDS}, "earnings": state.get("earnings"), "demand": state.get("demand"),
+            "district_drive": state.get("district_drive", False), "enroute_order": state.get("enroute_order")}
 
 
 def dialogue_input(history, text):

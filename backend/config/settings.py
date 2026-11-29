@@ -53,7 +53,13 @@ REST_FRAMEWORK = {
     "UNAUTHENTICATED_USER": None,
 }
 SPECTACULAR_SETTINGS = {
-    "ENUM_NAME_OVERRIDES": {"VoiceAssistantResponseStatusEnum": ["ok", "partial"]},
+    "ENUM_NAME_OVERRIDES": {
+        "DemandEventEnum": "voice.demand.EVENT_IDS",
+        "OrderEnum": "voice.demo_ride.ORDER_IDS",
+        "VoiceAssistantResponseStatusEnum": ["ok", "partial"],
+        "DemandDistrictEnum": "voice.demand.DISTRICT_NAMES",
+        "DemandPeriodEnum": [(0, 0), (30, 30)],
+    },
     "COMPONENT_SPLIT_REQUEST": True,
     "TITLE": "Drivee Copilot API",
     "VERSION": "0.1.0",

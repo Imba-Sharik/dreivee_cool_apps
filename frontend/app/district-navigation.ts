@@ -1,5 +1,8 @@
 import { driverStart, rideRoutes, type RidePoint } from "./ride-routes";
 import type { YakutskDistrict } from "./yakutsk-map";
+import schedule from "./shift/data/events.json";
+
+export type EventId = keyof typeof schedule.events;
 
 // Locally stored demo routes. The centre route follows the approach to Lenin Square.
 const routes: Record<YakutskDistrict, RidePoint[]> = {
@@ -16,11 +19,11 @@ const routes: Record<YakutskDistrict, RidePoint[]> = {
 export const travelDuration = 45_000;
 export type DistrictDrive = {
   district: YakutskDistrict;
+  exitName?: string;
   coordinates: RidePoint[];
   startedAt: number;
   orderId?: keyof typeof rideRoutes;
-  phase: "driving" | "offered" | "waiting" | "sending" | "skipped";
-  counter?: boolean;
+  phase: "driving" | "offered" | "skipped";
 };
 
 export function isDistrict(value: string | null): value is YakutskDistrict {
@@ -36,8 +39,14 @@ export function routeFrom(position: RidePoint, route: RidePoint[]): RidePoint[] 
   return [position, ...route.slice(nearest)];
 }
 
-export function driveTo(district: YakutskDistrict, position: RidePoint, now: number, orderId?: DistrictDrive["orderId"]): DistrictDrive {
-  return { district, coordinates: routeFrom(position, routes[district]), startedAt: now, orderId, phase: "driving" };
+export function driveTo(district: YakutskDistrict, position: RidePoint, now: number, orderId?: DistrictDrive["orderId"], eventId?: EventId): DistrictDrive {
+  const event = eventId && schedule.events[eventId];
+  let route = routes[district];
+  if (event) {
+    const approach = [...event.approach, event.exitCoordinates].map(([lng, lat]): RidePoint => [lng, lat]);
+    route = [driverStart, ...approach];
+  }
+  return { district, exitName: event?.exitName, coordinates: routeFrom(position, route), startedAt: now, orderId, phase: "driving" };
 }
 
 export function drivePosition(drive: DistrictDrive, now: number): RidePoint {

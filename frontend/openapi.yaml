@@ -318,7 +318,85 @@ paths:
           description: ''
 components:
   schemas:
-    ActionEnum:
+    DemandDistrictEnum:
+      enum:
+      - Центр
+      - Аэропорт
+      - Строительный
+      - Сайсары
+      - Автодорожный
+      - Октябрьский
+      - Губинский
+      - Промышленный
+      type: string
+      description: |-
+        * `Центр` - Центр
+        * `Аэропорт` - Аэропорт
+        * `Строительный` - Строительный
+        * `Сайсары` - Сайсары
+        * `Автодорожный` - Автодорожный
+        * `Октябрьский` - Октябрьский
+        * `Губинский` - Губинский
+        * `Промышленный` - Промышленный
+    DemandEventEnum:
+      enum:
+      - concert
+      - basketball
+      type: string
+      description: |-
+        * `concert` - concert
+        * `basketball` - basketball
+    DemandPeriodEnum:
+      enum:
+      - 0
+      - 30
+      type: integer
+      description: |-
+        * `0` - 0
+        * `30` - 30
+    DemandSelection:
+      type: object
+      properties:
+        sequence:
+          type: integer
+        action:
+          $ref: '#/components/schemas/DemandSelectionActionEnum'
+        event_id:
+          $ref: '#/components/schemas/DemandEventEnum'
+        district:
+          type: string
+        period:
+          type: integer
+        weekday:
+          type: integer
+          maximum: 6
+          minimum: 0
+        hour:
+          type: integer
+          maximum: 23
+          minimum: 0
+      required:
+      - action
+      - district
+      - period
+      - sequence
+    DemandSelectionActionEnum:
+      enum:
+      - demand_forecast
+      - demand_plan
+      - demand_events
+      - demand_show
+      - demand_depart
+      - demand_cancel_route
+      type: string
+      description: |-
+        * `demand_forecast` - demand_forecast
+        * `demand_plan` - demand_plan
+        * `demand_events` - demand_events
+        * `demand_show` - demand_show
+        * `demand_depart` - demand_depart
+        * `demand_cancel_route` - demand_cancel_route
+    DemoCommandRequestActionEnum:
       enum:
       - recommend
       - accept
@@ -335,9 +413,17 @@ components:
       - draft_support
       - confirm
       - cancel
+      - demand_events
+      - demand_plan
+      - demand_forecast
+      - demand_show
+      - demand_depart
+      - demand_cancel_route
       - restore
       - send_passenger
       - resume
+      - earnings_step
+      - earnings_stop
       type: string
       description: |-
         * `recommend` - recommend
@@ -355,9 +441,17 @@ components:
         * `draft_support` - draft_support
         * `confirm` - confirm
         * `cancel` - cancel
+        * `demand_events` - demand_events
+        * `demand_plan` - demand_plan
+        * `demand_forecast` - demand_forecast
+        * `demand_show` - demand_show
+        * `demand_depart` - demand_depart
+        * `demand_cancel_route` - demand_cancel_route
         * `restore` - restore
         * `send_passenger` - send_passenger
         * `resume` - resume
+        * `earnings_step` - earnings_step
+        * `earnings_stop` - earnings_stop
     DemoCommandRequestRequest:
       type: object
       properties:
@@ -370,8 +464,21 @@ components:
         revision:
           type: integer
           minimum: 0
+        map_district:
+          $ref: '#/components/schemas/DemandDistrictEnum'
+        map_event_id:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/DemandEventEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        map_period:
+          $ref: '#/components/schemas/DemandPeriodEnum'
+        district_drive:
+          type: boolean
+        enroute_order:
+          $ref: '#/components/schemas/OrderEnum'
         action:
-          $ref: '#/components/schemas/ActionEnum'
+          $ref: '#/components/schemas/DemoCommandRequestActionEnum'
         order:
           $ref: '#/components/schemas/OrderEnum'
         value:
@@ -380,6 +487,18 @@ components:
           type: string
           minLength: 1
           maxLength: 500
+        district:
+          $ref: '#/components/schemas/DemandDistrictEnum'
+        period:
+          $ref: '#/components/schemas/DemandPeriodEnum'
+        weekday:
+          type: integer
+          maximum: 6
+          minimum: 0
+        hour:
+          type: integer
+          maximum: 23
+          minimum: 0
       required:
       - action
       - request_id
@@ -397,6 +516,19 @@ components:
         revision:
           type: integer
           minimum: 0
+        map_district:
+          $ref: '#/components/schemas/DemandDistrictEnum'
+        map_event_id:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/DemandEventEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        map_period:
+          $ref: '#/components/schemas/DemandPeriodEnum'
+        district_drive:
+          type: boolean
+        enroute_order:
+          $ref: '#/components/schemas/OrderEnum'
       required:
       - request_id
       - revision
@@ -459,6 +591,10 @@ components:
           allOf:
           - $ref: '#/components/schemas/DemoDraft'
           nullable: true
+        earnings:
+          $ref: '#/components/schemas/EarningsMode'
+        demand:
+          $ref: '#/components/schemas/DemandSelection'
       required:
       - draft
       - messages
@@ -468,6 +604,32 @@ components:
       - revision
       - stage
       - visible
+    EarningsMode:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        configuring:
+          type: boolean
+        suggested_fare:
+          type: integer
+          nullable: true
+        min_fare:
+          type: integer
+          nullable: true
+        max_pickup:
+          type: integer
+          nullable: true
+        offer:
+          allOf:
+          - $ref: '#/components/schemas/SubmittedOffer'
+          nullable: true
+      required:
+      - configuring
+      - enabled
+      - max_pickup
+      - min_fare
+      - offer
     HealthOk:
       type: object
       properties:
@@ -504,6 +666,9 @@ components:
       required:
       - content
       - role
+    NullEnum:
+      enum:
+      - null
     OrderEnum:
       enum:
       - market
@@ -542,6 +707,16 @@ components:
         * `waiting` - waiting
         * `trip` - trip
         * `completed` - completed
+    SubmittedOffer:
+      type: object
+      properties:
+        order:
+          type: string
+        price:
+          type: integer
+      required:
+      - order
+      - price
     VoiceAnswerRequestRequest:
       type: object
       properties:

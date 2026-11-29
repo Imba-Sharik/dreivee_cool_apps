@@ -1,25 +1,15 @@
 import concertPhoto from "./concert.jpg";
 import basketballPhoto from "./basketball.jpg";
+import schedule from "./data/events.json";
 
-// The simulated shift starts at 18:00 local time. Each forecast window is 30 minutes.
-const shiftStart = 18 * 60;
-const windowMinutes = 30;
-
-export const demoEvents = [
-  {
-    id: "concert", title: "Вечерний концерт", coordinates: [129.7257, 62.0305],
-    endsAt: shiftStart + 35, photo: concertPhoto,
-    exit: "у главного входа", baselineOrders: [8, 8], extraPickups: 9,
-  },
-  {
-    id: "basketball", title: "Баскетбольный матч", coordinates: [129.7434, 62.029],
-    endsAt: shiftStart + 105, photo: basketballPhoto,
-    exit: "у выхода из спорткомплекса", baselineOrders: [14, 11], extraPickups: 7,
-  },
-] as const;
+const photos = { concert: concertPhoto, basketball: basketballPhoto };
+export const demoEvents = (Object.keys(schedule.events) as (keyof typeof schedule.events)[]).map(id => ({
+  ...schedule.events[id], id, photo: photos[id],
+}));
 
 export type DemoEvent = (typeof demoEvents)[number];
 
-export function endsInForecast(event: DemoEvent) {
-  return event.endsAt >= shiftStart + windowMinutes && event.endsAt < shiftStart + 2 * windowMinutes;
+export function endsInWindow(event: DemoEvent, period: 0 | 1) {
+  const start = schedule.shiftStart + period * schedule.windowMinutes;
+  return event.endsAt >= start && event.endsAt < start + schedule.windowMinutes;
 }

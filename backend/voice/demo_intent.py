@@ -4,7 +4,7 @@ import re
 
 from openai import APIError, OpenAI
 
-from . import harness
+from . import demand, earnings, harness
 from .demo_ride import ORDERS
 from .llm_service import AssistantUnavailable, REPLY_FORMAT, system_instructions
 
@@ -41,6 +41,13 @@ def named_order(label):
 
 def local_intent(text, state):
     phrase = normalize(text)
+    map_command = demand.local_intent(phrase, state)
+    if map_command:
+        return map_command
+    if "?" not in text or earnings.START.match(phrase) or earnings.STOP.fullmatch(phrase) or earnings.STATUS.fullmatch(phrase):
+        mode_command = earnings.earnings_intent(phrase, state)
+        if mode_command:
+            return mode_command
     if phrase in EXACT and ("?" not in text or EXACT[phrase] in ("recommend", "meeting", "destination")):
         if EXACT[phrase] == "draft_passenger" and state["order"]:
             meeting = ORDERS[state["order"]]["meeting"]
@@ -64,7 +71,7 @@ def local_intent(text, state):
         value = int(token) if token.isdecimal() and len(token) < 6 else NUMBERS.get(token)
         if value is not None:
             return {"action": "rate", "value": value}
-    match = re.fullmatch(r"(бери|возьми|прими|принять|отклони|пропусти)(?: заказ)?(?: (.+))?", phrase)
+    match = re.fullmatch(r"(бери|возьми|прими|принять|откликнись|отклони|пропусти)(?: (?:на )?(?:эту |этот )?(?:заказ|заявку)(?: по пути)?)?(?: (.+))?", phrase)
     if match:
         label = match[2]
         if not label or label in ("его", "этот") or named_order(label):
@@ -139,6 +146,18 @@ def interpret(text, state, history, streaming):
         "\nПонимай команды и вопросы водителя. Для явной команды вызови соответствующий инструмент. "
         "Для вопросов о том, как выполнить действие, или при отрицании отвечай словами. "
         "Если неизвестен адресат, сумма или действие, задай уточнение. "
+        "В этом симуляторе есть режим заработка: помощница сама откликается, торгуется и пропускает заказы. "
+        "Просьбу запустить его, в том числе вежливую или косвенную, исполняй через earnings_configure; "
+        "остановку — через earnings_stop. При неподдерживаемом условии используй earnings_clarify. "
+        "Вопрос о наличии или состоянии режима — earnings_status, без включения. "
+        "Для спроса сейчас или через полчаса используй demand_forecast, для показа района demand_show. "
+        "Для вопросов о скором окончании мероприятий и заказах у выхода вызови demand_events. "
+        "Для вопроса, когда и где выгоднее работать по истории заработка, используй demand_plan. "
+        "День и час передавай только если их указал водитель, иначе сервер сравнит всю неделю. "
+        "Для команды ехать в район используй demand_depart. Если водитель сказал «туда», district=null: "
+        "сервер сам подставит выбор карты. Вопрос о выгодном районе сам по себе не запускает маршрут. "
+        "Команду отменить маршрут в район выполняй через demand_cancel_route. Заявка по пути — enroute_order; "
+        "для пропуска, отклика и ставки используй обычные инструменты заказов. "
         "Не приписывай водителю выбор первого заказа. Его/этот относится к focus. "
         "Для вопроса о лучшем заказе используй orders_recommend. Не подтверждай действие самостоятельно. "
         "Состояние демо и справочник: " + json.dumps([context, ORDERS], ensure_ascii=False)
