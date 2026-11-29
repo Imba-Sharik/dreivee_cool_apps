@@ -1,8 +1,11 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { CityMapBackground } from "./city-map-background";
+import { DemandView } from "./shift-maps";
+import shiftStyles from "./shift-insights.module.css";
 import Image, { type StaticImageData } from "next/image";
-import { ArrowLeft, AudioLines, CarFront, ChevronRight, MapPin, MessageCircle, MessageSquareText, Mic, MicOff, SendHorizontal, ShieldCheck, Star, X } from "lucide-react";
+import { ArrowLeft, AudioLines, CarFront, ChevronRight, ClipboardList, MapPin, MapPinned, MessageCircle, MessageSquareText, Mic, MicOff, SendHorizontal, ShieldCheck, Star, X } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { applyDemoCommand } from "@/shared/api/generated/clients/applyDemoCommand";
 import type { DemoCommandRequestRequest, DemoSnapshot } from "@/shared/api/generated/types";
@@ -127,16 +130,7 @@ function OrderMap({ ride }: { ride: Ride }) {
     </div>;
   }
   return <div className="order-map" role="group" aria-label="Схема районов и заказов">
-    <svg className="map-streets" viewBox="0 0 360 260" preserveAspectRatio="none" aria-hidden="true">
-      <defs><pattern id="city-blocks" width="60" height="48" patternTransform="rotate(-18)" patternUnits="userSpaceOnUse">
-        <rect width="60" height="48" fill="#fcfbf8" /><rect x="3" y="3" width="54" height="42" rx="4" fill="#e4e4db" />
-        <path d="M9 12h16v8H9z M33 9h16v14H33z M12 28h33v9H12z" fill="#d7d8ce" /></pattern></defs>
-      <rect width="360" height="260" fill="url(#city-blocks)" />
-      <path d="M270 0Q210 55 282 108T294 260H360V0Z" fill="#c9ddbd" />
-      <path d="M332 -10Q265 60 320 120T327 270" stroke="#adcfdb" strokeWidth="37" fill="none" />
-      <path d="M-5 203Q122 119 368 75 M35 -8Q164 137 184 270" stroke="white" strokeWidth="12" fill="none" />
-      <path d="M-5 203Q122 119 368 75" stroke="#f4d8a2" strokeWidth="5" fill="none" />
-    </svg>
+    <CityMapBackground />
     <span className="map-city">Якутск</span>
     <span className="map-driver" style={{ left: `${car.x}%`, top: `${car.y}%` }} role="img" aria-label="Ваш автомобиль"><CarFront size={17}/></span>
   </div>;
@@ -153,10 +147,22 @@ type MapVoiceControls = {
 
 type MapAssistantProps = { mapVoice: MapVoiceControls | null; startVoice: () => void; endVoice: () => void; openChat: () => void };
 
-function MapAssistant({ mapVoice, startVoice, endVoice, openChat, showOrb }: MapAssistantProps & { showOrb: boolean }) {
+function MapControlTooltip({ label, children }: { label: string; children: ReactNode }) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [phone, setPhone] = useState<HTMLElement | null>(null);
+  return <Tooltip onOpenChange={open => {
+    if (open) setPhone(trigger.current?.closest<HTMLElement>(".driver-phone") ?? null);
+  }}>
+    <TooltipTrigger ref={trigger} asChild>{children}</TooltipTrigger>
+    {phone && <TooltipContent container={phone} collisionBoundary={phone} side="left" sideOffset={6} collisionPadding={12}>
+      {label}
+    </TooltipContent>}
+  </Tooltip>;
+}
+
+function MapAssistant({ mapVoice, startVoice, endVoice, openChat, showOrb, children }: MapAssistantProps & { showOrb: boolean; children?: ReactNode }) {
   const assistantExpanded = Boolean(mapVoice);
   const assistantToggle = useRef<HTMLButtonElement>(null);
-  const [phone, setPhone] = useState<HTMLElement | null>(null);
   return <div className="map-controls" data-expanded={assistantExpanded} data-voice={Boolean(mapVoice)} onKeyDown={event => {
     if (event.key === "Escape" && assistantExpanded) {
       endVoice();
@@ -165,20 +171,14 @@ function MapAssistant({ mapVoice, startVoice, endVoice, openChat, showOrb }: Map
   }}>
     {mapVoice && <span className="map-assistant-orb"><AssistantAvatar state={mapVoice.avatarState} /></span>}
     <TooltipProvider delayDuration={250}>
-      <Tooltip onOpenChange={open => {
-        if (open) setPhone(assistantToggle.current?.closest<HTMLElement>(".driver-phone") ?? null);
-      }}>
-        <TooltipTrigger asChild>
-          <button ref={assistantToggle} type="button" className="assistant-entry" aria-expanded={assistantExpanded}
-            aria-label={assistantExpanded ? "Завершить голосовой разговор" : "Начать голосовой разговор на карте"}
-            aria-controls="map-assistant-actions" onClick={assistantExpanded ? endVoice : startVoice}>
-            {assistantExpanded ? <X size={18} aria-hidden="true" /> : <AssistantAvatar />}
-          </button>
-        </TooltipTrigger>
-        {phone && <TooltipContent container={phone} collisionBoundary={phone} side="left" sideOffset={6} collisionPadding={12}>
-          {assistantExpanded ? "Завершить разговор" : "Говорить с помощником"}
-        </TooltipContent>}
-      </Tooltip>
+      <MapControlTooltip label={assistantExpanded ? "Завершить разговор" : "Говорить с помощником"}>
+        <button ref={assistantToggle} type="button" className="assistant-entry" aria-expanded={assistantExpanded}
+          aria-label={assistantExpanded ? "Завершить голосовой разговор" : "Начать голосовой разговор на карте"}
+          aria-controls="map-assistant-actions" onClick={assistantExpanded ? endVoice : startVoice}>
+          {assistantExpanded ? <X size={18} aria-hidden="true" /> : <AssistantAvatar />}
+        </button>
+      </MapControlTooltip>
+      {children}
     </TooltipProvider>
     <div id="map-assistant-actions" className="map-assistant-actions" hidden={!assistantExpanded}>
       {mapVoice && <>
@@ -225,12 +225,20 @@ function CompletedTrip({ ride, children, onFinish }: { ride: Ride; children: Rea
 }
 
 export function DriverOrders({ ride, mapVoice, startVoice, endVoice, openChat }: MapAssistantProps & { ride: Ride }) {
-  const assistant = <MapAssistant mapVoice={mapVoice} startVoice={startVoice} endVoice={endVoice} openChat={openChat} showOrb={ride.stage === "completed"} />;
   const [chat, setChat] = useState(false);
   const [draft, setDraft] = useState("");
   const { order, stage, price, messages } = ride;
   const [expanded, setExpanded] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
+  const [showDemand, setShowDemand] = useState(false);
+  const switchLabel = showDemand ? "Показать заказы" : "Показать спрос";
+  const assistant = <MapAssistant mapVoice={mapVoice} startVoice={startVoice} endVoice={endVoice} openChat={openChat} showOrb={stage === "completed"}>
+    {!ride.onRide && stage !== "completed" && <MapControlTooltip label={switchLabel}>
+      <button type="button" className="map-view-switch" aria-label={switchLabel} onClick={() => setShowDemand(current => !current)}>
+        {showDemand ? <ClipboardList size={21} aria-hidden="true" /> : <MapPinned size={21} aria-hidden="true" />}
+      </button>
+    </MapControlTooltip>}
+  </MapAssistant>;
   function openPassengerChat() {
     if (mapVoice) endVoice();
     setChat(true);
@@ -270,8 +278,9 @@ export function DriverOrders({ ride, mapVoice, startVoice, endVoice, openChat }:
     <h2 className="sr-only">{title}</h2>
     <div className="ride-workspace" data-stage={stage}>
       <div className="ride-map-area">
-        <OrderMap ride={ride} />
-        {assistant}
+        {showDemand && !ride.onRide ? <section className={shiftStyles.workingDemand} aria-label="Карта спроса и заработка">
+          <DemandView mapControls={assistant} />
+        </section> : <><OrderMap ride={ride} />{assistant}</>}
       </div>
       {ride.onRide ? <article className="ride-sheet" aria-label="Демозаказ">
         <button className="sheet-toggle" type="button" aria-expanded={expanded} aria-label={expanded ? "Свернуть детали" : "Развернуть детали"} onClick={() => setExpanded(!expanded)}><span /></button>
@@ -297,7 +306,7 @@ export function DriverOrders({ ride, mapVoice, startVoice, endVoice, openChat }:
           setSupportOpen(false);
           setDraft("");
         }}>{trip ? "Завершить поездку" : stage === "waiting" ? "Начать поездку" : "Я на месте"}</Button>
-      </article> : <div className="order-feed" aria-label="Предложения пассажиров">
+      </article> : !showDemand && <div className="order-feed" aria-label="Предложения пассажиров">
         {ride.visibleOrders.map(item => <article className="offer-card" key={item.id} aria-label={`Заказ · ${item.passenger}`}>
           <p className="offer-tip"><AudioLines size={13} aria-hidden="true" /><span className="sr-only">Подсказка помощника. </span>{item.reason}</p>
           <div className="offer-person">

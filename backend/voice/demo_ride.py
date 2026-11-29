@@ -7,9 +7,6 @@ ORDERS = {
     "theatre": dict(passenger="Иван", pickup="Театр оперы и балета", destination="Автовокзал",
                     fare=620, pickup_minutes=6, trip_minutes=14, meeting="У главного входа в театр"),
 }
-ACTIONS = ("recommend", "accept", "decline", "bid", "arrive", "start", "finish", "rate",
-           "skip_rating", "meeting", "destination", "draft_passenger", "draft_support",
-           "confirm", "cancel")
 ACTIVE = ("pickup", "waiting", "trip")
 
 

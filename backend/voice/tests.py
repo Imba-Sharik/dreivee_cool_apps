@@ -125,8 +125,8 @@ class DemoRideTests(TestCase):
     def test_tool_call_and_idempotent_confirmation(self, openai):
         response = openai.return_value.__enter__.return_value.responses.create.return_value
         response.status = "completed"
-        response.output = [SimpleNamespace(type="function_call", name="ride_command",
-                           arguments='{"action":"accept", "order":"market"}')]
+        response.output = [SimpleNamespace(type="function_call", name="orders_accept",
+                           arguments='{"order":"market"}')]
         self.turn("Возьми мне, пожалуйста, тот, где Анна")
         self.turn("Напиши пассажиру: Буду у входа")
         context = dict(session=self.session, revision=self.revision, request_id=uuid4())

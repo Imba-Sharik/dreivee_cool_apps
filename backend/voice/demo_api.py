@@ -6,7 +6,8 @@ from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
 from .demo_intent import interpret
-from .demo_ride import ACTIONS, ORDERS, apply_command, initial_state
+from .demo_ride import ORDERS, apply_command, initial_state
+from .driver_tools import ACTIONS
 from .llm_service import AssistantUnavailable
 from .models import DemoRide
 

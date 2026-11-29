@@ -78,6 +78,24 @@
   body {
     @apply bg-background text-foreground font-sans;
   }
+  .maplibregl-popup-content {
+    @apply bg-transparent! shadow-none! p-0! rounded-none!;
+  }
+  .maplibregl-popup-tip {
+    @apply hidden!;
+  }
+  .maplibregl-ctrl-attrib {
+    @apply bg-background! text-muted-foreground! border-border! rounded-md! border! shadow-sm!;
+  }
+  .maplibregl-ctrl-attrib a {
+    @apply text-muted-foreground!;
+  }
+  .maplibregl-ctrl-attrib a:hover {
+    @apply text-foreground!;
+  }
+  .maplibregl-ctrl-attrib-button {
+    @apply bg-transparent! dark:invert;
+  }
 }
 
 .drive-shell {
@@ -173,6 +191,14 @@
 .map-controls[data-expanded="true"] { background: var(--surface); box-shadow: 0 4px 18px #252a2524; pointer-events: auto; }
 .map-controls > img { position: absolute; right: 12px; bottom: 0; border: 2px solid var(--surface); box-shadow: 0 2px 7px #252a2530; }
 .map-controls[data-expanded="true"] > img { visibility: hidden; }
+.map-view-switch { position: absolute; right: 12px; bottom: 42px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--dark-green); box-shadow: 0 2px 7px #252a2524; pointer-events: auto; cursor: pointer; }
+.map-view-switch::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; }
+.map-view-switch:hover { background: var(--accent); }
+.ride-workspace:has(.map-controls[data-expanded="false"] .map-view-switch) { --map-controls-space: 156px; }
+.map-controls[data-expanded="false"]:has(.map-view-switch) { height: 140px; }
+.map-view-switch:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.ride-workspace:has(.map-controls[data-voice="true"] .map-view-switch) { --voice-panel-lift: 50px; }
+.map-controls[data-voice="true"] .map-view-switch { bottom: -50px; }
 .assistant-entry { position: absolute; right: 0; top: 0; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: transparent; color: var(--accent-foreground); cursor: pointer; pointer-events: auto; }
 .assistant-entry[aria-expanded="false"] { width: 60px; height: 60px; }
 .assistant-entry .voice-orb svg { filter: drop-shadow(0 2px 5px rgb(30 30 30 / 18%)); }
