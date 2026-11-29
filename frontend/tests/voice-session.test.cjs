@@ -149,7 +149,7 @@ test("MP3 plays before the stream ends and closing voice cancels the download", 
 });
 
 test("after reload the map avatar appears only when the banner avatar lands", async t => {
-  const page = await setup(t, { startOnMap: true });
+  const page = await setup(t, { startOnMap: true, width: 1100 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.addInitScript(() => {
     window.introFrames = { banner: 0, flight: 0, overlap: false };
@@ -172,6 +172,22 @@ test("after reload the map avatar appears only when the banner avatar lands", as
   assert.ok(frames.banner > 0);
   assert.equal(frames.overlap, false);
   assert.equal(await page.locator(".assistant-entry .voice-orb").evaluate(e => getComputedStyle(e).opacity), "1");
+});
+
+test("mobile opens directly on the map and shows the assistant hint once per tab", async t => {
+  const page = await setup(t, { startOnMap: true });
+  const hint = page.getByText("Нажмите, чтобы говорить", { exact: true });
+  await hint.waitFor();
+  const phone = await page.locator(".driver-phone").boundingBox();
+  assert.deepEqual(phone, { x: 0, y: 0, width: 360, height: 800 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), 800);
+  await page.getByRole("button", { name: "Показать спрос" }).click();
+  await page.getByRole("button", { name: "Показать заказы" }).click();
+  assert.equal(await hint.count(), 0);
+  await page.reload();
+  await page.locator(".assistant-entry svg").waitFor();
+  assert.equal(await hint.count(), 0);
+  assert.equal(await page.evaluate(() => window.requests), 0);
 });
 
 test("360px launcher starts voice in one tap, releases the mic on close and preserves the selected order", async t => {

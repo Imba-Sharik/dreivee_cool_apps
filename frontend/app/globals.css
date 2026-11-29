@@ -336,15 +336,24 @@
 .driver-phone .voice-exit, .driver-phone .mic-toggle { border-radius: 50%; background: var(--muted); }
 .driver-phone .mic-toggle[aria-pressed="true"] { background: var(--accent); color: var(--accent-foreground); }
 .orb-return .orb-slot { width: 30px; }
-@media (max-width: 880px) {
-  .demo-workspace { grid-template-columns: minmax(0, 1fr); }
-}
-@media (max-width: 600px) {
-  .drive-shell { padding-inline: 10px; }
+.mobile-assistant-hint { display: none; }
+@media (max-width: 880px), (pointer: coarse) and (max-height: 500px) {
+  .drive-shell {
+    height: min(100dvh, var(--visible-height, 100dvh)); min-height: 0; overflow: hidden; overscroll-behavior: none;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .drive-shell > main { min-height: 0; }
+  .drive-header, .drive-footer, .drive-panel { display: none; }
+  .demo-workspace { height: 100%; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: 0; }
+  .driver-phone { height: 100%; min-height: 0; max-width: none; border: 0; border-radius: 0; box-shadow: none; }
+  .passenger-history { overscroll-behavior: contain; }
+  .demo-workspace:has(.banner-avatar, > .avatar-flight) .assistant-entry[aria-expanded="false"] .voice-orb { opacity: 1; }
+  .avatar-flight { display: none; }
+  .mobile-assistant-hint {
+    display: block; position: absolute; right: calc(100% + 4px); top: 50%; transform: translateY(-50%);
+    padding: 7px 10px; border-radius: 12px; background: var(--smoky-gray); color: white;
+    font-size: .8rem; font-weight: 500; white-space: nowrap; pointer-events: none;
+  }
   .phone-compose { gap: 5px; padding-inline: 8px; }
-  .phone-compose input { padding-inline: 9px; }
-  .drive-header { padding-block: 20px; }
-  .drive-hero { min-height: 210px; align-items: flex-end; }
-  .hero-copy p { max-width: 22ch; }
-  .sound-art { width: 76%; right: -22%; top: 25%; }
+  .phone-compose input { padding-inline: 9px; font-size: 1rem; }
 }

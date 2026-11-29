@@ -7,6 +7,7 @@ import type { YakutskDistrict } from "./yakutsk-map";
 import { CityMapBackground } from "./city-map-background";
 import { DemandView } from "./shift-maps";
 import { MapSheet } from "./map-sheet";
+import { useMobileAssistantIntro } from "./use-mobile-assistant-intro";
 import shiftStyles from "./shift-insights.module.css";
 import Image, { type StaticImageData } from "next/image";
 import dynamic from "next/dynamic";
@@ -301,6 +302,7 @@ function MapControlTooltip({ label, children }: { label: string; children: React
 function MapAssistant({ mapVoice, startVoice, endVoice, openChat, showOrb, children }: MapAssistantProps & { showOrb: boolean; children?: ReactNode }) {
   const assistantExpanded = Boolean(mapVoice);
   const assistantToggle = useRef<HTMLButtonElement>(null);
+  const showIntroHint = useMobileAssistantIntro(assistantToggle, assistantExpanded);
   return <div className="map-controls" data-expanded={assistantExpanded} data-voice={Boolean(mapVoice)} onKeyDown={event => {
     if (event.key === "Escape" && assistantExpanded) {
       endVoice();
@@ -314,6 +316,7 @@ function MapAssistant({ mapVoice, startVoice, endVoice, openChat, showOrb, child
           aria-label={assistantExpanded ? "Завершить голосовой разговор" : "Начать голосовой разговор на карте"}
           aria-controls="map-assistant-actions" onClick={assistantExpanded ? endVoice : startVoice}>
           {assistantExpanded ? <X size={18} aria-hidden="true" /> : <AssistantAvatar />}
+          {showIntroHint && <span className="mobile-assistant-hint">Нажмите, чтобы говорить</span>}
         </button>
       </MapControlTooltip>
       {children}
