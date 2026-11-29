@@ -1,15 +1,17 @@
 "use client";
 
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import type { DemoSnapshot } from "@/shared/api/generated/types";
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { ChevronDown, CircleHelp, MapPin, Navigation, TrendingUp, X } from "lucide-react";
-import { endsInForecast, type DemoEvent } from "./shift/demo-events";
+import { ChevronDown, CircleHelp, MapPin, Music2, Navigation, TrendingUp, Trophy, X } from "lucide-react";
+import { demoEvents, endsInWindow, type DemoEvent } from "./shift/demo-events";
 import type { MapRef } from "@/shared/ui/map";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/shared/ui/tooltip";
 import type { YakutskDistrict } from "./yakutsk-map";
 import boundaries from "./shift/yakutsk-districts.json";
+import historyData from "./shift/data/earnings-history.json";
 import { CityMapBackground } from "./city-map-background";
 import { MapFallback } from "./map-fallback";
 import { MapCredits } from "./map-credits";
@@ -18,16 +20,9 @@ import styles from "./shift-insights.module.css";
 
 const YakutskMap = dynamic(() => import("./yakutsk-map").then(module => module.YakutskMap), { ssr: false });
 
-const districts = [
-  { name: "Центр", demand: [2, 1], rates: [470, 490, 460, 520, 650, 780, 730, 610] },
-  { name: "Аэропорт", demand: [1, 2], rates: [630, 740, 610, 490, 470, 540, 650, 740] },
-  { name: "Строительный", demand: [0, 1], rates: [440, 420, 410, 450, 570, 620, 570, 500] },
-  { name: "Сайсары", demand: [1, 0], rates: [420, 460, 510, 530, 620, 690, 640, 560] },
-  { name: "Автодорожный", demand: [0, 1], rates: [390, 410, 470, 540, 610, 630, 580, 500] },
-  { name: "Октябрьский", demand: [2, 1], rates: [490, 550, 530, 570, 650, 720, 690, 600] },
-  { name: "Губинский", demand: [1, 2], rates: [450, 510, 480, 520, 600, 690, 660, 570] },
-  { name: "Промышленный", demand: [0, 1], rates: [420, 470, 500, 560, 640, 600, 500, 440] },
-] satisfies { name: YakutskDistrict; demand: number[]; rates: number[] }[];
+const districts = (Object.keys(historyData.districts) as YakutskDistrict[]).map(name => ({
+  name, ...historyData.districts[name],
+}));
 
 const districtLocations: Record<YakutskDistrict, string> = {
   Центр: "Центре", Аэропорт: "Аэропорту", Строительный: "Строительном",
@@ -64,8 +59,7 @@ function MapLegend({ caption, bands, help }: { caption: string; bands: { label: 
     )}</div>
   </figure>;
 }
-const dayFactors = [0.92, 1, 0.95, 1.04, 1.12, 1.17, 0.97];
-const firstHour = 13;
+const firstHour = historyData.firstHour;
 const hourLabel = (i: number) => (firstHour + i) + ":00";
 
 function InlineSelect({ label, display, value, options, onChange }: {
@@ -104,7 +98,8 @@ type DistrictTip = { index: number; heading: string; reason: string };
 
 type Depart = (district: YakutskDistrict) => void;
 
-function DistrictMap({ selected, select, labels, colors, title, badges, tip, demandPeriod, modePicker, mapControls, children, selectedEvent, onSelectEvent, onDepart }: {
+function DistrictMap({ selected, select, target, focusRequest, labels, colors, title, badges, tip, demandPeriod, modePicker, mapControls, children, selectedEvent, onSelectEvent, onDepart }: {
+  target: number; focusRequest?: number;
   onDepart: Depart;
   selectedEvent: DemoEvent | null; onSelectEvent: (event: DemoEvent | null) => void;
   children?: ReactNode;
@@ -114,18 +109,22 @@ function DistrictMap({ selected, select, labels, colors, title, badges, tip, dem
   selected: number; select: (index: number) => void; labels: string[]; colors: string[]; title: string; badges?: string[];
   tip: DistrictTip;
 }) {
-  const mapRef = useRef<MapRef>(null);
+  const [map, setMap] = useState<MapRef | null>(null);
   const tipRef = useRef<HTMLElement>(null);
-  const recommended = districts[tip.index].name;
-  function showDistrict() {
-    select(tip.index);
-    const [lng, lat] = boundaries[recommended].anchor;
-    const map = mapRef.current;
+  const destination = districts[target].name;
+  function centerDistrict() {
+    const [lng, lat] = selectedEvent?.exitCoordinates ?? boundaries[destination].anchor;
     if (!map) return;
     const coveredHeight = tipRef.current ? map.getContainer().getBoundingClientRect().bottom - tipRef.current.getBoundingClientRect().top : 0;
     map.easeTo({ center: [lng, lat], offset: [0, -coveredHeight / 2], zoom: Math.max(map.getZoom(), demandPeriod === undefined ? 12.5 : 13.2),
       duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 400 });
   }
+  const focusFromVoice = useEffectEvent(centerDistrict);
+  useEffect(() => {
+    if (!map || focusRequest === undefined) return;
+    focusFromVoice();
+  }, [map, focusRequest]);
+  const eventPoint = selectedEvent ? schematicPoint(selectedEvent.exitCoordinates) : null;
   const schematic = <div className={styles.map} role="group" aria-label={title + " · схема"}>
     <CityMapBackground />
     <svg viewBox="0 0 360 260" preserveAspectRatio="none" aria-hidden="true" className={styles.areas}>
@@ -137,10 +136,14 @@ function DistrictMap({ selected, select, labels, colors, title, badges, tip, dem
       style={{ left: shapes[i].anchor[0] / 360 * 100 + "%", top: shapes[i].anchor[1] / 260 * 100 + "%" }} aria-pressed={i === selected}
       aria-label={zone.name + ", " + labels[i]} onClick={() => select(i)}>
       <span className={badges ? styles.badgeDistrict : undefined}>{zone.name} {badges && <small aria-hidden="true">{badges[i]}</small>}</span><strong><i aria-hidden="true" style={{ backgroundColor: colors[i] }} />{labels[i]}</strong></button>)}
+    {eventPoint && selectedEvent && <span role="img" className={`${styles.eventPin} ${styles.schematicEvent}`} aria-label={selectedEvent.title}
+      style={{ left: eventPoint[0] / 360 * 100 + "%", top: eventPoint[1] / 260 * 100 + "%" }}>
+      {selectedEvent.id === "concert" ? <Music2 size={17} /> : <Trophy size={17} />}
+    </span>}
     <MapCredits belowZoom carto={false} />
   </div>;
   return <div className={styles.advisedMap}>
-    <MapFallback fallback={schematic}><YakutskMap mapRef={mapRef} selected={selected} select={select} title={title} demandPeriod={demandPeriod}
+    <MapFallback fallback={schematic}><YakutskMap mapRef={setMap} selected={selected} select={select} title={title} demandPeriod={demandPeriod}
       selectedEvent={selectedEvent} onSelectEvent={onSelectEvent}
       earnings={Boolean(badges)} zones={districts.map((zone, i) => ({ name: zone.name, color: colors[i], label: labels[i], badge: badges?.[i] }))} /></MapFallback>
     <div className={styles.legendOverlay}>
@@ -155,7 +158,7 @@ function DistrictMap({ selected, select, labels, colors, title, badges, tip, dem
         <Image src={selectedEvent.photo} width={128} height={96} alt="" unoptimized />
         <div><h3>{selectedEvent.title}</h3>
           <p>Окончание в {Math.floor(selectedEvent.endsAt / 60)}:{String(selectedEvent.endsAt % 60).padStart(2, "0")}.
-            {" "}{demandPeriod === 1 && endsInForecast(selectedEvent)
+            {" "}{endsInWindow(selectedEvent, demandPeriod)
               ? `Ожидаем больше заказов ${selectedEvent.exit}.`
               : `После окончания зрители будут искать машину ${selectedEvent.exit}.`}</p>
         </div>
@@ -167,9 +170,9 @@ function DistrictMap({ selected, select, labels, colors, title, badges, tip, dem
         {children}
       </div>
       <div className={styles.tipActions} data-demand={demandPeriod !== undefined}>
-        <button type="button" onClick={showDistrict}><MapPin size={15} aria-hidden="true" />{demandPeriod === undefined ? "Показать район" : "На карте"}</button>
-        <button type="button" onClick={() => onDepart(recommended)}>
-          <Navigation size={15} aria-hidden="true" />{demandPeriod === undefined ? "Выехать в район" : `Поехать в ${recommended}`}
+        <button type="button" onClick={() => { select(target); centerDistrict(); }}><MapPin size={15} aria-hidden="true" />{demandPeriod === undefined ? "Показать район" : "На карте"}</button>
+        <button type="button" onClick={() => onDepart(destination)}>
+          <Navigation size={15} aria-hidden="true" />Поехать в {destination}
         </button>
       </div>
       </>}
@@ -177,7 +180,7 @@ function DistrictMap({ selected, select, labels, colors, title, badges, tip, dem
   </div>;
 }
 
-function demandMapData(period: 0 | 1, selected: number) {
+function demandMapData(period: 0 | 1, selected: number | null) {
   const levels = districts.map(zone => zone.demand[period]);
   // Both demand windows fall in the 18:00–19:00 earnings sample.
   const rateHour = 18 - firstHour;
@@ -185,43 +188,72 @@ function demandMapData(period: 0 | 1, selected: number) {
     if (level !== levels[winner]) return level > levels[winner] ? i : winner;
     return districts[i].rates[rateHour] > districts[winner].rates[rateHour] ? i : winner;
   }, 0);
-  const location = districtLocations[districts[best].name];
-  const wait = demandBands[levels[best]].label;
+  const index = selected ?? best;
+  const location = districtLocations[districts[index].name];
+  const wait = demandBands[levels[index]].label;
   const heading = `В ${location} — ${wait} мин до заказа`;
-  const comparison = selected === best ? "" : `В ${districtLocations[districts[selected].name]} — ${demandBands[levels[selected]].label} мин. `;
+  const comparison = index === best ? "" : `В ${districtLocations[districts[best].name]} — ${demandBands[levels[best]].label} мин. `;
   return {
     title: "Ожидание по районам Якутска", demandPeriod: period,
-    tip: { index: best, heading, reason: `${comparison}Здесь обычно ${districts[best].rates[rateHour]} ₽/ч.` },
+    tip: { index, heading, reason: `Здесь обычно ${districts[index].rates[rateHour]} ₽/ч. ${comparison}`.trim() },
     colors: levels.map(level => demandBands[level].color),
     labels: levels.map(level => demandBands[level].label + " мин"),
   };
 }
 
-export function DemandView({ mapControls, onDepart }: { mapControls: ReactNode; onDepart: Depart }) {
+export function DemandView({ mapControls, onDepart, instruction, onTarget }: {
+  mapControls: ReactNode; onDepart: Depart; instruction: DemoSnapshot["demand"];
+  onTarget: (district: YakutskDistrict, period: 0 | 30, eventId: DemoEvent["id"] | null) => void;
+}) {
   const [mode, setMode] = useState<MapMode>("Сейчас");
   const [day, setDay] = useState(1);
   const [hour, setHour] = useState(1);
-  const [selected, setSelected] = useState(0);
+  const [chosen, setChosen] = useState<number | null>(null);
+  const [focusRequest, setFocusRequest] = useState<number>();
   const [selectedEvent, setSelectedEvent] = useState<DemoEvent | null>(null);
-  const rates = districts.map(zone => zone.rates.map(rate => Math.round(rate * dayFactors[day] / 10) * 10));
-  const hourly = rates[selected];
+  useLayoutEffect(() => {
+    if (!instruction || instruction.action === "demand_depart") return;
+    const index = districts.findIndex(zone => zone.name === instruction.district);
+    if (index < 0) return;
+    const planning = instruction.action === "demand_plan";
+    if (planning && instruction.weekday != null && instruction.hour != null) {
+      setDay(instruction.weekday);
+      setHour(instruction.hour - firstHour);
+      setMode("Когда и где выгоднее");
+    } else {
+      setMode(instruction.period === 30 ? "Через 30 мин" : "Сейчас");
+    }
+    setChosen(index);
+    const event = instruction.action === "demand_events" ? demoEvents.find(item => item.id === instruction.event_id) : null;
+    setSelectedEvent(event ?? null);
+    setFocusRequest(planning || event || instruction.action === "demand_show" ? instruction.sequence : undefined);
+  }, [instruction?.sequence]);
+  const rates = districts.map(zone => zone.rates.map(rate => Math.round(rate * historyData.weekdayPercent[day] / 1000) * 10));
   const levels = rates.map(row => incomeBands.filter(band => row[hour] >= band.min).length);
   const best = rates.reduce((winner, row, i) => row[hour] > rates[winner][hour] ? i : winner, 0);
+  const selected = chosen ?? best;
+  const hourly = rates[selected];
   const earnings = mode === "Когда и где выгоднее";
   const mapData = earnings ? {
     title: "Типичный заработок по районам Якутска",
-    tip: { index: best, heading: `Где выгоднее · ${districts[best].name}`, reason: `${shortDays[day]}, ${hourLabel(hour)} · ${rates[best][hour]} ₽/ч по данным за 4 недели.` },
+    tip: { index: best, heading: `Где выгоднее · ${districts[best].name}`, reason: `${weekdays[day]}, ${hourLabel(hour)}–${hourLabel(hour + 1)} · ${rates[best][hour]} ₽/ч по данным за 4 недели.` },
     labels: rates.map(row => row[hour] + " ₽/ч"),
     badges: levels.map(level => "₽".repeat(level)),
     colors: levels.map(level => incomeBands[level - 1].color),
-  } : demandMapData(mode === "Через 30 мин" ? 1 : 0, selected);
+  } : demandMapData(mode === "Через 30 мин" ? 1 : 0, chosen);
+  const target = selectedEvent ? districts.findIndex(zone => zone.name === selectedEvent.district) : chosen ?? mapData.tip.index;
+  useLayoutEffect(() => {
+    onTarget(districts[target].name, mode === "Через 30 мин" ? 30 : 0, selectedEvent?.id ?? null);
+  }, [target, mode, selectedEvent, onTarget]);
   const modePicker = <div className={styles.options} aria-label="Режим карты" role="group">
     {modes.map(label => <button type="button" key={label} aria-pressed={mode === label} onClick={() => {
       if (label === "Когда и где выгоднее") setSelectedEvent(null);
+      if (label !== mode) { setChosen(null); setFocusRequest(undefined); }
       setMode(label);
     }}>{label}</button>)}
   </div>;
-  return <DistrictMap {...mapData} selected={selected} select={index => { setSelected(index); setSelectedEvent(null); }} modePicker={modePicker}
+  return <DistrictMap {...mapData} selected={target} target={target} focusRequest={focusRequest}
+    select={index => { setChosen(index); setSelectedEvent(null); setFocusRequest(undefined); }} modePicker={modePicker}
     mapControls={mapControls} selectedEvent={selectedEvent} onSelectEvent={setSelectedEvent} onDepart={onDepart}>
     {earnings && <details className={styles.earningsDetail}>
     <summary>Заработок по часам <ChevronDown size={16} aria-hidden="true" /></summary>

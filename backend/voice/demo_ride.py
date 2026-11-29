@@ -1,33 +1,50 @@
 """Transitions for the two demo orders. All input channels use apply_command."""
 import time
+from . import earnings
 
 ORDERS = {
     "market": dict(passenger="Анна", pickup="ТЦ «Туймаада»", destination="Площадь Ленина",
-                   fare=500, pickup_minutes=4, trip_minutes=9, meeting="У главного входа в ТЦ «Туймаада»"),
+                   fare=500, counter_limit=550, pickup_minutes=4, trip_minutes=9, meeting="У главного входа в ТЦ «Туймаада»"),
     "theatre": dict(passenger="Иван", pickup="Театр оперы и балета", destination="Автовокзал",
-                    fare=620, pickup_minutes=6, trip_minutes=14, meeting="У главного входа в театр"),
+                    fare=620, counter_limit=650, pickup_minutes=6, trip_minutes=14, meeting="У главного входа в театр"),
 }
 ACTIVE = ("pickup", "waiting", "trip")
+ORDER_IDS = tuple(ORDERS)
 
 
 def initial_state():
     return dict(stage="offer", visible=list(ORDERS), order=None, price=0, ratings={},
-                messages=[], support=[], draft=None, focus=None, pending=None)
+                messages=[], support=[], draft=None, focus=None, pending=None, earnings=earnings.initial_mode())
 
 
 def message(text):
     return {"text": text, "time": time.time_ns() // 1_000_000}
 
 
-def apply_command(state, cmd):
+def apply_command(state, cmd, *, on_district_route=False, enroute_order=None):
     action = cmd["action"]
     stage = state["stage"]
     visible = state["visible"]
     current = state["order"]
     order = ORDERS.get(current, {})
     value = cmd.get("value")
+    mode = state.setdefault("earnings", earnings.initial_mode())
+    if action == "earnings_status":
+        if mode["enabled"]:
+            return "Режим заработка включён. Я отслеживаю подходящие заказы."
+        if mode.get("suggested_fare") and mode["configuring"]:
+            return f'Жду ваш минимум. Подойдёт {mode["suggested_fare"]} рублей?'
+        if mode["configuring"]:
+            return "Автоотклики на паузе. Назовите минимальную цену или время подачи."
+        return "Режим заработка доступен. Чтобы запустить его, скажите «Включи режим заработка»."
+    if action == "earnings_step":
+        return earnings.advance(state, ORDERS, cmd.get("order"))
+    if action in ("earnings_configure", "earnings_clarify", "earnings_stop"):
+        return earnings.configure(mode, cmd, (ORDERS[key] for key in visible if key != current))
+    if mode["offer"] and action in ("accept", "bid", "decline"):
+        return "Отклик уже отправлен. Ждём пассажира."
     if action == "restore" and stage == "offer" and not visible:
-        state.update(initial_state())
+        state.update(initial_state(), earnings=mode)
         return "Демозаказы снова доступны."
     if action == "recommend" and stage == "offer":
         if not visible:
@@ -39,7 +56,12 @@ def apply_command(state, cmd):
         minutes = item["pickup_minutes"] + item["trip_minutes"]
         return f'Советую заказ у {item["pickup"]}. {item["fare"]} рублей за {minutes} минут с подачей.'
     if action in ("accept", "decline", "bid") and stage == "offer":
-        target = cmd.get("order") or state["focus"]
+        if on_district_route:
+            if not enroute_order or enroute_order not in visible:
+                return "Сейчас нет заявки по пути."
+            if cmd.get("order") and cmd["order"] != enroute_order:
+                return "По пути показана другая заявка."
+        target = cmd.get("order") or (enroute_order if on_district_route else state["focus"])
         if not visible:
             return "Пока нет доступных заказов."
         if not target and len(visible) == 1:
@@ -53,11 +75,14 @@ def apply_command(state, cmd):
         if action == "decline":
             visible.remove(target)
             state["focus"] = None
-            return "Заказ отклонён."
+            return "Заявка пропущена. Едем дальше в район." if on_district_route else "Заказ отклонён."
         if action == "bid" and (type(value) is not int or not 1 <= value <= 100000):
             return "Назови ставку от 1 до 100000 рублей."
         item = ORDERS[target]
         price = value if action == "bid" else item["fare"]
+        if on_district_route:
+            mode["offer"] = {"order": target, "price": price}
+            return f"Отклик на {price} рублей отправлен. Ждём пассажира."
         state.update(stage="pickup", order=target, focus=target, price=price, messages=[], draft=None)
         return f'Заказ принят за {price} рублей. Подача: {item["pickup"]}.'
     if cmd.get("order") and cmd["order"] != current:

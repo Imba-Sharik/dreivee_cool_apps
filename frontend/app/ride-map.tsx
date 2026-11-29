@@ -94,7 +94,7 @@ export function RideMap({ ride, preview }: { ride: Ride; preview?: Ride["order"]
       {drive && districtTarget ? <>
         <MovingCar coordinates={drive.coordinates} startedAt={drive.startedAt} duration={travelDuration} />
         <MapMarker longitude={districtTarget[0]} latitude={districtTarget[1]} anchor="bottom">
-          <MarkerContent><span className="ride-place-icon" role="img" aria-label={drive.district}><Flag size={16} /></span></MarkerContent>
+          <MarkerContent><span className="ride-place-icon" role="img" aria-label={drive.exitName ?? drive.district} title={drive.exitName ?? drive.district}><Flag size={16} /></span></MarkerContent>
         </MapMarker>
       </> : <>
       {hasRoute && <>

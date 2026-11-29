@@ -5,7 +5,8 @@ from rest_framework.decorators import api_view, throttle_classes
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
-from .demo_intent import interpret
+from . import demand, earnings
+from .demo_intent import interpret, normalize
 from .demo_ride import ORDERS, apply_command, initial_state
 from .driver_tools import ACTIONS
 from .llm_service import AssistantUnavailable
@@ -16,6 +17,11 @@ class DemoContext(serializers.Serializer):
     session = serializers.UUIDField()
     request_id = serializers.UUIDField()
     revision = serializers.IntegerField(min_value=0)
+    map_district = serializers.ChoiceField(choices=list(demand.DISTRICTS), required=False)
+    map_event_id = serializers.ChoiceField(choices=demand.EVENT_IDS, allow_null=True, required=False)
+    map_period = serializers.ChoiceField(choices=[0, 30], required=False)
+    district_drive = serializers.BooleanField(required=False)
+    enroute_order = serializers.ChoiceField(choices=list(ORDERS), required=False)
 
 
 class HistoryMessage(serializers.Serializer):
@@ -33,6 +39,30 @@ class DemoDraft(serializers.Serializer):
     text = serializers.CharField(allow_blank=True)
 
 
+class SubmittedOffer(serializers.Serializer):
+    order = serializers.CharField()
+    price = serializers.IntegerField()
+
+
+class EarningsMode(serializers.Serializer):
+    enabled = serializers.BooleanField()
+    configuring = serializers.BooleanField()
+    suggested_fare = serializers.IntegerField(allow_null=True, required=False)
+    min_fare = serializers.IntegerField(allow_null=True)
+    max_pickup = serializers.IntegerField(allow_null=True)
+    offer = SubmittedOffer(allow_null=True)
+
+
+class DemandSelection(serializers.Serializer):
+    sequence = serializers.IntegerField()
+    action = serializers.ChoiceField(choices=["demand_forecast", "demand_plan", "demand_events", "demand_show", "demand_depart", "demand_cancel_route"])
+    event_id = serializers.ChoiceField(choices=demand.EVENT_IDS, required=False)
+    district = serializers.CharField()
+    period = serializers.IntegerField()
+    weekday = serializers.IntegerField(min_value=0, max_value=6, required=False)
+    hour = serializers.IntegerField(min_value=0, max_value=23, required=False)
+
+
 class DemoSnapshot(serializers.Serializer):
     revision = serializers.IntegerField()
     stage = serializers.ChoiceField(choices=["offer", "pickup", "waiting", "trip", "completed"])
@@ -42,6 +72,8 @@ class DemoSnapshot(serializers.Serializer):
     ratings = serializers.DictField(child=serializers.IntegerField())
     messages = DemoMessage(many=True)
     draft = DemoDraft(allow_null=True)
+    earnings = EarningsMode(default=earnings.initial_mode)
+    demand = DemandSelection(required=False)
 
 
 class DemoReply(serializers.Serializer):
@@ -50,10 +82,14 @@ class DemoReply(serializers.Serializer):
 
 
 class DemoCommandRequest(DemoContext):
-    action = serializers.ChoiceField(choices=[*ACTIONS, "restore", "send_passenger", "resume"])
+    action = serializers.ChoiceField(choices=[*ACTIONS, "restore", "send_passenger", "resume", "earnings_step", "earnings_stop"])
     order = serializers.ChoiceField(choices=list(ORDERS), required=False)
     value = serializers.IntegerField(required=False)
     text = serializers.CharField(max_length=500, required=False)
+    district = serializers.ChoiceField(choices=list(demand.DISTRICTS), required=False)
+    period = serializers.ChoiceField(choices=[0, 30], required=False)
+    weekday = serializers.IntegerField(min_value=0, max_value=6, required=False)
+    hour = serializers.IntegerField(min_value=0, max_value=23, required=False)
 
 
 class DemoThrottle(AnonRateThrottle):
@@ -77,9 +113,13 @@ def demo_events(context, cmd=None, transcript=None, history=(), *, streaming=Tru
     ride, _ = DemoRide.objects.get_or_create(pk=context["session"], defaults={"state": initial_state()})
     reply = ""
     speech = None
-    if transcript and ride.revision == context["revision"] and ride.last_request != context["request_id"]:
+    if transcript and earnings.STOP.fullmatch(normalize(transcript)):
+        cmd = {"action": "earnings_stop"}
+    elif transcript and ride.revision == context["revision"] and ride.last_request != context["request_id"]:
         try:
-            cmd, model_reply = yield from interpret(transcript, ride.state, history, streaming)
+            turn_state = {**ride.state, "district_drive": context.get("district_drive", False),
+                          "enroute_order": context.get("enroute_order")}
+            cmd, model_reply = yield from interpret(transcript, turn_state, history, streaming)
             if model_reply:
                 reply, speech = model_reply["text"], model_reply["tts_text"]
         except AssistantUnavailable:
@@ -94,12 +134,23 @@ def commit_demo(ride, context, cmd, reply, speech):
         if ride.last_request == context["request_id"]:
             return result(ride, ride.last_reply, speech=ride.state.get("last_speech"))
         if cmd and cmd["action"] == "resume":
+            ride.state.pop("demand", None)
             ride.state.update(focus=None, pending=None, draft=None)
+            ride.state.setdefault("earnings", earnings.initial_mode()).update(enabled=False, configuring=False, suggested_fare=None)
             reply = "Состояние поездки восстановлено."
-        elif ride.revision != context["revision"]:
-            return result(ride, "Состояние поездки изменилось. Повтори команду.")
-        elif cmd:
+        elif cmd and cmd["action"] == "earnings_stop":
             reply = apply_command(ride.state, cmd)
+        elif ride.revision != context["revision"]:
+            if cmd and cmd["action"] == "earnings_step":
+                return result(ride, "")
+            return result(ride, "Состояние поездки изменилось. Повтори команду.")
+        elif cmd and cmd["action"].startswith("demand_"):
+            reply = demand.apply(ride.state, cmd, context)
+        elif cmd:
+            reply = apply_command(ride.state, cmd, on_district_route=context.get("district_drive", False),
+                                  enroute_order=context.get("enroute_order"))
+            if ride.state["stage"] != "offer":
+                ride.state.pop("demand", None)
         ride.revision += 1
         ride.last_request = context["request_id"]
         ride.last_reply = reply
@@ -115,4 +166,4 @@ def demo_command(request):
     serializer = DemoCommandRequest(data=request.data)
     serializer.is_valid(raise_exception=True)
     data = serializer.validated_data
-    return Response(run_demo(data, {key: data[key] for key in ("action", "order", "text", "value") if key in data}))
+    return Response(run_demo(data, {key: data[key] for key in ("action", "order", "text", "value", "district", "period", "weekday", "hour") if key in data}))

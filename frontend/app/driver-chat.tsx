@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, Mic, MicOff, SendHorizontal, X } from "lucide-react";
 import { answerVoiceTranscript } from "@/shared/api/generated/clients/answerVoiceTranscript";
 import { streamAnswer } from "./stream-answer";
@@ -19,7 +19,7 @@ type Turn = {
 
 const clock = new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit" });
 const date = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric" });
-const betweenOrders = ["Какой заказ лучше?", "Где выше спрос?", "Сколько я заработал?"];
+const betweenOrders = ["Включи режим заработка", "Какой заказ лучше?", "Где выше спрос?", "Сколько я заработал?"];
 const pickupQuestion = "Куда подавать машину?";
 
 function ChatMessage({ driver = false, text, time }: { driver?: boolean; text: string; time?: number }) {
@@ -39,7 +39,7 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
     pending.current = true;
     const voiceSession = session.current;
     const sentAt = Date.now();
-    const history = turns.filter(turn => turn.reply && !turn.failed).slice(-50).flatMap(turn => [
+    const history = turns.filter(turn => turn.question && turn.reply && !turn.failed).slice(-50).flatMap(turn => [
       { role: "user" as const, content: turn.question },
       { role: "assistant" as const, content: turn.reply! },
     ]);
@@ -68,7 +68,8 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
     } finally {
       pending.current = false;
     }
-    setTurns(previous => [...previous.slice(0, -1), { question, sentAt, reply, speech, failed: !speech, repliedAt: Date.now() }]);
+    setTurns(previous => previous.map(turn => turn.reply === undefined && turn.sentAt === sentAt
+      ? { ...turn, reply, speech, failed: !speech, repliedAt: Date.now() } : turn));
     const matches = speech?.startsWith(prefix);
     finishSpeech?.(matches ? speech!.slice(prefix.length).trim() : "");
     if (voiceActive()) {
@@ -76,7 +77,11 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
       if (speech && (!prefix || !matches)) play(speech);
     }
   }
-  return { turns, send, stage: ride.stage, notified: ride.notified, draftMessage: ride.draft };
+  function announce(text: string) {
+    const now = Date.now();
+    setTurns(previous => [...previous, { question: "", sentAt: now, reply: text, speech: text, repliedAt: now }]);
+  }
+  return { turns, send, announce, stage: ride.stage, notified: ride.notified, draftMessage: ride.draft };
 }
 
 export type VoiceView = "voice" | "transcript" | "chat";
@@ -98,11 +103,12 @@ type DriverChatProps = Pick<Conversation, "turns" | "send" | "stage" | "notified
   speaking: boolean;
   voiceStatus: string;
   speechError: string;
+  earningsControl: ReactNode;
 };
 
 export function DriverChat({ turns, send, play, stage, notified, draftMessage, backToOrders, avatarState,
   view, changeView, muted, toggleMic, connected, manual,
-  finishPhrase, transcribing, recordingError, speaking, voiceStatus, speechError }: DriverChatProps) {
+  finishPhrase, transcribing, recordingError, speaking, voiceStatus, speechError, earningsControl }: DriverChatProps) {
   const showChat = view !== "voice";
   const active = view !== "chat";
   const suggestions = draftMessage?.text ? ["Отправь", "Отмена"] :
@@ -173,6 +179,7 @@ export function DriverChat({ turns, send, play, stage, notified, draftMessage, b
           <h2 id="chat-title">{showChat ? "Drive Assistant" : "Голосовой режим"}</h2>
           <p>Помощник водителя{view === "transcript" && <> · <span role="status">{voiceStatus}</span></>}</p>
         </div>
+        {earningsControl}
       </header>
       {showChat ? <>
       <div ref={history} className="phone-history" role="log" aria-label="История диалога" tabIndex={0}>
@@ -180,7 +187,7 @@ export function DriverChat({ turns, send, play, stage, notified, draftMessage, b
         {turns.map(({ question, sentAt, reply, speech, repliedAt, notice }, index) => <div className="phone-turn" key={index}>
           {(index === 0 || date.format(sentAt) !== date.format(turns[index - 1].sentAt)) &&
             <p className="phone-date">{date.format(sentAt)}</p>}
-          <ChatMessage driver text={question} time={sentAt} />
+          {question && <ChatMessage driver text={question} time={sentAt} />}
           <ChatMessage text={reply ?? "Готовлю ответ…"} time={repliedAt} />
           {speech && <button type="button" className="text-xs underline" onClick={() => play(speech)}>Прослушать ответ</button>}
           {notice && <p className="phone-notice" role="status">{notice}</p>}

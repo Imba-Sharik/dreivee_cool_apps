@@ -27,7 +27,10 @@ services:
       start_period: 20s
 
   backend:
-    build: ./backend
+    build:
+      context: ./backend
+      additional_contexts:
+        shift_data: ./frontend/app/shift/data
     restart: unless-stopped
     environment:
       POSTGRES_HOST: postgres

@@ -5,7 +5,7 @@ import { Music2, Trophy } from "lucide-react";
 import type { FeatureCollection, Point } from "geojson";
 import type { ExpressionSpecification } from "maplibre-gl";
 import { MapMarker, MarkerContent, useMap } from "@/shared/ui/map";
-import { demoEvents, endsInForecast, type DemoEvent } from "./shift/demo-events";
+import { demoEvents, endsInWindow, type DemoEvent } from "./shift/demo-events";
 import styles from "./shift-insights.module.css";
 
 // Synthetic pickup groups: longitude, latitude, order counts for the two half-hour windows.
@@ -57,8 +57,9 @@ const samples: [number, number, number, number][] = [
   [129.6841, 62.0021, 5, 3],
   [129.6845, 61.9969, 3, 9],
   ...demoEvents.map((event): [number, number, number, number] => [
-    ...event.coordinates, event.baselineOrders[0],
-    event.baselineOrders[1] + (endsInForecast(event) ? event.extraPickups : 0),
+    event.exitCoordinates[0], event.exitCoordinates[1],
+    event.baselineOrders[0] + (endsInWindow(event, 0) ? event.extraPickups : 0),
+    event.baselineOrders[1] + (endsInWindow(event, 1) ? event.extraPickups : 0),
   ]),
 ];
 const pickups: FeatureCollection<Point> = {
@@ -77,14 +78,17 @@ export function DemandHotspots({ period, selectedEvent, onSelectEvent }: {
   const [showEvents, setShowEvents] = useState(false);
   useEffect(() => {
     if (!map || !isLoaded) return;
+    let previousZoom = map.getZoom();
+    const threshold = detailZoom + 0.75;
+    setShowEvents(previousZoom >= threshold);
     const syncZoom = () => {
-      const show = map.getZoom() >= detailZoom + 0.75;
-      setShowEvents(show);
-      if (!show) onSelectEvent(null);
+      const zoom = map.getZoom();
+      setShowEvents(zoom >= threshold);
+      if (previousZoom >= threshold && zoom < threshold) onSelectEvent(null);
+      previousZoom = zoom;
     };
-    syncZoom();
-    map.on("zoom", syncZoom);
-    return () => { map.off("zoom", syncZoom); };
+    map.on("zoomend", syncZoom);
+    return () => { map.off("zoomend", syncZoom); };
   }, [map, isLoaded, onSelectEvent]);
   useEffect(() => {
     if (!map || !isLoaded) return;
@@ -110,10 +114,9 @@ export function DemandHotspots({ period, selectedEvent, onSelectEvent }: {
     };
   }, [map, isLoaded, period]);
 
-  if (!showEvents) return null;
-  return demoEvents.map(event => {
+  return demoEvents.filter(event => showEvents || event === selectedEvent).map(event => {
     const Icon = event.id === "concert" ? Music2 : Trophy;
-    return <MapMarker key={event.id} longitude={event.coordinates[0]} latitude={event.coordinates[1]} anchor="bottom">
+    return <MapMarker key={event.id} longitude={event.exitCoordinates[0]} latitude={event.exitCoordinates[1]} anchor="bottom">
       <MarkerContent><button type="button" className={styles.eventPin} aria-label={event.title}
         aria-pressed={selectedEvent === event} onClick={click => { click.stopPropagation(); onSelectEvent(event); }}>
         <Icon size={17} aria-hidden="true" />

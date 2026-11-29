@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 
 from .demo_ride import ORDERS
+from .demand import DISTRICTS
 from .llm_service import AssistantUnavailable
 
 
@@ -34,20 +35,38 @@ TOOL_GROUPS = {
         DriverTool("confirm", "Отправить текущий черновик после явного подтверждения.", ("order",)),
         DriverTool("cancel", "Отменить черновик сообщения или ожидающее уточнение заказа."),
     ),
+    "earnings": (
+        DriverTool("earnings_configure", "Включить автоотклики по просьбе водителя или изменить условия режима заработка. Неназванные условия передать как null.", ("min_fare", "max_pickup")),
+        DriverTool("earnings_stop", "Выключить режим заработка по просьбе водителя."),
+        DriverTool("earnings_clarify", "Приостановить автоотклики и уточнить непонятное или неподдерживаемое условие водителя."),
+        DriverTool("earnings_status", "Сообщить, доступен ли режим заработка, включён ли он и как его включить."),
+    ),
     # Анализ заработка: будущая группа для чтения статистики смены.
-    # "earnings": (DriverTool("analyze", "Проанализировать заработок за смену."),),
-    # Прогнозирование спроса: будущая группа для чтения прогноза по районам.
-    # "demand": (DriverTool("forecast", "Оценить ожидаемый спрос по районам."),),
+    "demand": (
+        DriverTool("demand_events", "Найти заканчивающееся в ближайший час мероприятие с ожидаемым ростом заказов и открыть его карточку на карте."),
+        DriverTool("demand_plan", "Найти район и час с наибольшим типичным заработком и показать их на карте. Если день или час не указан, передай null.", ("weekday", "hour")),
+        DriverTool("demand_forecast", "Посоветовать район и показать спрос сейчас (0) или через полчаса (30).", ("period",)),
+        DriverTool("demand_show", "Показать названный водителем район на карте спроса.", ("district",)),
+        DriverTool("demand_depart", "Построить маршрут. Для «туда» передать null: сервер выберет выход открытого мероприятия или выбранный район.", ("district",)),
+        DriverTool("demand_cancel_route", "Прекратить выезд в район и вернуться к ленте. Сохраняет отправленный отклик."),
+    ),
 }
 
-TOOLS_BY_NAME = {f"{group}_{tool.action}": tool
+TOOLS_BY_NAME = {f"{group}_{tool.action.removeprefix(group + '_')}": tool
                  for group, tools in TOOL_GROUPS.items() for tool in tools}
-ACTIONS = tuple(tool.action for tool in TOOLS_BY_NAME.values())
+# Earnings configuration goes through the voice interpreter; the button API has its own schema.
+ACTIONS = tuple(tool.action for group, tools in TOOL_GROUPS.items() if group != "earnings" for tool in tools)
 
 PARAMETERS = {
+    "weekday": {"type": ["integer", "null"], "minimum": 0, "maximum": 6, "description": "День недели, от понедельника (0) до воскресенья (6)."},
+    "hour": {"type": ["integer", "null"], "minimum": 0, "maximum": 23, "description": "Начало часового интервала по местному времени."},
+    "period": {"type": "integer", "enum": [0, 30]},
+    "district": {"type": ["string", "null"], "enum": [*DISTRICTS, None]},
     "order": {"type": ["string", "null"], "enum": [*ORDERS, None],
               "description": "ID указанного заказа. Если заказ не назван, передай null."},
     "value": {"type": "integer"},
+    "min_fare": {"type": ["integer", "null"], "description": "Минимальная цена заказа в рублях (1–100000)."},
+    "max_pickup": {"type": ["integer", "null"], "description": "Максимальное время подачи в минутах (1–120)."},
     "text": {"type": ["string", "null"], "description": "Текст сообщения, если водитель его продиктовал."},
 }
 COMMAND_SCHEMAS = [
@@ -61,6 +80,15 @@ COMMAND_SCHEMAS = [
 def command_from_tool(tool, arguments):
     if not isinstance(arguments, dict) or arguments.keys() != set(tool.fields):
         raise AssistantUnavailable("Invalid driver tool arguments")
+    if "period" in arguments and (type(arguments["period"]) is not int or arguments["period"] not in (0, 30)):
+        raise AssistantUnavailable("Invalid demand period")
+    for field, maximum in (("weekday", 6), ("hour", 23)):
+        value = arguments.get(field)
+        if value is not None and (type(value) is not int or not 0 <= value <= maximum):
+            raise AssistantUnavailable("Invalid earnings planning time")
+    district = arguments.get("district")
+    if district is not None and (not isinstance(district, str) or district not in DISTRICTS):
+        raise AssistantUnavailable("Unknown district")
     order = arguments.get("order")
     if order is not None and (not isinstance(order, str) or order not in ORDERS):
         raise AssistantUnavailable("Invalid order ID")
@@ -68,4 +96,10 @@ def command_from_tool(tool, arguments):
         raise AssistantUnavailable("Invalid numeric argument")
     if arguments.get("text") is not None and not isinstance(arguments["text"], str):
         raise AssistantUnavailable("Invalid message text")
+    if tool.action == "earnings_configure":
+        limits = {key: val for key, val in arguments.items() if val is not None}
+        for key, val in limits.items():
+            if type(val) is not int or not 1 <= val <= (100000 if key == "min_fare" else 120):
+                return {"action": "earnings_clarify"}
+        return {"action": tool.action, **limits}
     return {"action": tool.action, **arguments}

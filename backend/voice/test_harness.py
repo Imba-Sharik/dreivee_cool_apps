@@ -36,8 +36,26 @@ class HarnessTests(TestCase):
             "trip_arrive", "trip_start", "trip_finish", "trip_rate", "trip_skip_rating",
             "trip_meeting", "trip_destination", "messages_draft_passenger", "messages_draft_support",
             "messages_confirm", "messages_cancel",
+            "earnings_configure", "earnings_stop", "earnings_clarify", "earnings_status",
+            "demand_forecast", "demand_plan", "demand_events", "demand_show", "demand_depart", "demand_cancel_route",
         })
         create.assert_called_once()
+
+    def test_conversational_request_enables_auto_replies(self, openai):
+        create = openai.return_value.__enter__.return_value.responses.create
+        create.return_value = tool_call("earnings_configure", '{"min_fare":600,"max_pickup":null}')
+        result = run_demo(self.context, transcript="Давай ты сама будешь откликаться от шестисот рублей.")
+        self.assertTrue(result["state"]["earnings"]["enabled"])
+        self.assertEqual(result["state"]["earnings"]["min_fare"], 600)
+        self.assertIsNone(result["state"]["earnings"]["max_pickup"])
+        create.assert_called_once()
+
+    def test_model_cannot_start_with_invalid_limit(self, openai):
+        create = openai.return_value.__enter__.return_value.responses.create
+        create.return_value = tool_call("earnings_configure", '{"min_fare":-500,"max_pickup":null}')
+        result = self.turn()
+        self.assertFalse(result["state"]["earnings"]["enabled"])
+        self.assertTrue(result["state"]["earnings"]["configuring"])
 
     def test_bid_cannot_override_action_or_add_arguments(self, openai):
         create = openai.return_value.__enter__.return_value.responses.create
