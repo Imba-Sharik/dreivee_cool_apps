@@ -2,8 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { BannerAvatar } from "./banner-avatar";
-import { AudioLines } from "lucide-react";
-import { ShiftInsights } from "./shift-insights";
 import { useTranscribeVoice } from "@/shared/api/generated/hooks/useTranscribeVoice";
 import { DriverChat, type VoiceView, useConversation } from "./driver-chat";
 import { useReplySpeech } from "./use-reply-speech";
@@ -67,11 +65,7 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
   }
 
   return (
-    <><header className="drive-header">
-      <div className="drive-brand"><AudioLines aria-hidden="true" /> Drive Assistant</div>
-      <ShiftInsights onDepart={district => { setAssistantOpen(false); ride.startDrive(district); }} />
-    </header>
-    <main><div ref={workspace} className="demo-workspace">
+    <div ref={workspace} className="demo-workspace">
       <svg width="0" height="0" className="absolute pointer-events-none" aria-hidden="true" focusable="false">
         <defs>
           <radialGradient id="drive-avatar-light" cx="36%" cy="30%" r="83%">
@@ -110,6 +104,6 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
         connected={input.connected} manual={input.manual} finishPhrase={input.finishPhrase} transcribing={isPending}
         recordingError={message || ""} speaking={speaking} voiceStatus={voiceStatus} speechError={speechError} />}
       {ride.error && <p role="alert">{ride.error}</p>}
-    </div></main></>
+    </div>
   );
 }

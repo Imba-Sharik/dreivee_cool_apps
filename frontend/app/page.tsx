@@ -1,4 +1,4 @@
-import { BookOpen } from "lucide-react";
+import { AudioLines, BookOpen } from "lucide-react";
 import { BackendStatus } from "./backend-status";
 import { VoiceRecorder } from "./voice-recorder";
 
@@ -7,7 +7,10 @@ export default function Home() {
 
   return (
     <div className="drive-shell">
-      <VoiceRecorder apiOrigin={apiOrigin} />
+      <header className="drive-header">
+        <div className="drive-brand"><AudioLines aria-hidden="true" /> Drive Assistant</div>
+      </header>
+      <main><VoiceRecorder apiOrigin={apiOrigin} /></main>
       <footer className="drive-footer">
         <BackendStatus />
         <a className="docs-link" href={`${apiOrigin}/api/docs/`}>

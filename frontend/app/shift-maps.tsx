@@ -105,7 +105,7 @@ type DistrictTip = { index: number; heading: string; reason: string };
 type Depart = (district: YakutskDistrict) => void;
 
 function DistrictMap({ selected, select, labels, colors, title, badges, tip, demandPeriod, modePicker, mapControls, children, selectedEvent, onSelectEvent, onDepart }: {
-  onDepart?: Depart;
+  onDepart: Depart;
   selectedEvent: DemoEvent | null; onSelectEvent: (event: DemoEvent | null) => void;
   children?: ReactNode;
   modePicker: ReactNode;
@@ -168,7 +168,7 @@ function DistrictMap({ selected, select, labels, colors, title, badges, tip, dem
       </div>
       <div className={styles.tipActions} data-demand={demandPeriod !== undefined}>
         <button type="button" onClick={showDistrict}><MapPin size={15} aria-hidden="true" />{demandPeriod === undefined ? "Показать район" : "На карте"}</button>
-        <button type="button" onClick={() => onDepart ? onDepart(recommended) : window.location.assign("/?district=" + encodeURIComponent(recommended))}>
+        <button type="button" onClick={() => onDepart(recommended)}>
           <Navigation size={15} aria-hidden="true" />{demandPeriod === undefined ? "Выехать в район" : `Поехать в ${recommended}`}
         </button>
       </div>
@@ -197,8 +197,8 @@ function demandMapData(period: 0 | 1, selected: number) {
   };
 }
 
-export function DemandView({ mapControls, initialMode = "Сейчас", onDepart }: { mapControls?: ReactNode; initialMode?: MapMode; onDepart?: Depart }) {
-  const [mode, setMode] = useState<MapMode>(initialMode);
+export function DemandView({ mapControls, onDepart }: { mapControls: ReactNode; onDepart: Depart }) {
+  const [mode, setMode] = useState<MapMode>("Сейчас");
   const [day, setDay] = useState(1);
   const [hour, setHour] = useState(1);
   const [selected, setSelected] = useState(0);
