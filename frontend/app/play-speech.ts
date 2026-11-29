@@ -47,7 +47,7 @@ async function appendStream(source: MediaSource, body: ReadableStream<Uint8Array
   }
 }
 
-export async function playSpeech(audio: HTMLAudioElement, apiOrigin: string, text: string, controller: AbortController, previous?: Promise<void>) {
+export async function playSpeech(audio: HTMLAudioElement, apiOrigin: string, text: string, controller: AbortController, previous?: Promise<void>, onPlaying?: () => void) {
   const { signal } = controller;
   const payload: SynthesizeVoiceMutationRequest = { text };
   const response = await fetch(`${apiOrigin}/api/voice/synthesize/`, {
@@ -64,7 +64,7 @@ export async function playSpeech(audio: HTMLAudioElement, apiOrigin: string, tex
     const ended = waitForEvent(audio, "ended", signal);
     const appended = source ? appendStream(source, response.body, signal) : Promise.resolve();
     audio.src = url;
-    await Promise.all([appended, ended, audio.play()]);
+    await Promise.all([appended, ended, audio.play().then(onPlaying)]);
   } finally {
     if (audio.src === url) audio.pause();
     URL.revokeObjectURL(url);

@@ -1,4 +1,5 @@
 import json
+import logging
 from pathlib import Path
 
 from asgiref.sync import sync_to_async
@@ -40,6 +41,35 @@ class VoiceAnswerThrottle(VoiceTranscriptionThrottle):
 
 class VoiceUpload(serializers.Serializer):
     audio = serializers.FileField()
+
+
+class VoiceTiming(serializers.Serializer):
+    request_id = serializers.UUIDField()
+    speech_end_at = serializers.DateTimeField()
+    end_source = serializers.ChoiceField(choices=["vad", "manual"])
+    outcome = serializers.ChoiceField(choices=["playing", "stt_error", "answer_error", "audio_error", "audio_blocked", "cancelled"])
+    capture_ms = serializers.IntegerField(min_value=0)
+    stt_ms = serializers.IntegerField(min_value=0, required=False)
+    provider_stt_ms = serializers.IntegerField(min_value=0, required=False)
+    answer_ms = serializers.IntegerField(min_value=0, required=False)
+    audio_start_ms = serializers.IntegerField(min_value=0, required=False)
+    elapsed_ms = serializers.IntegerField(min_value=0)
+
+
+class TimingThrottle(AnonRateThrottle):
+    scope = "voice_timing"
+    rate = "120/min"
+
+
+@extend_schema(exclude=True)
+@api_view(["POST"])
+@parser_classes([JSONParser])
+@throttle_classes([TimingThrottle])
+def voice_timing(request):
+    record = VoiceTiming(data=request.data)
+    record.is_valid(raise_exception=True)
+    logging.getLogger("voice.timing").info("voice_timing %s", json.dumps(record.data))
+    return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class VoiceTranscript(serializers.Serializer):

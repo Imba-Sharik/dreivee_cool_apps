@@ -5,7 +5,7 @@ import { type RefObject, useEffect, useEffectEvent, useRef, useState } from "rea
 const formats = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"];
 
 export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: RefObject<HTMLDivElement | null>,
-  onAudio: (audio: File) => void, onFailure: (message: string) => void) {
+  onAudio: (audio: File, speechEnd: number, source: "vad" | "manual") => void, onFailure: (message: string) => void) {
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [manual, setManual] = useState(false);
   const [visible, setVisible] = useState(true);
@@ -69,6 +69,7 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
     let hasSpeech = false;
     let loudSamples = 0;
     let lastVoice = 0;
+    let manualEnd: number | undefined;
     let started = performance.now();
     try {
       recorder = new MediaRecorder(stream, { mimeType });
@@ -77,7 +78,7 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
         if (hasSpeech) {
           const extension = mimeType.includes("mp4") ? "m4a" : mimeType.includes("ogg") ? "ogg" : "webm";
           const audio = new File(chunks, `recording.${extension}`, { type: mimeType });
-          if (audio.size) submit(audio);
+          if (audio.size) submit(audio, manualEnd ?? lastVoice, manualEnd === undefined ? "vad" : "manual");
           else fail("Запись пуста. Включите микрофон и попробуйте ещё раз.");
         } else {
           // Bound silent buffers without releasing the device or posting silence.
@@ -96,6 +97,7 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
     finish.current = () => {
       if (recorder.state !== "recording") return;
       hasSpeech = true;
+      manualEnd = performance.now();
       recorder.stop();
     };
     let context: AudioContext | undefined;

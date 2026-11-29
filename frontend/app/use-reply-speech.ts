@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { playSpeech, prepareSpeechPlayer, SynthesisError } from "./play-speech";
+import type { VoiceTiming } from "./voice-timing";
 
 export function useReplySpeech(apiOrigin: string) {
   const current = useRef<AbortController | null>(null);
@@ -25,7 +26,7 @@ export function useReplySpeech(apiOrigin: string) {
     prepareSpeechPlayer(player.current ??= new Audio());
   }
 
-  async function play(text: string, remainder?: Promise<string>) {
+  async function play(text: string, remainder?: Promise<string>, timing?: VoiceTiming) {
     stop();
     const controller = new AbortController();
     const { signal } = controller;
@@ -38,13 +39,15 @@ export function useReplySpeech(apiOrigin: string) {
         signal.throwIfAborted();
         const chunks = part.match(/[\s\S]{1,1000}(?:\s+|$)|[\s\S]{1,1000}/gu) ?? [];
         for (const chunk of chunks) {
-          await playSpeech(audio, apiOrigin, chunk.trim(), controller, previous);
+          await playSpeech(audio, apiOrigin, chunk.trim(), controller, previous, () => timing?.finish("playing"));
         }
       }
       const first = speak(text);
       // Fetch the continuation while the first phrase plays. Preserve playback order.
       await Promise.all([first, remainder?.then(tail => speak(tail, first))]);
     } catch (error) {
+      timing?.finish(signal.aborted ? "cancelled" :
+        error instanceof DOMException && error.name === "NotAllowedError" ? "audio_blocked" : "audio_error");
       if (!signal.aborted) {
         setSpeechError(error instanceof DOMException && error.name === "NotAllowedError"
           ? "Браузер заблокировал звук. В чате нажмите «Прослушать ответ»."

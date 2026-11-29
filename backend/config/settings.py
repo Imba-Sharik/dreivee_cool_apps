@@ -65,6 +65,13 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "0.1.0",
     "SERVE_INCLUDE_SCHEMA": False,
 }
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"voice_console": {"class": "logging.StreamHandler"}},
+    "loggers": {"voice.timing": {"handlers": ["voice_console"], "level": "INFO", "propagate": False}},
+}
+
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
