@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 
 from asgiref.sync import sync_to_async
-from django.http import HttpResponse, StreamingHttpResponse
+from django.http import StreamingHttpResponse
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status
@@ -14,6 +14,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
 from .llm_service import AssistantUnavailable, generate_answer
+from .demo_api import DemoContext, DemoSnapshot, HistoryMessage, run_demo
 from .synthesis import SpeechSynthesisError, SpeechSynthesisUnavailable, synthesize
 from .transcription import TranscriptionError, TranscriptionUnavailable, transcribe
 
@@ -29,6 +30,12 @@ class VoiceTranscriptionThrottle(AnonRateThrottle):
 
 class VoiceAnswerThrottle(VoiceTranscriptionThrottle):
     scope = "voice_answer"
+
+    def allow_request(self, request, view):
+        if isinstance(request.data, dict) and "demo" in request.data:
+            self.scope = "demo_answer"
+            self.num_requests, self.duration = self.parse_rate("60/min")
+        return super().allow_request(request, view)
 
 
 class VoiceUpload(serializers.Serializer):
@@ -53,9 +60,12 @@ class VoiceAssistantResponse(VoiceTranscript):
 
 class VoiceAnswerRequest(serializers.Serializer):
     transcript = serializers.CharField(max_length=2000)
+    demo = DemoContext(required=False)
+    history = HistoryMessage(many=True, required=False, max_length=100)
 
 
 class VoiceAnswerResponse(serializers.Serializer):
+    state = DemoSnapshot(required=False)
     answer = serializers.CharField()
     tts_text = serializers.CharField(required=False)
     status = serializers.ChoiceField(choices=["ok", "partial"])
@@ -152,7 +162,12 @@ def answer_voice_transcript(request):
         raise ValidationError({"detail": "Send a JSON object with a transcript field."})
     serializer = VoiceAnswerRequest(data=request.data)
     if not serializer.is_valid():
-        raise ValidationError({"detail": str(serializer.errors["transcript"][0])})
+        if "transcript" in serializer.errors:
+            raise ValidationError({"detail": str(serializer.errors["transcript"][0])})
+        raise ValidationError(serializer.errors)
+    if "demo" in serializer.validated_data:
+        data = serializer.validated_data
+        return Response(run_demo(data["demo"], transcript=data["transcript"], history=data.get("history", [])))
     return Response(assistant_answer(serializer.validated_data["transcript"]))
 
 
@@ -189,7 +204,8 @@ def synthesize_voice(request):
         return Response({"detail": "Speech synthesis is unavailable."}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
     except SpeechSynthesisError:
         return Response({"detail": "Speech synthesis failed."}, status=status.HTTP_502_BAD_GATEWAY)
-    return HttpResponse(audio, content_type="audio/mpeg", headers={"Cache-Control": "no-store"})
+    return StreamingHttpResponse(audio, content_type="audio/mpeg",
+                                 headers={"Cache-Control": "no-store, no-transform", "X-Accel-Buffering": "no"})
 
 
 def sse_event(name, payload):

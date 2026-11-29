@@ -3,6 +3,32 @@ info:
   title: Drivee Copilot API
   version: 0.1.0
 paths:
+  /api/demo/command/:
+    post:
+      operationId: applyDemoCommand
+      tags:
+      - demo
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemoCommandRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DemoCommandRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DemoCommandRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DemoReply'
+          description: ''
   /api/health/:
     get:
       operationId: getHealth
@@ -288,6 +314,156 @@ paths:
           description: ''
 components:
   schemas:
+    ActionEnum:
+      enum:
+      - recommend
+      - accept
+      - decline
+      - bid
+      - arrive
+      - start
+      - finish
+      - rate
+      - skip_rating
+      - meeting
+      - destination
+      - draft_passenger
+      - draft_support
+      - confirm
+      - cancel
+      - restore
+      - send_passenger
+      - resume
+      type: string
+      description: |-
+        * `recommend` - recommend
+        * `accept` - accept
+        * `decline` - decline
+        * `bid` - bid
+        * `arrive` - arrive
+        * `start` - start
+        * `finish` - finish
+        * `rate` - rate
+        * `skip_rating` - skip_rating
+        * `meeting` - meeting
+        * `destination` - destination
+        * `draft_passenger` - draft_passenger
+        * `draft_support` - draft_support
+        * `confirm` - confirm
+        * `cancel` - cancel
+        * `restore` - restore
+        * `send_passenger` - send_passenger
+        * `resume` - resume
+    DemoCommandRequestRequest:
+      type: object
+      properties:
+        session:
+          type: string
+          format: uuid
+        request_id:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 0
+        action:
+          $ref: '#/components/schemas/ActionEnum'
+        order:
+          $ref: '#/components/schemas/OrderEnum'
+        value:
+          type: integer
+        text:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - action
+      - request_id
+      - revision
+      - session
+    DemoContextRequest:
+      type: object
+      properties:
+        session:
+          type: string
+          format: uuid
+        request_id:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 0
+      required:
+      - request_id
+      - revision
+      - session
+    DemoDraft:
+      type: object
+      properties:
+        recipient:
+          $ref: '#/components/schemas/RecipientEnum'
+        text:
+          type: string
+      required:
+      - recipient
+      - text
+    DemoMessage:
+      type: object
+      properties:
+        text:
+          type: string
+        time:
+          type: integer
+      required:
+      - text
+      - time
+    DemoReply:
+      type: object
+      properties:
+        answer:
+          type: string
+        state:
+          $ref: '#/components/schemas/DemoSnapshot'
+      required:
+      - answer
+      - state
+    DemoSnapshot:
+      type: object
+      properties:
+        revision:
+          type: integer
+        stage:
+          $ref: '#/components/schemas/StageEnum'
+        visible:
+          type: array
+          items:
+            type: string
+        order:
+          type: string
+          nullable: true
+        price:
+          type: integer
+        ratings:
+          type: object
+          additionalProperties:
+            type: integer
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/DemoMessage'
+        draft:
+          allOf:
+          - $ref: '#/components/schemas/DemoDraft'
+          nullable: true
+      required:
+      - draft
+      - messages
+      - order
+      - price
+      - ratings
+      - revision
+      - stage
+      - visible
     HealthOk:
       type: object
       properties:
@@ -312,6 +488,56 @@ components:
       - unavailable
       type: string
       description: '* `unavailable` - unavailable'
+    HistoryMessageRequest:
+      type: object
+      properties:
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+      required:
+      - content
+      - role
+    OrderEnum:
+      enum:
+      - market
+      - theatre
+      type: string
+      description: |-
+        * `market` - market
+        * `theatre` - theatre
+    RecipientEnum:
+      enum:
+      - passenger
+      - support
+      type: string
+      description: |-
+        * `passenger` - passenger
+        * `support` - support
+    RoleEnum:
+      enum:
+      - user
+      - assistant
+      type: string
+      description: |-
+        * `user` - user
+        * `assistant` - assistant
+    StageEnum:
+      enum:
+      - offer
+      - pickup
+      - waiting
+      - trip
+      - completed
+      type: string
+      description: |-
+        * `offer` - offer
+        * `pickup` - pickup
+        * `waiting` - waiting
+        * `trip` - trip
+        * `completed` - completed
     VoiceAnswerRequestRequest:
       type: object
       properties:
@@ -319,11 +545,19 @@ components:
           type: string
           minLength: 1
           maxLength: 2000
+        demo:
+          $ref: '#/components/schemas/DemoContextRequest'
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/HistoryMessageRequest'
       required:
       - transcript
     VoiceAnswerResponse:
       type: object
       properties:
+        state:
+          $ref: '#/components/schemas/DemoSnapshot'
         answer:
           type: string
         tts_text:

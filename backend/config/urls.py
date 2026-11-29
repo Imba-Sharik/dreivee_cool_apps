@@ -10,6 +10,7 @@ from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 
 from voice.views import answer_voice_transcript, stream_voice_assistant, synthesize_voice, transcribe_voice, voice_assistant
+from voice.demo_api import demo_command
 
 
 @extend_schema(
@@ -40,6 +41,7 @@ def health(request):
 
 
 urlpatterns = [
+    path("api/demo/command/", demo_command),
     path("api/health/", health),
     path("api/voice/transcribe/", transcribe_voice),
     path("api/voice/answer/", answer_voice_transcript),

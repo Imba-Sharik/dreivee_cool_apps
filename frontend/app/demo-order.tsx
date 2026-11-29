@@ -4,6 +4,8 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import Image, { type StaticImageData } from "next/image";
 import { ArrowLeft, AudioLines, CarFront, ChevronRight, MapPin, MessageCircle, MessageSquareText, Mic, MicOff, SendHorizontal, ShieldCheck, Star, X } from "lucide-react";
 import { Button } from "@/shared/ui/button";
+import { applyDemoCommand } from "@/shared/api/generated/clients/applyDemoCommand";
+import type { DemoCommandRequestRequest, DemoSnapshot } from "@/shared/api/generated/types";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/shared/ui/tooltip";
 import { AssistantAvatar, type AvatarState } from "./assistant-avatar";
 import driverPhoto from "./portraits/driver.jpg";
@@ -21,61 +23,71 @@ export const demoOrders = [
     passenger: "Анна", distance: "1,2 км", meeting: "У главного входа в ТЦ «Туймаада»", reason: "Короткая подача", x: 36, y: 56, dropoff: { x: 62, y: 40 } },
   { id: "theatre", photo: theatrePassengerPhoto, fare: 620, suggestedFare: 650, minutes: 6, tripMinutes: 14, tripKm: 5.4, pickup: "Театр оперы и балета", destination: "Автовокзал",
     passenger: "Иван", distance: "2,4 км", meeting: "У главного входа в театр", reason: "Высокий спрос у места назначения", x: 73, y: 30, dropoff: { x: 23, y: 22 } },
-];
+] as const;
 type Order = (typeof demoOrders)[number];
 export type OrderStage = "offer" | "bidding" | "pickup" | "waiting" | "trip" | "completed";
 export const arrivalCommand = "Сообщить пассажиру, что я на месте";
 export type Ride = ReturnType<typeof useDemoRide>;
 
-export function useDemoRide() {
-  const [order, selectOrder] = useState(demoOrders[0]);
-  const [stage, setStage] = useState<OrderStage>("offer");
-  const [price, setPrice] = useState(0);
-  const [passengerRatings, setPassengerRatings] = useState<Record<string, number>>({});
-  function returnToOrders(stars?: number) {
-    if (stars !== undefined) {
-      setPassengerRatings(previous => ({ ...previous, [order.id]: stars }));
+export function useDemoRide(apiOrigin: string) {
+  const [snapshot, setSnapshot] = useState<DemoSnapshot>({
+    revision: 0, stage: "offer", order: null, visible: demoOrders.map(item => item.id),
+    price: 0, ratings: {}, messages: [], draft: null,
+  });
+  const [error, setError] = useState("");
+  const revision = useRef(0);
+  const session = useRef("");
+  const resume = useRef<Promise<void> | null>(null);
+
+  function sync(state: DemoSnapshot) {
+    if (state.revision >= revision.current) {
+      revision.current = state.revision;
+      setSnapshot(state);
     }
-    setStage("offer");
   }
-  const [messages, setMessages] = useState<{ text: string; time: number }[]>([]);
-  const [visibleOrders, setVisibleOrders] = useState(demoOrders);
-  const onRide = stage === "pickup" || stage === "waiting" || stage === "trip";
-  const arrival = `Здравствуйте! Я на месте. ${order.meeting}.`;
+
+  function context() {
+    return { session: session.current, revision: revision.current, request_id: crypto.randomUUID() };
+  }
+
   useEffect(() => {
-    if (stage !== "bidding") return;
-    const timer = window.setTimeout(() => {
-      setPrice(order.suggestedFare);
-      setStage("pickup");
-    }, 800);
-    return () => window.clearTimeout(timer);
-  }, [stage, order]);
-  function respond(item: Order, counter: boolean) {
-    if (stage !== "offer") return;
-    selectOrder(item);
-    setPrice(item.fare);
-    setMessages([]);
-    setStage(counter ? "bidding" : "pickup");
-  }
-  function dismiss(id: string) {
-    setVisibleOrders(items => items.filter(item => item.id !== id));
-  }
-  function advance() {
-    if (stage === "pickup") setStage("waiting");
-    if (stage === "waiting") setStage("trip");
-    if (stage === "trip") {
-      dismiss(order.id);
-      setMessages([]);
-      setStage("completed");
+    if (session.current) return;
+    const saved = sessionStorage.getItem("drive-demo-ride");
+    session.current = saved || crypto.randomUUID();
+    sessionStorage.setItem("drive-demo-ride", session.current);
+    if (saved) {
+      resume.current = applyDemoCommand({ ...context(), action: "resume" }, { baseURL: apiOrigin })
+        .then(result => sync(result.state)).catch(() => setError("Не удалось восстановить поездку. Обновите страницу."));
+    }
+  }, [apiOrigin]);
+
+  async function command(data: Pick<DemoCommandRequestRequest, "action" | "order" | "value" | "text">) {
+    await resume.current;
+    setError("");
+    try {
+      const result = await applyDemoCommand({ ...context(), ...data }, { baseURL: apiOrigin });
+      sync(result.state);
+      return result;
+    } catch {
+      setError("Не удалось получить результат. Проверьте соединение и повторите действие.");
     }
   }
-  function messagePassenger(text: string) {
-    if (!onRide || !text.trim()) return;
-    const message = { text: text.trim(), time: Date.now() };
-    setMessages(previous => [...previous, message]);
-  }
-  return { order, stage, price, passengerRatings, returnToOrders, visibleOrders, respond, dismiss, restore: () => setVisibleOrders(demoOrders),
-    onRide, advance, messages, messagePassenger, arrival, notified: messages.some(message => message.text === arrival) };
+
+  const order = demoOrders.find(item => item.id === snapshot.order) ?? demoOrders[0];
+  const { stage, messages, price } = snapshot;
+  const arrival = `Здравствуйте! Я на месте. ${order.meeting}.`;
+  const onRide = stage === "pickup" || stage === "waiting" || stage === "trip";
+  return { stage, messages, price, order, arrival, onRide, error, draft: snapshot.draft,
+    context: async () => { await resume.current; return context(); }, sync,
+    visibleOrders: demoOrders.filter(item => snapshot.visible.includes(item.id)),
+    respond: (item: Order, counter: boolean) => command({ action: counter ? "bid" : "accept", order: item.id,
+      ...(counter ? { value: item.suggestedFare } : {}) }),
+    dismiss: (id: Order["id"]) => command({ action: "decline", order: id }),
+    advance: () => command({ action: stage === "trip" ? "finish" : stage === "waiting" ? "start" : "arrive", order: order.id }),
+    returnToOrders: (stars?: number) => command({ action: stars ? "rate" : "skip_rating", order: order.id, value: stars }),
+    restore: () => command({ action: "restore" }),
+    messagePassenger: (text: string) => command({ action: "send_passenger", order: order.id, text }),
+    notified: messages.some(message => message.text === arrival) };
 }
 
 function OrderMap({ ride }: { ride: Ride }) {
@@ -299,13 +311,13 @@ export function DriverOrders({ ride, mapVoice, startVoice, endVoice, openChat }:
           </div>
           <div className="offer-fare">
             <strong>{item.fare} ₽</strong>
-            <button type="button" className="counter-offer" disabled={stage === "bidding"} onClick={() => ride.respond(item, true)}>
-              {stage === "bidding" && item.id === order.id ? "Ждём ответа…" : `Предложить ${item.suggestedFare} ₽`}
+            <button type="button" className="counter-offer" onClick={() => ride.respond(item, true)}>
+              Предложить {item.suggestedFare} ₽
             </button>
           </div>
           <div className="order-actions">
-            <Button variant="secondary" disabled={stage === "bidding"} onClick={() => ride.dismiss(item.id)}>Отклонить</Button>
-            <Button disabled={stage === "bidding"} onClick={() => ride.respond(item, false)}>Принять</Button>
+            <Button variant="secondary" onClick={() => ride.dismiss(item.id)}>Отклонить</Button>
+            <Button onClick={() => ride.respond(item, false)}>Принять</Button>
           </div>
         </article>)}
         {!ride.visibleOrders.length && <div className="offer-card empty-offers"><h3>Пока нет заказов</h3><Button variant="secondary" onClick={ride.restore}>Повторить демо</Button></div>}

@@ -48,8 +48,12 @@ def generate_answer(transcript):
     except (APIError, OSError) as exc:
         raise AssistantUnavailable("Could not generate an assistant answer.") from exc
 
+    return parse_reply(response.output_text)
+
+
+def parse_reply(output_text):
     try:
-        reply = json.loads(response.output_text)
+        reply = json.loads(output_text)
     except json.JSONDecodeError as exc:
         raise AssistantUnavailable("OpenAI returned an invalid reply.") from exc
     if not isinstance(reply, dict) or reply.keys() != set(REPLY_FIELDS):

@@ -3,8 +3,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, Mic, MicOff, SendHorizontal, X } from "lucide-react";
 import { answerVoiceTranscript } from "@/shared/api/generated/clients/answerVoiceTranscript";
-import { Button } from "@/shared/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { arrivalCommand, type Ride } from "./demo-order";
 import { AssistantAvatar, type AvatarState } from "./assistant-avatar";
 
@@ -20,7 +18,7 @@ type Turn = {
 
 const clock = new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit" });
 const date = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric" });
-const betweenOrders = ["Где выше спрос?", "Сколько я заработал?"];
+const betweenOrders = ["Какой заказ лучше?", "Где выше спрос?", "Сколько я заработал?"];
 const pickupQuestion = "Куда подавать машину?";
 
 function ChatMessage({ driver = false, text, time }: { driver?: boolean; text: string; time?: number }) {
@@ -32,56 +30,44 @@ function ChatMessage({ driver = false, text, time }: { driver?: boolean; text: s
 
 export function useConversation(ride: Ride, apiOrigin: string, session: { current: number },
   active: boolean, play: (text: string) => void) {
-  const { stage, notified, arrival } = ride;
   const [turns, setTurns] = useState<Turn[]>([]);
-  const [previewTurn, setPreviewTurn] = useState<number | null>(null);
-  const nextId = useRef(0);
-
-  async function send(text: string) {
+  const pending = useRef(false);
+  async function send(text: string, capturedContext = ride.context()) {
     const question = text.trim();
-    if (!question) return;
-    const id = nextId.current++;
+    if (!question || pending.current) return;
+    pending.current = true;
     const voiceSession = session.current;
     const sentAt = Date.now();
-    setTurns(history => [...history, { question, sentAt }]);
-    if (!notified && (stage === "pickup" || stage === "waiting") && /я на месте|я приехал|я подъехал/i.test(question)) {
-      setPreviewTurn(id);
-    }
+    const history = turns.filter(turn => turn.reply && !turn.failed).slice(-50).flatMap(turn => [
+      { role: "user" as const, content: turn.question },
+      { role: "assistant" as const, content: turn.reply! },
+    ]);
+    setTurns(previous => [...previous, { question, sentAt }]);
     let reply = "Не удалось получить ответ помощника. Попробуйте ещё раз.";
     let speech: string | undefined;
     try {
-      const result = await answerVoiceTranscript({ transcript: question }, { baseURL: apiOrigin });
+      const demo = await capturedContext;
+      const result = await answerVoiceTranscript({ transcript: question, demo, history }, { baseURL: apiOrigin });
+      if (result.state) ride.sync(result.state);
       if (result.status === "ok" && result.answer.trim()) {
         reply = result.answer;
         speech = result.tts_text?.trim() || reply;
       }
     } catch {
-      // Keep the driver's question visible if the service is unavailable.
+      // Keep the question visible if the backend is unavailable.
+    } finally {
+      pending.current = false;
     }
-    const repliedAt = Date.now();
-    setTurns(history => history.map((turn, index) => index === id
-      ? { ...turn, reply, speech, failed: !speech, repliedAt }
-      : turn));
+    setTurns(previous => [...previous.slice(0, -1), { question, sentAt, reply, speech, failed: !speech, repliedAt: Date.now() }]);
     if (speech && active && session.current === voiceSession) play(speech);
   }
-
-  function finishPreview(confirmed: boolean) {
-    if (previewTurn === null) return;
-    if (confirmed) ride.messagePassenger(arrival);
-    const notice = confirmed ? `Сообщение отправлено в демо: «${arrival}»` : "Отправка сообщения отменена.";
-    setTurns(history => history.map((turn, index) => index === previewTurn
-      ? { ...turn, notice } : turn));
-    setPreviewTurn(null);
-  }
-
-  return { turns, send, stage, preview: previewTurn !== null, notified, arrival, passenger: ride.order.passenger,
-    confirmMessage: () => finishPreview(true), cancelMessage: () => finishPreview(false) };
+  return { turns, send, stage: ride.stage, notified: ride.notified, draftMessage: ride.draft };
 }
 
 export type VoiceView = "voice" | "transcript" | "chat";
 
 type Conversation = ReturnType<typeof useConversation>;
-type DriverChatProps = Pick<Conversation, "turns" | "send" | "stage" | "notified"> & {
+type DriverChatProps = Pick<Conversation, "turns" | "send" | "stage" | "notified" | "draftMessage"> & {
   play: (text: string) => void;
   backToOrders: () => void;
   avatarState: AvatarState;
@@ -99,12 +85,14 @@ type DriverChatProps = Pick<Conversation, "turns" | "send" | "stage" | "notified
   speechError: boolean;
 };
 
-export function DriverChat({ turns, send, play, stage, notified, backToOrders, avatarState,
+export function DriverChat({ turns, send, play, stage, notified, draftMessage, backToOrders, avatarState,
   view, changeView, muted, toggleMic, connected, manual,
   finishPhrase, transcribing, recordingError, speaking, voiceStatus, speechError }: DriverChatProps) {
   const showChat = view !== "voice";
   const active = view !== "chat";
-  const suggestions = stage === "trip" ? ["Куда ехать?", "Как написать пассажиру?"] :
+  const suggestions = draftMessage?.text ? ["Отправь", "Отмена"] :
+    stage === "completed" ? ["Пять звёзд", "Пропусти оценку"] :
+    stage === "trip" ? ["Куда ехать?", "Заверши поездку"] :
     stage === "pickup" || stage === "waiting" ? (notified ? [pickupQuestion] : [pickupQuestion, arrivalCommand]) : betweenOrders;
   const [draft, setDraft] = useState("");
   const history = useRef<HTMLDivElement>(null);
@@ -200,7 +188,7 @@ export function DriverChat({ turns, send, play, stage, notified, backToOrders, a
       {manual && <button type="button" onClick={finishPhrase}>Отправить запись</button>}
       <form className="phone-compose" onSubmit={event => {
         event.preventDefault();
-        if (!draft.trim()) return;
+        if (!draft.trim() || processing) return;
         send(draft);
         setDraft("");
       }}>
@@ -213,20 +201,4 @@ export function DriverChat({ turns, send, play, stage, notified, backToOrders, a
       {speechError && <p className="phone-notice" role="status">Озвучка недоступна. Ответ есть в переписке.</p>}
     </section>
   );
-}
-
-export function PassengerMessagePreview({ preview, arrival, passenger, confirmMessage, cancelMessage }: Conversation) {
-  return <Dialog open={preview} onOpenChange={open => { if (!open) cancelMessage(); }}>
-        <DialogContent showCloseButton={false}>
-          <DialogHeader>
-            <DialogTitle>Сообщение пассажиру</DialogTitle>
-            <DialogDescription>Демозаказ · Получатель: {passenger}</DialogDescription>
-          </DialogHeader>
-          <p>{arrival}</p>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={cancelMessage}>Отмена</Button>
-            <Button type="button" onClick={confirmMessage}>Отправить</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>;
 }

@@ -19,7 +19,7 @@ async function setup(t, options = {}) {
   t.after(async () => { await page.close(); assert.deepEqual(errors, []); });
   page.setDefaultTimeout(6000);
   page.setDefaultNavigationTimeout(30000);
-  await page.addInitScript(({ slowPermission, denied, holdSpeech }) => {
+  await page.addInitScript(({ slowPermission, denied, holdSpeech, realPlayer }) => {
     window.tracks = [];
     window.requests = 0;
     navigator.mediaDevices.getUserMedia = async () => {
@@ -38,7 +38,11 @@ async function setup(t, options = {}) {
       window.tracks.push(destination.stream.getAudioTracks()[0]);
       return destination.stream;
     };
-    window.Audio = class {
+    if (realPlayer) return;
+    // These session tests simulate playback on browsers without MP3 MediaSource support.
+    window.MediaSource = undefined;
+    window.Audio = class extends EventTarget {
+      onended() { this.dispatchEvent(new Event("ended")); }
       async play() {
         if (!this.src.startsWith("blob:")) throw new Error("Expected server audio");
         window.playback = this;
@@ -48,11 +52,15 @@ async function setup(t, options = {}) {
     };
   }, options);
   await page.route("**/api/voice/answer/**", async route => {
-    assert.ok(route.request().postDataJSON().transcript);
+    const { transcript } = route.request().postDataJSON();
+    assert.ok(transcript);
+    if (options.realCommands || ["Сообщить пассажиру, что я на месте", "Отмена", "Отправь"].includes(transcript)) {
+      return route.continue();
+    }
     await route.fulfill({ json: { status: "ok", answer: "Ответ сервера о спросе." } });
   });
   await page.route("**/api/voice/synthesize/**", route => {
-    assert.equal(route.request().postDataJSON().text, "Ответ сервера о спросе.");
+    assert.ok(route.request().postDataJSON().text);
     return route.fulfill({ contentType: "audio/mpeg", body: Buffer.from("test audio") });
   });
   await page.goto(process.env.VOICE_TEST_URL || "http://localhost:3000");
@@ -71,6 +79,36 @@ async function enterAssistant(page) {
   await startOnMap(page);
   await page.getByRole("button", { name: "Открыть чат", exact: true }).click();
 }
+
+test("MP3 plays before the stream ends and closing voice cancels the download", async t => {
+  const page = await setup(t, { realPlayer: true });
+  await page.evaluate(() => {
+    const nativeFetch = window.fetch.bind(window);
+    const NativeAudio = window.Audio;
+    window.Audio = function () { return window.streamPlayer = new NativeAudio(); };
+    window.fetch = (url, options) => {
+      if (!String(url).includes("/api/voice/synthesize/")) return nativeFetch(url, options);
+      const body = new ReadableStream({
+        start(controller) {
+          // Valid silent MPEG-1 Layer III frames. Keep the HTTP body open until cancellation.
+          const frame = new Uint8Array(417);
+          frame.set([0xff, 0xfb, 0x90, 0x00]);
+          for (let i = 0; i < 120; i++) controller.enqueue(frame);
+          options.signal.addEventListener("abort", () => {
+            window.streamCancelled = true;
+            controller.error(new DOMException("Aborted", "AbortError"));
+          });
+        },
+      });
+      return Promise.resolve(new Response(body, { headers: { "Content-Type": "audio/mpeg" } }));
+    };
+  });
+  await page.getByRole("textbox", { name: "Сообщение водителя" }).fill("Проверка потока");
+  await page.getByRole("textbox", { name: "Сообщение водителя" }).press("Enter");
+  await page.waitForFunction(() => window.streamPlayer?.currentTime > 0.05, null, { timeout: 6000 });
+  await page.getByRole("button", { name: "Завершить голосовой режим" }).click();
+  await page.waitForFunction(() => window.streamCancelled && window.streamPlayer.paused);
+});
 
 test("after reload the map avatar appears only when the banner avatar lands", async t => {
   const page = await setup(t, { startOnMap: true });
@@ -204,6 +242,55 @@ async function speak(page) {
   await page.waitForTimeout(650);
   await page.evaluate(() => { window.level.value = 0; });
 }
+
+test("chat selects a specific order, reload clears chat and restores the trip", async t => {
+  const page = await setup(t, { startOnMap: true, realCommands: true });
+  async function openChat() {
+    assert.equal(await page.getByRole("button", { name: /Открыть.*чат/ }).count(), 0);
+    await enterAssistant(page);
+    await page.getByRole("button", { name: "Завершить голосовой режим" }).click();
+  }
+  async function send(text, expected) {
+    const input = page.getByRole("textbox", { name: "Сообщение водителя" });
+    await input.fill(text);
+    await input.press("Enter");
+    await page.getByRole("log").getByText(expected).last().waitFor();
+  }
+  await openChat();
+  await send("Прими заказ", /У Туймаады или у театра/i);
+  await send("У театра", /Заказ принят за 620/);
+  await page.reload();
+  await page.getByRole("heading", { name: /До подачи.*6 мин/ }).waitFor();
+  await openChat();
+  assert.equal(await page.locator(".phone-turn").count(), 0);
+  await send("Я на месте", /Прибытие отмечено/);
+  await send("Начни поездку", /Поездка началась/);
+  await send("Заверши поездку", /Поездка завершена/);
+  await send("Четыре звезды", /Оценка сохранена: 4/);
+  await page.getByRole("button", { name: "К карте заказов" }).click();
+  await page.getByRole("article", { name: "Заказ · Анна" }).waitFor();
+  assert.ok(await page.evaluate(() => window.tracks.every(track => track.readyState === "ended")));
+});
+
+test("one microphone session recommends, accepts, drives and skips the rating", async t => {
+  const page = await setup(t, { startOnMap: true, realCommands: true });
+  const phrases = ["Какой заказ лучше?", "Бери его", "Я на месте", "Начни поездку", "Заверши поездку", "Пропусти оценку"];
+  await page.route("**/api/voice/transcribe/**", route => route.fulfill({
+    json: { transcript: phrases.shift(), model: "test", stt_latency_ms: 1 },
+  }));
+  await startOnMap(page);
+  for (const stage of ["offer", "pickup", "waiting", "trip", "completed", "offer"]) {
+    const result = page.waitForResponse("**/api/voice/answer/**");
+    const spoken = page.waitForRequest("**/api/voice/synthesize/**");
+    await speak(page);
+    const reply = await (await result).json();
+    assert.equal(reply.state.stage, stage);
+    assert.equal((await spoken).postDataJSON().text, reply.answer);
+    await page.getByText("Слушаю вас", { exact: true }).waitFor();
+  }
+  await page.getByRole("article", { name: "Заказ · Иван" }).waitFor();
+  assert.equal(await page.evaluate(() => window.requests), 1);
+});
 
 test("ending voice allows text-only chat and reloading never restarts the mic", async t => {
   const page = await setup(t, { startInChat: true });
@@ -349,6 +436,25 @@ test("exit during permission prompt releases a late stream", async t => {
   assert.equal(await page.evaluate(() => window.requests), 1);
 });
 
+test("voice panel stays above the ride sheet during pickup, waiting and the trip", async t => {
+  const page = await setup(t, { startOnMap: true });
+  await page.getByRole("article", { name: "Заказ · Иван" }).getByRole("button", { name: "Принять" }).click();
+  await page.locator('.ride-workspace[data-stage="pickup"]').waitFor();
+  await startOnMap(page);
+  for (const [stage, next] of [["pickup", "Я на месте"], ["waiting", "Начать поездку"], ["trip", null]]) {
+    const screen = page.locator(`.ride-workspace[data-stage="${stage}"]`);
+    await screen.waitFor();
+    for (const width of [320, 360, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      const gap = await screen.evaluate(el =>
+        el.querySelector(".ride-sheet").getBoundingClientRect().top -
+        el.querySelector('.map-controls[data-voice="true"]').getBoundingClientRect().bottom);
+      assert.ok(gap >= 16, `${stage}, ${width}px: gap ${gap}px`);
+    }
+    if (next) await screen.getByRole("button", { name: next, exact: true }).click();
+  }
+});
+
 test("offer cards overlay a fixed map; declining and replaying offers works at mobile and desktop widths", async t => {
   const page = await setup(t, { startOnMap: true });
   const phone = page.locator(".driver-phone");
@@ -366,6 +472,7 @@ test("offer cards overlay a fixed map; declining and replaying offers works at m
     assert.deepEqual(await geometry(), before);
     await cards.first().getByRole("button", { name: "Отклонить" }).click();
     await phone.getByRole("button", { name: "Повторить демо" }).click();
+    await cards.nth(1).waitFor();
     assert.equal(await cards.count(), 2);
   }
 });
@@ -422,8 +529,8 @@ test("accepted second order advances through arrival and trip, preserving passen
   await orb.click();
   await submit.click();
   await page.waitForFunction(() => window.tracks.every(track => track.readyState === "ended"));
-  assert.equal(await phone.getByRole("article").count(), 1);
   await phone.getByRole("article", { name: "Заказ · Анна" }).waitFor();
+  assert.equal(await phone.getByRole("article").count(), 1);
   await phone.getByRole("button", { name: "Предложить 550 ₽" }).click();
   await phone.getByRole("button", { name: "Я на месте" }).click();
   await phone.getByRole("button", { name: "Начать поездку" }).click();
@@ -446,7 +553,7 @@ test("360px order flow changes shortcuts and requires confirmation before a demo
   await offer.getByText("500 ₽", { exact: true }).waitFor();
   await offer.getByText("1,2 км").waitFor();
   await enterAssistant(page);
-  assert.deepEqual(await suggestions.getByRole("button").allTextContents(), ["Где выше спрос?", "Сколько я заработал?"]);
+  assert.deepEqual(await suggestions.getByRole("button").allTextContents(), ["Какой заказ лучше?", "Где выше спрос?", "Сколько я заработал?"]);
   assert.equal(await card.count(), 0);
   await page.getByRole("button", { name: "К карте заказов" }).click();
   await offer.getByRole("button", { name: "Предложить 550 ₽" }).click();
@@ -458,14 +565,11 @@ test("360px order flow changes shortcuts and requires confirmation before a demo
   await enterAssistant(page);
   const notify = suggestions.getByRole("button", { name: /Сообщить пассажиру/ });
   await notify.click();
-  const dialog = page.getByRole("dialog", { name: "Сообщение пассажиру" });
-  await dialog.getByText(/Здравствуйте! Я на месте/).waitFor();
-  await dialog.getByRole("button", { name: "Отмена" }).click();
-  await page.getByText("Отправка сообщения отменена.").waitFor();
+  await page.getByRole("log").getByText(/Здравствуйте! Я на месте/).waitFor();
+  await suggestions.getByRole("button", { name: "Отмена" }).click();
+  await page.getByRole("log").getByText(/Отменено/).waitFor();
   await notify.click();
-  const rect = await dialog.boundingBox();
-  assert.ok(rect.x >= 0 && rect.x + rect.width <= 360);
-  await dialog.getByRole("button", { name: "Отправить", exact: true }).click();
+  await suggestions.getByRole("button", { name: "Отправь", exact: true }).click();
   await page.getByText(/Сообщение отправлено в демо:/).waitFor();
   assert.equal(await notify.count(), 0);
   assert.equal(await page.evaluate(() => window.requests), 2);

@@ -1,6 +1,7 @@
 import os
 
 import requests
+from asgiref.sync import sync_to_async
 
 
 class SpeechSynthesisError(Exception):
@@ -9,6 +10,29 @@ class SpeechSynthesisError(Exception):
 
 class SpeechSynthesisUnavailable(SpeechSynthesisError):
     pass
+
+
+class SpeechStream:
+    """Relay MP3 bytes through ASGI without buffering the entire response."""
+
+    def __init__(self, response):
+        self.response = response
+        self.chunks = response.iter_content(chunk_size=2048)
+        self.first = next(self.chunks, None)
+        if not self.first:
+            raise SpeechSynthesisError("Fish Audio returned empty audio.")
+
+    async def __aiter__(self):
+        read_next = sync_to_async(next, thread_sensitive=False)
+        try:
+            yield self.first
+            while (chunk := await read_next(self.chunks, None)) is not None:
+                yield chunk
+        finally:
+            self.close()
+
+    def close(self):
+        self.response.close()
 
 
 def synthesize(text):
@@ -22,15 +46,19 @@ def synthesize(text):
         response = requests.post(
             url,
             headers={"Authorization": f"Bearer {key}", "model": model},
-            json={"text": text, "reference_id": reference_id, "format": "mp3"},
+            json={"text": text, "reference_id": reference_id, "format": "mp3",
+                  "latency": "balanced", "chunk_length": 100, "min_chunk_length": 30},
+            stream=True,
             timeout=(5, 20),
             allow_redirects=False,
         )
     except requests.RequestException as exc:
         raise SpeechSynthesisError("Could not reach Fish Audio.") from exc
     content_type = response.headers.get("Content-Type", "").split(";", 1)[0].lower()
-    if response.status_code != 200 or not response.content:
-        raise SpeechSynthesisError("Fish Audio did not return audio.")
-    if not (content_type.startswith("audio/") or content_type == "application/octet-stream"):
-        raise SpeechSynthesisError("Fish Audio returned an unexpected content type.")
-    return response.content
+    try:
+        if response.status_code != 200 or not (content_type.startswith("audio/") or content_type == "application/octet-stream"):
+            raise SpeechSynthesisError("Fish Audio did not return audio.")
+        return SpeechStream(response)
+    except (requests.RequestException, SpeechSynthesisError) as exc:
+        response.close()
+        raise SpeechSynthesisError("Fish Audio stream could not start.") from exc

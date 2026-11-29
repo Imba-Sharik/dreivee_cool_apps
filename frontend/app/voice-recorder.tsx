@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BannerAvatar } from "./banner-avatar";
 import { useTranscribeVoice } from "@/shared/api/generated/hooks/useTranscribeVoice";
-import { DriverChat, PassengerMessagePreview, type VoiceView, useConversation } from "./driver-chat";
+import { DriverChat, type VoiceView, useConversation } from "./driver-chat";
 import { useReplySpeech } from "./use-reply-speech";
 import { useVoiceInput } from "./use-voice-input";
 import { DriverOrders, useDemoRide } from "./demo-order";
@@ -14,7 +14,7 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
   const [muted, setMuted] = useState(false);
   const [error, setError] = useState("");
   const [assistantOpen, setAssistantOpen] = useState(false);
-  const ride = useDemoRide();
+  const ride = useDemoRide(apiOrigin);
   const session = useRef(0);
   useEffect(() => () => { session.current++; }, []);
   const { mutate, reset, isPending, error: uploadError } = useTranscribeVoice({
@@ -26,10 +26,11 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
   const conversation = useConversation(ride, apiOrigin, session, active, play);
   const listening = active && !muted;
   const processing = isPending || conversation.turns.some(turn => turn.reply === undefined);
-  const input = useVoiceInput(listening, processing || speaking || conversation.preview, workspace, audio => {
+  const input = useVoiceInput(listening, processing || speaking, workspace, audio => {
     const id = session.current;
+    const context = ride.context();
     mutate({ data: { audio } }, { onSuccess: result => {
-      if (id === session.current) void conversation.send(result.transcript);
+      if (id === session.current) void conversation.send(result.transcript, context);
     } });
   }, message => {
     setError(message);
@@ -101,7 +102,7 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
         }}
         connected={input.connected} manual={input.manual} finishPhrase={input.finishPhrase} transcribing={isPending}
         recordingError={message || ""} speaking={speaking} voiceStatus={voiceStatus} speechError={speechError} />}
-      <PassengerMessagePreview {...conversation} />
+      {ride.error && <p role="alert">{ride.error}</p>}
     </div>
   );
 }
