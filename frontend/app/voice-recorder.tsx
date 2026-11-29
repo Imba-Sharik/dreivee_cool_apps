@@ -10,6 +10,21 @@ import { DriverOrders, useDemoRide } from "./demo-order";
 
 export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
   const workspace = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const shell = workspace.current?.closest<HTMLElement>(".drive-shell");
+    if (!viewport || !shell) return;
+    // Some mobile keyboards shrink only the visual viewport.
+    const resize = () => {
+      if (viewport.scale === 1) shell.style.setProperty("--visible-height", `${viewport.height}px`);
+    };
+    resize();
+    viewport.addEventListener("resize", resize);
+    return () => {
+      viewport.removeEventListener("resize", resize);
+      shell.style.removeProperty("--visible-height");
+    };
+  }, []);
   const [view, setView] = useState<VoiceView>("chat");
   const [muted, setMuted] = useState(false);
   const [error, setError] = useState("");
