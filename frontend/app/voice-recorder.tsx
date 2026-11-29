@@ -23,7 +23,7 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
   });
   const active = view !== "chat";
   const { speaking, speechError, play, stop } = useReplySpeech(apiOrigin);
-  const conversation = useConversation(ride, apiOrigin, session, active, play);
+  const conversation = useConversation(ride, apiOrigin, session, active, play, stop);
   const listening = active && !muted;
   const processing = isPending || conversation.turns.some(turn => turn.reply === undefined);
   const input = useVoiceInput(listening, processing || speaking, workspace, audio => {
@@ -42,7 +42,7 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
     status === 429 ? "Слишком много запросов. Попробуйте через минуту." :
     "Не удалось распознать запись. Попробуйте ещё раз."
   ));
-  const voiceStatus = isPending ? "Распознаю речь…" : processing ? "Готовлю ответ…" : speaking ? "Отвечаю" :
+  const voiceStatus = isPending ? "Распознаю речь…" : speaking ? "Отвечаю" : processing ? "Готовлю ответ…" :
     muted ? "Микрофон выключен" : input.connected ? "Слушаю вас" : "Включаем микрофон…";
   const avatarState = !active ? "idle" : speaking ? "speaking" : isPending ? "transcribing" : processing ? "thinking" :
     listening && input.connected ? "listening" : "idle";

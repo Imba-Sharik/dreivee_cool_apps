@@ -4,8 +4,9 @@ import re
 
 from openai import APIError, OpenAI
 
+from . import harness
 from .demo_ride import ACTIONS, ORDERS
-from .llm_service import AssistantUnavailable, REPLY_FORMAT, parse_reply, system_instructions
+from .llm_service import AssistantUnavailable, REPLY_FORMAT, system_instructions
 
 
 def normalize(text):
@@ -95,14 +96,60 @@ TOOL = {
 }
 
 
-def interpret(text, state, history):
+SPEECH_FIRST_FORMAT = {
+    **REPLY_FORMAT,
+    "schema": {
+        **REPLY_FORMAT["schema"],
+        "properties": {key: {"type": "string"} for key in ("tts_text", "text")},
+        "required": ["tts_text", "text"],
+    },
+}
+
+
+def first_phrase(output):
+    field = re.match(r'^\s*\{\s*"tts_text"\s*:\s*', output)
+    if not field:
+        return None
+    raw = output[field.end():]
+    try:
+        speech, _ = json.JSONDecoder().raw_decode(raw)
+    except ValueError:
+        # Decode only a complete JSON string prefix. A delta may end inside an escape.
+        boundary = re.search(r'[.!?…](?=\s)', raw)
+        if not boundary:
+            return None
+        try:
+            speech = json.loads(raw[:boundary.end()] + '"')
+        except ValueError:
+            return None
+    if isinstance(speech, str) and speech.strip():
+        return re.split(r'(?<=[.!?…])\s+', speech.strip(), maxsplit=1)[0]
+
+
+def stream_reply(client, options):
+    output = ""
+    sent = False
+    with client.responses.create(**options, stream=True) as events:
+        for event in events:
+            if event.type == "response.output_text.delta" and not sent:
+                output += event.delta
+                phrase = first_phrase(output)
+                if phrase:
+                    sent = True
+                    yield "speech", {"text": phrase}
+            elif event.type == "response.completed":
+                return event.response
+    raise AssistantUnavailable()
+
+
+def interpret(text, state, history, streaming):
     cmd = local_intent(text, state)
     if cmd:
         return cmd, None
     model = os.getenv("OPENAI_MODEL")
     if not model or not os.getenv("OPENAI_API_KEY"):
         raise AssistantUnavailable()
-    context = {key: state[key] for key in ("stage", "visible", "order", "focus", "pending", "draft", "price")}
+    context = harness.shift_context(state)
     instructions = system_instructions() + (
         "\nПонимай команды и вопросы водителя. Для явной команды вызови ride_command. "
         "Для вопросов о том, как выполнить действие, или при отрицании отвечай словами. "
@@ -112,20 +159,23 @@ def interpret(text, state, history):
         "Состояние демо и справочник: " + json.dumps([context, ORDERS], ensure_ascii=False)
     )
     try:
+        if streaming:
+            instructions += "\nДля голосового режима заполни сначала tts_text, затем text."
         with OpenAI(timeout=10, max_retries=0) as client:
-            response = client.responses.create(model=model, instructions=instructions,
-                input=[*history, {"role": "user", "content": text}], tools=[TOOL],
-                text={"format": REPLY_FORMAT}, parallel_tool_calls=False, max_output_tokens=300, store=False)
-        if response.status != "completed":
-            raise AssistantUnavailable()
-        for item in response.output:
-            if item.type == "function_call" and item.name == "ride_command":
-                cmd = json.loads(item.arguments)
-                if isinstance(cmd, dict) and cmd.get("action") in ACTIONS:
-                    return cmd, None
-                raise AssistantUnavailable()
-        if response.output_text.strip():
-            return None, parse_reply(response.output_text)
+            def request(messages, tools):
+                options = dict(model=model, instructions=instructions, input=messages, tools=tools,
+                    text={"format": SPEECH_FIRST_FORMAT if streaming else REPLY_FORMAT},
+                    parallel_tool_calls=False, max_output_tokens=650 if streaming else 300, store=False)
+                if harness.OBSERVATION_TOOLS:
+                    options["include"] = ["reasoning.encrypted_content"]
+                # Intermediate observation turns may contain text before a tool call.
+                if streaming and (not harness.OBSERVATION_TOOLS or not tools):
+                    return (yield from stream_reply(client, options))
+                return client.responses.create(**options)
+
+            return (yield from harness.run_turn(
+                request, harness.dialogue_input(history, text), context, TOOL, ACTIONS,
+                harness.OBSERVATION_TOOLS,
+            ))
     except (APIError, OSError, ValueError) as exc:
         raise AssistantUnavailable() from exc
-    raise AssistantUnavailable()

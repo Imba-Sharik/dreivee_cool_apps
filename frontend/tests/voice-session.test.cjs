@@ -80,6 +80,44 @@ async function enterAssistant(page) {
   await page.getByRole("button", { name: "Открыть чат", exact: true }).click();
 }
 
+test("voice starts on the first SSE phrase and speaks the remainder once", async t => {
+  const page = await setup(t, { holdSpeech: true });
+  await page.evaluate(() => {
+    const fetchImpl = window.fetch.bind(window);
+    window.spoken = [];
+    window.fetch = (url, options) => {
+      if (String(url).includes("/voice/answer/")) {
+        const encoder = new TextEncoder();
+        const body = new ReadableStream({ start(controller) {
+          const phrase = encoder.encode('event: speech\ndata: {"text":"Я рядом."}\n\n');
+          controller.enqueue(phrase.slice(0, -4));
+          controller.enqueue(phrase.slice(-4));
+          window.completeAnswer = () => {
+            controller.enqueue(encoder.encode('event: answer\ndata: {"status":"ok","answer":"Я рядом. Жду.","tts_text":"Я рядом. Жду."}\n\n'));
+            controller.close();
+          };
+        } });
+        return Promise.resolve(new Response(body, {headers: {"Content-Type": "text/event-stream"}}));
+      }
+      if (String(url).includes("/voice/synthesize/")) window.spoken.push(JSON.parse(options.body).text);
+      return fetchImpl(url, options);
+    };
+  });
+  const input = page.getByRole("textbox", { name: "Сообщение водителя" });
+  await input.fill("Где машина?");
+  await input.press("Enter");
+  await page.waitForFunction(() => window.playback && window.spoken.length === 1);
+  await page.evaluate(() => {
+    window.firstPlayer = window.playback;
+    window.completeAnswer();
+  });
+  await page.waitForFunction(() => window.spoken.length === 2);
+  assert.ok(await page.evaluate(() => window.firstPlayer === window.playback));
+  await page.evaluate(() => window.firstPlayer.onended());
+  await page.waitForFunction(() => window.playback && window.playback !== window.firstPlayer);
+  assert.deepEqual(await page.evaluate(() => window.spoken), ["Я рядом.", "Жду."]);
+});
+
 test("MP3 plays before the stream ends and closing voice cancels the download", async t => {
   const page = await setup(t, { realPlayer: true });
   await page.evaluate(() => {
@@ -279,13 +317,21 @@ test("one microphone session recommends, accepts, drives and skips the rating", 
     json: { transcript: phrases.shift(), model: "test", stt_latency_ms: 1 },
   }));
   await startOnMap(page);
-  for (const stage of ["offer", "pickup", "waiting", "trip", "completed", "offer"]) {
+  const stages = [
+    [/Советую заказ/, page.getByRole("article", { name: "Заказ · Анна" })],
+    [/Заказ принят/, page.getByRole("heading", { name: /До подачи/ })],
+    [/Прибытие отмечено/, page.getByRole("heading", { name: "Ожидаем пассажира" })],
+    [/Поездка началась/, page.getByRole("heading", { name: "Едем к месту назначения" })],
+    [/Поездка завершена/, page.getByRole("heading", { name: "Поездка завершена" })],
+    [/Оценка пропущена/, page.getByRole("article", { name: "Заказ · Иван" })],
+  ];
+  for (const [confirmation, screen] of stages) {
     const result = page.waitForResponse("**/api/voice/answer/**");
     const spoken = page.waitForRequest("**/api/voice/synthesize/**");
     await speak(page);
-    const reply = await (await result).json();
-    assert.equal(reply.state.stage, stage);
-    assert.equal((await spoken).postDataJSON().text, reply.answer);
+    assert.match((await result).headers()["content-type"], /text\/event-stream/);
+    assert.match((await spoken).postDataJSON().text, confirmation);
+    await screen.waitFor();
     await page.getByText("Слушаю вас", { exact: true }).waitFor();
   }
   await page.getByRole("article", { name: "Заказ · Иван" }).waitFor();

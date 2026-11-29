@@ -16,7 +16,7 @@ export function useReplySpeech(apiOrigin: string) {
   }, []);
   useEffect(() => () => current.current?.abort(), []);
 
-  async function play(text: string) {
+  async function play(text: string, remainder?: Promise<string>) {
     stop();
     const controller = new AbortController();
     const { signal } = controller;
@@ -24,10 +24,16 @@ export function useReplySpeech(apiOrigin: string) {
     setSpeaking(true);
     try {
       // Each synthesis request accepts up to 1000 characters.
-      const chunks = text.match(/[\s\S]{1,1000}(?:\s+|$)|[\s\S]{1,1000}/gu) ?? [];
-      for (const chunk of chunks) {
-        await playSpeech(apiOrigin, chunk.trim(), controller);
+      async function speak(part: string, previous?: Promise<void>) {
+        signal.throwIfAborted();
+        const chunks = part.match(/[\s\S]{1,1000}(?:\s+|$)|[\s\S]{1,1000}/gu) ?? [];
+        for (const chunk of chunks) {
+          await playSpeech(apiOrigin, chunk.trim(), controller, previous);
+        }
       }
+      const first = speak(text);
+      // Fetch the continuation while the first phrase plays. Preserve playback order.
+      await Promise.all([first, remainder?.then(tail => speak(tail, first))]);
     } catch {
       if (!signal.aborted) setSpeechError(true);
     } finally {

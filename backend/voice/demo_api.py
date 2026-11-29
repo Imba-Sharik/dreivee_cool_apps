@@ -69,16 +69,25 @@ def result(ride, answer, status="ok", speech=None):
 
 
 def run_demo(context, cmd=None, transcript=None, history=()):
+    return next(demo_events(context, cmd, transcript, history, streaming=False))[1]
+
+
+def demo_events(context, cmd=None, transcript=None, history=(), *, streaming=True):
     ride, _ = DemoRide.objects.get_or_create(pk=context["session"], defaults={"state": initial_state()})
     reply = ""
     speech = None
     if transcript and ride.revision == context["revision"] and ride.last_request != context["request_id"]:
         try:
-            cmd, model_reply = interpret(transcript, ride.state, history)
+            cmd, model_reply = yield from interpret(transcript, ride.state, history, streaming)
             if model_reply:
                 reply, speech = model_reply["text"], model_reply["tts_text"]
         except AssistantUnavailable:
-            return result(ride, "Не разобрала фразу. Попробуй ещё раз.", "partial")
+            yield "answer", result(ride, "Не разобрала фразу. Попробуй ещё раз.", "partial")
+            return
+    yield "answer", commit_demo(ride, context, cmd, reply, speech)
+
+
+def commit_demo(ride, context, cmd, reply, speech):
     with transaction.atomic():
         ride = DemoRide.objects.select_for_update().get(pk=ride.pk)
         if ride.last_request == context["request_id"]:

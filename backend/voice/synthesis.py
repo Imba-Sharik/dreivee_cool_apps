@@ -1,7 +1,14 @@
+import atexit
 import os
 
-import requests
+import httpx
 from asgiref.sync import sync_to_async
+
+
+# One thread-safe connection pool per ASGI worker.
+client = httpx.Client(timeout=httpx.Timeout(20, connect=5),
+                      limits=httpx.Limits(max_keepalive_connections=10, keepalive_expiry=60))
+atexit.register(client.close)
 
 
 class SpeechSynthesisError(Exception):
@@ -17,7 +24,7 @@ class SpeechStream:
 
     def __init__(self, response):
         self.response = response
-        self.chunks = response.iter_content(chunk_size=2048)
+        self.chunks = response.iter_bytes(chunk_size=2048)
         self.first = next(self.chunks, None)
         if not self.first:
             raise SpeechSynthesisError("Fish Audio returned empty audio.")
@@ -43,22 +50,20 @@ def synthesize(text):
     model = os.environ.get("FISH_AUDIO_MODEL", "s2.1-pro-free")
     reference_id = os.environ.get("FISH_AUDIO_REFERENCE_ID", "31774829874b4205ba61ea38d6e7f965")
     try:
-        response = requests.post(
-            url,
+        request = client.build_request(
+            "POST", url,
             headers={"Authorization": f"Bearer {key}", "model": model},
             json={"text": text, "reference_id": reference_id, "format": "mp3",
-                  "latency": "balanced", "chunk_length": 100, "min_chunk_length": 30},
-            stream=True,
-            timeout=(5, 20),
-            allow_redirects=False,
+                  "latency": "low", "chunk_length": 100, "min_chunk_length": 30},
         )
-    except requests.RequestException as exc:
+        response = client.send(request, stream=True)
+    except httpx.HTTPError as exc:
         raise SpeechSynthesisError("Could not reach Fish Audio.") from exc
     content_type = response.headers.get("Content-Type", "").split(";", 1)[0].lower()
     try:
         if response.status_code != 200 or not (content_type.startswith("audio/") or content_type == "application/octet-stream"):
             raise SpeechSynthesisError("Fish Audio did not return audio.")
         return SpeechStream(response)
-    except (requests.RequestException, SpeechSynthesisError) as exc:
+    except (httpx.HTTPError, SpeechSynthesisError) as exc:
         response.close()
         raise SpeechSynthesisError("Fish Audio stream could not start.") from exc
