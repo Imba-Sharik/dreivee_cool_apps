@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "re
 import { ArrowLeft, Mic, MicOff, SendHorizontal, X } from "lucide-react";
 import { answerVoiceTranscript } from "@/shared/api/generated/clients/answerVoiceTranscript";
 import { streamAnswer } from "./stream-answer";
+import type { VoiceTiming } from "./voice-timing";
 import { arrivalCommand, type Ride } from "./demo-order";
 import { AssistantAvatar, type AvatarState } from "./assistant-avatar";
 
@@ -30,12 +31,12 @@ function ChatMessage({ driver = false, text, time }: { driver?: boolean; text: s
 }
 
 export function useConversation(ride: Ride, apiOrigin: string, session: { current: number },
-  active: boolean, play: (text: string, remainder?: Promise<string>) => void, stop: () => void) {
+  active: boolean, play: (text: string, remainder?: Promise<string>, timing?: VoiceTiming) => void, stop: () => void) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const pending = useRef(false);
-  async function send(text: string, capturedContext = ride.context()) {
+  async function send(text: string, capturedContext = ride.context(), timing?: VoiceTiming) {
     const question = text.trim();
-    if (!question || pending.current) return;
+    if (!question || pending.current) return timing?.finish("cancelled");
     pending.current = true;
     const voiceSession = session.current;
     const sentAt = Date.now();
@@ -51,13 +52,15 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
     const voiceActive = () => active && session.current === voiceSession;
     try {
       const demo = await capturedContext;
-      const payload = { transcript: question, demo, history };
+      const payload = { transcript: question, demo: timing ? { ...demo, request_id: timing.requestId } : demo, history };
       const result = voiceActive() ? await streamAnswer(apiOrigin, payload, phrase => {
         if (!voiceActive() || prefix || !phrase) return;
         prefix = phrase;
+        timing?.answerReady();
         const remainder = new Promise<string>(resolve => { finishSpeech = resolve; });
-        play(phrase, remainder);
+        play(phrase, remainder, timing);
       }) : await answerVoiceTranscript(payload, { baseURL: apiOrigin });
+      timing?.answerReady();
       if (result.state) ride.sync(result.state);
       if (result.status === "ok" && result.answer.trim()) {
         reply = result.answer;
@@ -74,8 +77,9 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
     finishSpeech?.(matches ? speech!.slice(prefix.length).trim() : "");
     if (voiceActive()) {
       if (prefix && !matches) stop();
-      if (speech && (!prefix || !matches)) play(speech);
+      if (speech && (!prefix || !matches)) play(speech, undefined, timing);
     }
+    if (!voiceActive() || !speech) timing?.finish(voiceActive() ? "answer_error" : "cancelled");
   }
   function announce(text: string) {
     const now = Date.now();

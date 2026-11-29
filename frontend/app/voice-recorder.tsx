@@ -7,6 +7,7 @@ import { useTranscribeVoice } from "@/shared/api/generated/hooks/useTranscribeVo
 import { DriverChat, type VoiceView, useConversation } from "./driver-chat";
 import { useReplySpeech } from "./use-reply-speech";
 import { useVoiceInput } from "./use-voice-input";
+import { startVoiceTiming } from "./voice-timing";
 import { DriverOrders, useDemoRide } from "./demo-order";
 
 export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
@@ -38,7 +39,7 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
   }, [ride.demand?.sequence]);
   const session = useRef(0);
   useEffect(() => () => { session.current++; }, []);
-  const { mutate, reset, isPending, error: uploadError } = useTranscribeVoice({
+  const { mutateAsync, reset, isPending, error: uploadError } = useTranscribeVoice({
     client: { baseURL: apiOrigin },
     mutation: { retry: false, networkMode: "always" },
   });
@@ -128,12 +129,15 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
       {!mode?.enabled && <path d="M2 2l20 20" />}
     </CircleDollarSign>
   </button>;
-  const input = useVoiceInput(listening, processing || speaking, workspace, audio => {
+  const input = useVoiceInput(listening, processing || speaking, workspace, (audio, speechEnd, source) => {
     const id = session.current;
     const context = ride.context();
-    mutate({ data: { audio } }, { onSuccess: result => {
-      if (id === session.current) void conversation.send(result.transcript, context);
-    } });
+    const timing = startVoiceTiming(apiOrigin, speechEnd, source);
+    void mutateAsync({ data: { audio } }).then(result => {
+      timing.recognized(result.stt_latency_ms);
+      if (id === session.current) void conversation.send(result.transcript, context, timing);
+      else timing.finish("cancelled");
+    }, () => timing.finish("stt_error"));
   }, message => {
     setError(message);
     setMuted(true);

@@ -119,7 +119,7 @@ def demo_events(context, cmd=None, transcript=None, history=(), *, streaming=Tru
         try:
             turn_state = {**ride.state, "district_drive": context.get("district_drive", False),
                           "enroute_order": context.get("enroute_order")}
-            cmd, model_reply = yield from interpret(transcript, turn_state, history, streaming)
+            cmd, model_reply = yield from interpret(transcript, turn_state, history, streaming, context["request_id"])
             if model_reply:
                 reply, speech = model_reply["text"], model_reply["tts_text"]
         except AssistantUnavailable:

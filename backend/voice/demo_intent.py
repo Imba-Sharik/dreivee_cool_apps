@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import re
 
@@ -134,8 +135,9 @@ def stream_reply(client, options):
     raise AssistantUnavailable()
 
 
-def interpret(text, state, history, streaming):
+def interpret(text, state, history, streaming, request_id):
     cmd = local_intent(text, state)
+    logging.getLogger("voice.timing").info("voice_route request_id=%s path=%s", request_id, cmd["action"] if cmd else "openai")
     if cmd:
         return cmd, None
     model = os.getenv("OPENAI_MODEL")
