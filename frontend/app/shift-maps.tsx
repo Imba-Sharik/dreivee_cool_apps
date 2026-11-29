@@ -1,6 +1,6 @@
 "use client";
 
-import { Component, type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { ChevronDown, CircleHelp, MapPin, Navigation, TrendingUp, X } from "lucide-react";
@@ -11,15 +11,12 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/shar
 import type { YakutskDistrict } from "./yakutsk-map";
 import boundaries from "./shift/yakutsk-districts.json";
 import { CityMapBackground } from "./city-map-background";
+import { MapFallback } from "./map-fallback";
+import { MapCredits } from "./map-credits";
+import { MapSheet } from "./map-sheet";
 import styles from "./shift-insights.module.css";
 
 const YakutskMap = dynamic(() => import("./yakutsk-map").then(module => module.YakutskMap), { ssr: false });
-
-class MapFallback extends Component<{ children: ReactNode; fallback: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() { return { failed: true }; }
-  render() { return this.state.failed ? this.props.fallback : this.props.children; }
-}
 
 const districts = [
   { name: "Центр", demand: [2, 1], rates: [470, 490, 460, 520, 650, 780, 730, 610] },
@@ -105,7 +102,10 @@ const modes = ["Сейчас", "Через 30 мин", "Когда и где в�
 type MapMode = typeof modes[number];
 type DistrictTip = { index: number; heading: string; reason: string };
 
-function DistrictMap({ selected, select, labels, colors, title, badges, tip, demandPeriod, modePicker, mapControls, children, selectedEvent, onSelectEvent }: {
+type Depart = (district: YakutskDistrict) => void;
+
+function DistrictMap({ selected, select, labels, colors, title, badges, tip, demandPeriod, modePicker, mapControls, children, selectedEvent, onSelectEvent, onDepart }: {
+  onDepart?: Depart;
   selectedEvent: DemoEvent | null; onSelectEvent: (event: DemoEvent | null) => void;
   children?: ReactNode;
   modePicker: ReactNode;
@@ -116,7 +116,6 @@ function DistrictMap({ selected, select, labels, colors, title, badges, tip, dem
 }) {
   const mapRef = useRef<MapRef>(null);
   const tipRef = useRef<HTMLElement>(null);
-  const [destination, setDestination] = useState<YakutskDistrict | null>(null);
   const recommended = districts[tip.index].name;
   function showDistrict() {
     select(tip.index);
@@ -138,18 +137,18 @@ function DistrictMap({ selected, select, labels, colors, title, badges, tip, dem
       style={{ left: shapes[i].anchor[0] / 360 * 100 + "%", top: shapes[i].anchor[1] / 260 * 100 + "%" }} aria-pressed={i === selected}
       aria-label={zone.name + ", " + labels[i]} onClick={() => select(i)}>
       <span className={badges ? styles.badgeDistrict : undefined}>{zone.name} {badges && <small aria-hidden="true">{badges[i]}</small>}</span><strong><i aria-hidden="true" style={{ backgroundColor: colors[i] }} />{labels[i]}</strong></button>)}
-    <a className={styles.boundaryCredit} href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>
+    <MapCredits belowZoom carto={false} />
   </div>;
   return <div className={styles.advisedMap}>
     <MapFallback fallback={schematic}><YakutskMap mapRef={mapRef} selected={selected} select={select} title={title} demandPeriod={demandPeriod}
-      selectedEvent={selectedEvent} onSelectEvent={onSelectEvent} compactCredits={Boolean(mapControls)}
+      selectedEvent={selectedEvent} onSelectEvent={onSelectEvent}
       earnings={Boolean(badges)} zones={districts.map((zone, i) => ({ name: zone.name, color: colors[i], label: labels[i], badge: badges?.[i] }))} /></MapFallback>
     <div className={styles.legendOverlay}>
       {demandPeriod !== undefined
         ? <MapLegend caption="До заказа, мин" bands={demandBands} />
         : <MapLegend caption="Заработок, ₽/ч" bands={incomeBands} help={<EarningsHelp />} />}
     </div>
-    <aside ref={tipRef} className={styles.districtTip} aria-label="Рекомендация по району">
+    <MapSheet as="aside" ref={tipRef} className={styles.districtTip} aria-label="Рекомендация по району">
       {mapControls && <div className={styles.phoneMapTools}>{mapControls}</div>}
       {modePicker}
       {selectedEvent && demandPeriod !== undefined ? <div className={styles.eventCard} aria-live="polite">
@@ -169,13 +168,12 @@ function DistrictMap({ selected, select, labels, colors, title, badges, tip, dem
       </div>
       <div className={styles.tipActions} data-demand={demandPeriod !== undefined}>
         <button type="button" onClick={showDistrict}><MapPin size={15} aria-hidden="true" />{demandPeriod === undefined ? "Показать район" : "На карте"}</button>
-        <button type="button" onClick={() => { showDistrict(); setDestination(recommended); }}>
+        <button type="button" onClick={() => onDepart ? onDepart(recommended) : window.location.assign("/?district=" + encodeURIComponent(recommended))}>
           <Navigation size={15} aria-hidden="true" />{demandPeriod === undefined ? "Выехать в район" : `Поехать в ${recommended}`}
         </button>
       </div>
-      {destination && <span role="status" className={styles.tripStatus}>Вы направляетесь в район «{destination}»</span>}
       </>}
-    </aside>
+    </MapSheet>
   </div>;
 }
 
@@ -199,7 +197,7 @@ function demandMapData(period: 0 | 1, selected: number) {
   };
 }
 
-export function DemandView({ mapControls, initialMode = "Сейчас" }: { mapControls?: ReactNode; initialMode?: MapMode }) {
+export function DemandView({ mapControls, initialMode = "Сейчас", onDepart }: { mapControls?: ReactNode; initialMode?: MapMode; onDepart?: Depart }) {
   const [mode, setMode] = useState<MapMode>(initialMode);
   const [day, setDay] = useState(1);
   const [hour, setHour] = useState(1);
@@ -224,7 +222,7 @@ export function DemandView({ mapControls, initialMode = "Сейчас" }: { mapC
     }}>{label}</button>)}
   </div>;
   return <DistrictMap {...mapData} selected={selected} select={index => { setSelected(index); setSelectedEvent(null); }} modePicker={modePicker}
-    mapControls={mapControls} selectedEvent={selectedEvent} onSelectEvent={setSelectedEvent}>
+    mapControls={mapControls} selectedEvent={selectedEvent} onSelectEvent={setSelectedEvent} onDepart={onDepart}>
     {earnings && <details className={styles.earningsDetail}>
     <summary>Заработок по часам <ChevronDown size={16} aria-hidden="true" /></summary>
     <div className={styles.earningsSummary}>

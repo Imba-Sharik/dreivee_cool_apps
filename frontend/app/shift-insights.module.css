@@ -15,8 +15,7 @@
 .options button { min-height: 40px; align-self: stretch; border-radius: 11px; padding: 3px 5px; font-size: .82rem; line-height: 1.2; }
 .options button[aria-pressed=true] { background: var(--smoky-gray); color: white; }
 .map { position: relative; isolation: isolate; overflow: hidden; height: clamp(235px, 36vh, 310px); border-radius: 16px; border: 1px solid var(--border); }
-.map svg { position: absolute; width: 100%; height: 100%; inset: 0; }
-.boundaryCredit { position: absolute; right: 2px; bottom: 2px; background: #fffd; color: #394754; font-size: 10px; }
+.map > svg { position: absolute; width: 100%; height: 100%; inset: 0; }
 .territory, .activeTerritory { vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .territory { fill-opacity: .72; stroke: #fff; stroke-width: 2.5px; cursor: pointer; }
 @media (hover: hover) { .territory:hover { fill-opacity: .92; } }
@@ -63,7 +62,8 @@
 .advisedMap { position: relative; height: clamp(390px, 75svh, 720px); overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); container-type: inline-size; }
 .legendOverlay { position: absolute; top: 8px; left: 8px; z-index: 2; width: max-content; min-width: 145px; pointer-events: none; }
 .advisedMap > :is(.geoMap, .map) { position: absolute; inset: 0; height: 100%; border: 0; border-radius: 0; }
-.districtTip { position: absolute; inset: auto 8px 24px; z-index: 1; display: flex; flex-direction: column; gap: 6px; max-height: 68%; padding: 12px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: 0 3px 14px #17251b26; }
+.districtTip { position: absolute; inset: auto 0 0; z-index: 1; display: flex; flex-direction: column; gap: 6px; max-height: 68%; }
+.districtTip > :global(.sheet-grip) { margin-bottom: -6px; }
 .districtTip > :not(.tipBody) { flex-shrink: 0; }
 .tipBody { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; gap: 6px 10px; min-height: 0; overflow-y: auto; }
 .tipBody > svg { align-self: start; margin-top: 2px; color: var(--dark-green); }
@@ -76,7 +76,6 @@
 .tipActions[data-demand=true] { display: grid; grid-template-columns: auto minmax(0, 1fr); }
 .tipActions[data-demand=true] button:first-child { padding-inline: 14px; }
 @container (max-width: 380px) {
-  .districtTip { padding: 10px; }
   .options, .tipActions { display: flex; align-items: stretch; gap: 3px; }
   .options button, .tipActions button { flex: 1 1 auto; min-width: 0; padding-inline: 4px; font-size: .75rem; line-height: 1.25; }
   .tipActions { gap: 6px; }
@@ -92,12 +91,14 @@
 .eventCard img { width: 100%; height: 76px; object-fit: cover; border-radius: 10px; }
 .eventCard button { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--muted); cursor: pointer; }
 .workingDemand .advisedMap { height: 100%; border: 0; border-radius: 0; }
-.mapCredits { position: absolute; top: 80px; right: 8px; z-index: 1; padding: 0 6px; border-radius: 8px; background: var(--surface); box-shadow: 0 1px 4px #17251b33; font-size: .72rem; }
-.mapCredits summary { display: grid; place-items: center; width: 20px; height: 32px; margin-left: auto; cursor: pointer; list-style: none; }
+.mapCredits { position: absolute; top: 10px; left: 12px; z-index: 11; padding: 0 6px; border-radius: 8px; background: var(--surface); box-shadow: 0 1px 4px #17251b33; font-size: .72rem; }
+.mapCredits[data-below-zoom=true] { inset: 80px 8px auto auto; }
+.mapCredits summary { display: grid; place-items: center; width: 20px; height: 32px; cursor: pointer; list-style: none; }
+.mapCredits[data-below-zoom=true] summary { margin-left: auto; }
 .mapCredits summary::-webkit-details-marker { display: none; }
 .mapCredits div { padding: 0 4px 8px; }
 .mapCredits a { text-decoration: underline; }
-.workingDemand .districtTip { bottom: 8px; max-height: min(68%, calc(100% - var(--map-controls-space) - 80px)); }
+.workingDemand .districtTip { max-height: min(68%, calc(100% - var(--map-controls-space) - 80px)); }
 .districtTip:has(.earningsDetail[open]) { max-height: calc(100% - 40px); }
 .workingDemand .districtTip:has(.earningsDetail[open]) { max-height: calc(100% - var(--map-controls-space) - 8px); }
 @container (max-width: 380px) {
@@ -108,7 +109,7 @@
   .earningsDetail .bars { --chart-height: 46px; }
   .earningsDetail .bars button { height: calc(var(--chart-height) + 20px); gap: 2px; min-width: 0; }
 }
-.phoneMapTools { position: absolute; inset: auto 0 calc(100% + 8px); height: var(--map-controls-space); pointer-events: none; }
+.phoneMapTools { position: absolute; inset: auto 12px calc(100% + 8px); height: var(--map-controls-space); pointer-events: none; }
 .phoneMapTools :global(.map-controls) { right: 0; bottom: var(--voice-panel-lift, 0px); }
 .geoLabel { cursor: pointer; padding: 2px 5px; border-radius: 6px; background: #fffc; color: #203640; box-shadow: 0 1px 3px #25364035; font: 600 10px/1.1 var(--brand-font); white-space: nowrap; }
 .geoLabel strong { display: block; font-size: 12px; }

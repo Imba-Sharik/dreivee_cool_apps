@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { BannerAvatar } from "./banner-avatar";
+import { AudioLines } from "lucide-react";
+import { ShiftInsights } from "./shift-insights";
 import { useTranscribeVoice } from "@/shared/api/generated/hooks/useTranscribeVoice";
 import { DriverChat, type VoiceView, useConversation } from "./driver-chat";
 import { useReplySpeech } from "./use-reply-speech";
@@ -65,7 +67,11 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
   }
 
   return (
-    <div ref={workspace} className="demo-workspace">
+    <><header className="drive-header">
+      <div className="drive-brand"><AudioLines aria-hidden="true" /> Drive Assistant</div>
+      <ShiftInsights onDepart={district => { setAssistantOpen(false); ride.startDrive(district); }} />
+    </header>
+    <main><div ref={workspace} className="demo-workspace">
       <svg width="0" height="0" className="absolute pointer-events-none" aria-hidden="true" focusable="false">
         <defs>
           <radialGradient id="drive-avatar-light" cx="36%" cy="30%" r="83%">
@@ -87,7 +93,8 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
         </div>
       </section>
       <div className="orders-screen" hidden={assistantOpen}>
-        <DriverOrders ride={ride} startVoice={() => changeView("voice")} endVoice={() => changeView("chat")}
+        <DriverOrders key={ride.stage === "offer" ? (ride.visibleOrders.length ? "offers" : "empty") : ride.order.id}
+          ride={ride} startVoice={() => changeView("voice")} endVoice={() => changeView("chat")}
           mapVoice={active && !assistantOpen ? {
             status: message || (speechError ? "Ответ доступен в чате" : conversation.turns.at(-1)?.failed && !processing ? "Не удалось получить ответ" : voiceStatus),
             avatarState, muted, toggleMic, manual: input.manual, finishPhrase: input.finishPhrase,
@@ -103,6 +110,6 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
         connected={input.connected} manual={input.manual} finishPhrase={input.finishPhrase} transcribing={isPending}
         recordingError={message || ""} speaking={speaking} voiceStatus={voiceStatus} speechError={speechError} />}
       {ride.error && <p role="alert">{ride.error}</p>}
-    </div>
+    </div></main></>
   );
 }

@@ -1,18 +1,13 @@
-import { AudioLines, BookOpen } from "lucide-react";
+import { BookOpen } from "lucide-react";
 import { BackendStatus } from "./backend-status";
 import { VoiceRecorder } from "./voice-recorder";
-import { ShiftInsights } from "./shift-insights";
 
 export default function Home() {
   const apiOrigin = process.env.NEXT_PUBLIC_API_ORIGIN ?? "";
 
   return (
     <div className="drive-shell">
-      <header className="drive-header">
-        <div className="drive-brand"><AudioLines aria-hidden="true" /> Drive Assistant</div>
-        <ShiftInsights />
-      </header>
-      <main><VoiceRecorder apiOrigin={apiOrigin} /></main>
+      <VoiceRecorder apiOrigin={apiOrigin} />
       <footer className="drive-footer">
         <BackendStatus />
         <a className="docs-link" href={`${apiOrigin}/api/docs/`}>

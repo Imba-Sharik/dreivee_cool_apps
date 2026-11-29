@@ -2,7 +2,7 @@
 
 import type { FeatureCollection, Polygon } from "geojson";
 import type { Ref } from "react";
-import { Info } from "lucide-react";
+import { MapCredits } from "./map-credits";
 import { Map, MapControls, MapGeoJSON, MapMarker, MarkerContent, type MapRef } from "@/shared/ui/map";
 import styles from "./shift-insights.module.css";
 import { DemandHotspots } from "./demand-hotspots";
@@ -14,8 +14,7 @@ export type YakutskDistrict = keyof typeof yakutskAreas;
 
 type Zone = { name: YakutskDistrict; label: string; color: string; badge?: string };
 
-export function YakutskMap({ zones, selected, select, title, earnings, mapRef, demandPeriod, selectedEvent, onSelectEvent, compactCredits }: {
-  compactCredits: boolean;
+export function YakutskMap({ zones, selected, select, title, earnings, mapRef, demandPeriod, selectedEvent, onSelectEvent }: {
   selectedEvent: DemoEvent | null; onSelectEvent: (event: DemoEvent | null) => void;
   demandPeriod?: 0 | 1;
   mapRef: Ref<MapRef>;
@@ -27,8 +26,7 @@ export function YakutskMap({ zones, selected, select, title, earnings, mapRef, d
       geometry: { type: "Polygon", coordinates: [ring] } };
   }) };
   return <div className={styles.geoMap} data-earnings={earnings} role="group" aria-label={title}>
-    <Map ref={mapRef} theme="light" attributionControl={compactCredits ? false : { compact: true }}
-      locale={{ "AttributionControl.ToggleAttribution": "Источники карты" }} bounds={[[129.647,61.979],[129.797,62.101]]}
+    <Map ref={mapRef} theme="light" attributionControl={false} bounds={[[129.647,61.979],[129.797,62.101]]}
       fitBoundsOptions={{ padding: 25 }} maxBounds={[[129.35,61.82],[130.13,62.25]]}
       maxZoom={17} scrollZoom={false} dragRotate={false} touchPitch={false} maxPitch={0}>
       <MapGeoJSON data={data} beforeId="waterway" interactive onClick={({feature}) => select(feature.properties!.index)}
@@ -50,9 +48,6 @@ export function YakutskMap({ zones, selected, select, title, earnings, mapRef, d
       })}
       <MapControls position="top-right" />
     </Map>
-    {compactCredits && <details className={styles.mapCredits}>
-      <summary aria-label="Источники карты" title="Источники карты"><Info size={16} aria-hidden="true" /></summary>
-      <div>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · © <a href="https://carto.com/attributions" target="_blank" rel="noreferrer">CARTO</a></div>
-    </details>}
+    <MapCredits belowZoom />
   </div>;
 }
