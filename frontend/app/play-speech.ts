@@ -1,6 +1,16 @@
 import type { SynthesizeVoiceMutationRequest } from "@/shared/api/generated/types";
 
 const mp3 = "audio/mpeg";
+// 10 ms of silent PCM (mono WAV). Start this element during the user's tap.
+const silence = "data:audio/wav;base64,UklGRnQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YVAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==";
+
+export function prepareSpeechPlayer(audio: HTMLAudioElement) {
+  audio.src = silence;
+  // The real playback attempt reports any remaining playback restriction.
+  void audio.play().catch(() => {});
+}
+
+export class SynthesisError extends Error {}
 
 function waitForEvent(target: EventTarget, name: string, signal: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
@@ -37,19 +47,18 @@ async function appendStream(source: MediaSource, body: ReadableStream<Uint8Array
   }
 }
 
-export async function playSpeech(apiOrigin: string, text: string, controller: AbortController, previous?: Promise<void>) {
+export async function playSpeech(audio: HTMLAudioElement, apiOrigin: string, text: string, controller: AbortController, previous?: Promise<void>) {
   const { signal } = controller;
   const payload: SynthesizeVoiceMutationRequest = { text };
   const response = await fetch(`${apiOrigin}/api/voice/synthesize/`, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), signal,
   });
-  if (!response.ok || !response.body) throw new Error("Speech synthesis failed");
+  if (!response.ok || !response.body) throw new SynthesisError("Speech synthesis failed");
   await previous;
   signal.throwIfAborted();
 
   const source = typeof MediaSource !== "undefined" && MediaSource.isTypeSupported(mp3) ? new MediaSource() : null;
   const url = URL.createObjectURL(source ?? await response.blob());
-  const audio = new Audio();
   try {
     signal.throwIfAborted();
     const ended = waitForEvent(audio, "ended", signal);
@@ -57,7 +66,7 @@ export async function playSpeech(apiOrigin: string, text: string, controller: Ab
     audio.src = url;
     await Promise.all([appended, ended, audio.play()]);
   } finally {
-    audio.pause();
+    if (audio.src === url) audio.pause();
     URL.revokeObjectURL(url);
   }
 }

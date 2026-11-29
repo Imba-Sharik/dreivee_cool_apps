@@ -97,7 +97,7 @@ type DriverChatProps = Pick<Conversation, "turns" | "send" | "stage" | "notified
   recordingError: string;
   speaking: boolean;
   voiceStatus: string;
-  speechError: boolean;
+  speechError: string;
 };
 
 export function DriverChat({ turns, send, play, stage, notified, draftMessage, backToOrders, avatarState,
@@ -213,7 +213,7 @@ export function DriverChat({ turns, send, play, stage, notified, draftMessage, b
         {active && micButton}
         {active && exitButton}
       </form>
-      {speechError && <p className="phone-notice" role="status">Озвучка недоступна. Ответ есть в переписке.</p>}
+      {speechError && <p className="phone-notice" role="status">{speechError}</p>}
     </section>
   );
 }

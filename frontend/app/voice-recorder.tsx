@@ -37,7 +37,7 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
     mutation: { retry: false, networkMode: "always" },
   });
   const active = view !== "chat";
-  const { speaking, speechError, play, stop } = useReplySpeech(apiOrigin);
+  const { speaking, speechError, prepare, play, stop } = useReplySpeech(apiOrigin);
   const conversation = useConversation(ride, apiOrigin, session, active, play, stop);
   const listening = active && !muted;
   const processing = isPending || conversation.turns.some(turn => turn.reply === undefined);
@@ -75,7 +75,10 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
       reset();
       setError("");
     }
-    if (view === "chat" && next === "voice") setMuted(false);
+    if (view === "chat" && next === "voice") {
+      prepare();
+      setMuted(false);
+    }
     setView(next);
   }
 
@@ -105,12 +108,12 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
         <DriverOrders key={ride.stage === "offer" ? (ride.visibleOrders.length ? "offers" : "empty") : ride.order.id}
           ride={ride} startVoice={() => changeView("voice")} endVoice={() => changeView("chat")}
           mapVoice={active && !assistantOpen ? {
-            status: message || (speechError ? "Ответ доступен в чате" : conversation.turns.at(-1)?.failed && !processing ? "Не удалось получить ответ" : voiceStatus),
+            status: message || speechError || (conversation.turns.at(-1)?.failed && !processing ? "Не удалось получить ответ" : voiceStatus),
             avatarState, muted, toggleMic, manual: input.manual, finishPhrase: input.finishPhrase,
           } : null}
           openChat={() => { changeView(active ? "transcript" : "chat"); setAssistantOpen(true); }} />
       </div>
-      {assistantOpen && <DriverChat {...conversation} play={play} avatarState={avatarState} view={view} changeView={changeView} muted={muted} toggleMic={toggleMic}
+      {assistantOpen && <DriverChat {...conversation} play={text => { prepare(); void play(text); }} avatarState={avatarState} view={view} changeView={changeView} muted={muted} toggleMic={toggleMic}
         backToOrders={() => {
           changeView("chat");
           setAssistantOpen(false);

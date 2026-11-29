@@ -38,15 +38,25 @@ async function setup(t, options = {}) {
       window.tracks.push(destination.stream.getAudioTracks()[0]);
       return destination.stream;
     };
-    if (realPlayer) return;
+    if (realPlayer) {
+      const NativeAudio = window.Audio;
+      window.Audio = function () { return window.streamPlayer = new NativeAudio(); };
+      return;
+    }
     // These session tests simulate playback on browsers without MP3 MediaSource support.
     window.MediaSource = undefined;
     window.Audio = class extends EventTarget {
       onended() { this.dispatchEvent(new Event("ended")); }
       async play() {
+        if (this.src.startsWith("data:audio/wav")) {
+          this.unlocked = navigator.userActivation.isActive;
+          return;
+        }
+        if (!this.unlocked) throw new DOMException("Tap to enable playback", "NotAllowedError");
         if (!this.src.startsWith("blob:")) throw new Error("Expected server audio");
+        const source = this.src;
         window.playback = this;
-        if (!holdSpeech) setTimeout(() => { if (window.playback === this) this.onended(); }, 30);
+        if (!holdSpeech) setTimeout(() => { if (window.playback === this && this.src === source) this.onended(); }, 30);
       }
       pause() { if (window.playback === this) window.playback = null; }
     };
@@ -109,12 +119,13 @@ test("voice starts on the first SSE phrase and speaks the remainder once", async
   await page.waitForFunction(() => window.playback && window.spoken.length === 1);
   await page.evaluate(() => {
     window.firstPlayer = window.playback;
+    window.firstSource = window.playback.src;
     window.completeAnswer();
   });
   await page.waitForFunction(() => window.spoken.length === 2);
   assert.ok(await page.evaluate(() => window.firstPlayer === window.playback));
   await page.evaluate(() => window.firstPlayer.onended());
-  await page.waitForFunction(() => window.playback && window.playback !== window.firstPlayer);
+  await page.waitForFunction(() => window.playback === window.firstPlayer && window.playback.src !== window.firstSource);
   assert.deepEqual(await page.evaluate(() => window.spoken), ["Я рядом.", "Жду."]);
 });
 
@@ -122,8 +133,6 @@ test("MP3 plays before the stream ends and closing voice cancels the download", 
   const page = await setup(t, { realPlayer: true });
   await page.evaluate(() => {
     const nativeFetch = window.fetch.bind(window);
-    const NativeAudio = window.Audio;
-    window.Audio = function () { return window.streamPlayer = new NativeAudio(); };
     window.fetch = (url, options) => {
       if (!String(url).includes("/api/voice/synthesize/")) return nativeFetch(url, options);
       const body = new ReadableStream({
