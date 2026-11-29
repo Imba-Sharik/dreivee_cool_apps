@@ -14,7 +14,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
 from .llm_service import AssistantUnavailable, generate_answer
-from .demo_api import DemoContext, DemoSnapshot, HistoryMessage, run_demo
+from .demo_api import DemoContext, DemoSnapshot, HistoryMessage, demo_events, run_demo
 from .synthesis import SpeechSynthesisError, SpeechSynthesisUnavailable, synthesize
 from .transcription import TranscriptionError, TranscriptionUnavailable, transcribe
 
@@ -149,9 +149,10 @@ def assistant_answer(transcript):
 
 @extend_schema(
     operation_id="answerVoiceTranscript",
-    description="Generate an OpenAI answer from an existing transcript.",
+    description="With demo context, include text/event-stream alongside application/json in Accept to receive an optional speech event followed by the committed answer.",
     request=VoiceAnswerRequest,
-    responses={200: VoiceAnswerResponse, 400: VoiceError, 415: VoiceError, 429: VoiceError},
+    responses={(200, "application/json"): VoiceAnswerResponse, (200, "text/event-stream"): OpenApiTypes.STR,
+               400: VoiceError, 415: VoiceError, 429: VoiceError},
 )
 @api_view(["POST"])
 @parser_classes([JSONParser])
@@ -167,6 +168,12 @@ def answer_voice_transcript(request):
         raise ValidationError(serializer.errors)
     if "demo" in serializer.validated_data:
         data = serializer.validated_data
+        if "text/event-stream" in request.headers.get("Accept", ""):
+            events = demo_events(data["demo"], transcript=data["transcript"], history=data.get("history", []))
+            return StreamingHttpResponse(
+                stream_demo_events(events), content_type="text/event-stream",
+                headers={"Cache-Control": "no-store, no-transform", "X-Accel-Buffering": "no"},
+            )
         return Response(run_demo(data["demo"], transcript=data["transcript"], history=data.get("history", [])))
     return Response(assistant_answer(serializer.validated_data["transcript"]))
 
@@ -210,6 +217,15 @@ def synthesize_voice(request):
 
 def sse_event(name, payload):
     return f"event: {name}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
+
+
+async def stream_demo_events(events):
+    advance = sync_to_async(next, thread_sensitive=True)
+    try:
+        while (event := await advance(events, None)) is not None:
+            yield sse_event(*event)
+    finally:
+        await sync_to_async(events.close, thread_sensitive=True)()
 
 
 async def assistant_events(result):

@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, Mic, MicOff, SendHorizontal, X } from "lucide-react";
 import { answerVoiceTranscript } from "@/shared/api/generated/clients/answerVoiceTranscript";
+import { streamAnswer } from "./stream-answer";
 import { arrivalCommand, type Ride } from "./demo-order";
 import { AssistantAvatar, type AvatarState } from "./assistant-avatar";
 
@@ -29,7 +30,7 @@ function ChatMessage({ driver = false, text, time }: { driver?: boolean; text: s
 }
 
 export function useConversation(ride: Ride, apiOrigin: string, session: { current: number },
-  active: boolean, play: (text: string) => void) {
+  active: boolean, play: (text: string, remainder?: Promise<string>) => void, stop: () => void) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const pending = useRef(false);
   async function send(text: string, capturedContext = ride.context()) {
@@ -45,9 +46,18 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
     setTurns(previous => [...previous, { question, sentAt }]);
     let reply = "Не удалось получить ответ помощника. Попробуйте ещё раз.";
     let speech: string | undefined;
+    let prefix = "";
+    let finishSpeech: ((text: string) => void) | undefined;
+    const voiceActive = () => active && session.current === voiceSession;
     try {
       const demo = await capturedContext;
-      const result = await answerVoiceTranscript({ transcript: question, demo, history }, { baseURL: apiOrigin });
+      const payload = { transcript: question, demo, history };
+      const result = voiceActive() ? await streamAnswer(apiOrigin, payload, phrase => {
+        if (!voiceActive() || prefix || !phrase) return;
+        prefix = phrase;
+        const remainder = new Promise<string>(resolve => { finishSpeech = resolve; });
+        play(phrase, remainder);
+      }) : await answerVoiceTranscript(payload, { baseURL: apiOrigin });
       if (result.state) ride.sync(result.state);
       if (result.status === "ok" && result.answer.trim()) {
         reply = result.answer;
@@ -59,7 +69,12 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
       pending.current = false;
     }
     setTurns(previous => [...previous.slice(0, -1), { question, sentAt, reply, speech, failed: !speech, repliedAt: Date.now() }]);
-    if (speech && active && session.current === voiceSession) play(speech);
+    const matches = speech?.startsWith(prefix);
+    finishSpeech?.(matches ? speech!.slice(prefix.length).trim() : "");
+    if (voiceActive()) {
+      if (prefix && !matches) stop();
+      if (speech && (!prefix || !matches)) play(speech);
+    }
   }
   return { turns, send, stage: ride.stage, notified: ride.notified, draftMessage: ride.draft };
 }

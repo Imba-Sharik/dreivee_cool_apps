@@ -53,7 +53,8 @@ paths:
   /api/voice/answer/:
     post:
       operationId: answerVoiceTranscript
-      description: Generate an OpenAI answer from an existing transcript.
+      description: With demo context, include text/event-stream alongside application/json
+        in Accept to receive an optional speech event followed by the committed answer.
       tags:
       - voice
       requestBody:
@@ -70,6 +71,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/VoiceAnswerResponse'
+            text/event-stream:
+              schema:
+                type: string
           description: ''
         '400':
           content:

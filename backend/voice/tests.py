@@ -1,11 +1,14 @@
 import json
 import os
-from unittest.mock import patch
+from unittest.mock import Mock, patch
+from types import SimpleNamespace
+from contextlib import nullcontext
 from uuid import uuid4
 
 from django.test import SimpleTestCase, TestCase
 
 from .demo_api import run_demo
+from .demo_intent import stream_reply
 from .views import assistant_answer
 
 
@@ -45,15 +48,42 @@ class AssistantReplyTests(SimpleTestCase):
                 })
 
 
+class ProgressiveReplyTests(SimpleTestCase):
+    def test_partial_json_is_spoken_once_before_final_response(self):
+        client = Mock()
+        def events():
+            for delta in ('{"tts_text":"Он сказал: \\', '"Привет\\"!', ' В пути.', '","text":"Привет"}'):
+                yield SimpleNamespace(type="response.output_text.delta", delta=delta)
+            yield SimpleNamespace(type="response.completed", response="complete")
+        client.responses.create.return_value = nullcontext(events())
+        stream = stream_reply(client, {})
+        self.assertEqual(next(stream), ("speech", {"text": 'Он сказал: "Привет"!'}))
+        with self.assertRaises(StopIteration) as done:
+            next(stream)
+        self.assertEqual(done.exception.value, "complete")
+
+    def test_partial_command_arguments_are_never_spoken(self):
+        client = Mock()
+        events = [SimpleNamespace(type="response.function_call_arguments.delta", delta='{"action":"accept"}'),
+                  SimpleNamespace(type="response.completed", response="command")]
+        client.responses.create.return_value = nullcontext(events)
+        self.assertEqual(list(stream_reply(client, {})), [])
+
+
 class DemoRideTests(TestCase):
-    @patch("voice.demo_api.interpret", return_value=(None, {"text": "Цена 500 ₽.", "tts_text": "Цена пятьсот рублей."}))
-    def test_demo_keeps_speech_separate_on_retry(self, interpret):
+    @patch("voice.demo_intent.OpenAI")
+    @patch.dict(os.environ, {"OPENAI_API_KEY": "test", "OPENAI_MODEL": "test"})
+    def test_demo_keeps_speech_separate_on_retry(self, openai):
+        create = openai.return_value.__enter__.return_value.responses.create
+        create.return_value.status = "completed"
+        create.return_value.output = []
+        create.return_value.output_text = json.dumps({"text": "Цена 500 ₽.", "tts_text": "Цена пятьсот рублей."})
         context = dict(session=uuid4(), revision=0, request_id=uuid4())
         first = run_demo(context, transcript="Сколько стоит поездка?")
         self.assertEqual(first["answer"], "Цена 500 ₽.")
         self.assertEqual(first["tts_text"], "Цена пятьсот рублей.")
         self.assertEqual(run_demo(context, transcript="Сколько стоит поездка?"), first)
-        interpret.assert_called_once()
+        create.assert_called_once()
 
     def setUp(self):
         self.session = uuid4()
@@ -90,9 +120,14 @@ class DemoRideTests(TestCase):
         stale = run_demo(old, transcript="Начни поездку")
         self.assertEqual(stale["state"]["stage"], "waiting")
 
-    def test_tool_call_and_idempotent_confirmation(self):
-        with patch("voice.demo_api.interpret", return_value=({"action": "accept", "order": "market"}, "")):
-            self.turn("Возьми мне, пожалуйста, тот, где Анна")
+    @patch.dict(os.environ, {"OPENAI_API_KEY": "test", "OPENAI_MODEL": "test"})
+    @patch("voice.demo_intent.OpenAI")
+    def test_tool_call_and_idempotent_confirmation(self, openai):
+        response = openai.return_value.__enter__.return_value.responses.create.return_value
+        response.status = "completed"
+        response.output = [SimpleNamespace(type="function_call", name="ride_command",
+                           arguments='{"action":"accept", "order":"market"}')]
+        self.turn("Возьми мне, пожалуйста, тот, где Анна")
         self.turn("Напиши пассажиру: Буду у входа")
         context = dict(session=self.session, revision=self.revision, request_id=uuid4())
         result = run_demo(context, transcript="Отправь")

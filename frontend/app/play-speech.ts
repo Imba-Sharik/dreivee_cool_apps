@@ -37,13 +37,15 @@ async function appendStream(source: MediaSource, body: ReadableStream<Uint8Array
   }
 }
 
-export async function playSpeech(apiOrigin: string, text: string, controller: AbortController) {
+export async function playSpeech(apiOrigin: string, text: string, controller: AbortController, previous?: Promise<void>) {
   const { signal } = controller;
   const payload: SynthesizeVoiceMutationRequest = { text };
   const response = await fetch(`${apiOrigin}/api/voice/synthesize/`, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), signal,
   });
   if (!response.ok || !response.body) throw new Error("Speech synthesis failed");
+  await previous;
+  signal.throwIfAborted();
 
   const source = typeof MediaSource !== "undefined" && MediaSource.isTypeSupported(mp3) ? new MediaSource() : null;
   const url = URL.createObjectURL(source ?? await response.blob());

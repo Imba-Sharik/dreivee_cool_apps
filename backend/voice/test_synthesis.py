@@ -12,7 +12,7 @@ class SpeechStreamTests(SimpleTestCase):
             self.fail("Reading ahead would delay playback")
 
         response = Mock()
-        response.iter_content.return_value = upstream()
+        response.iter_bytes.return_value = upstream()
         stream = SpeechStream(response).__aiter__()
         self.assertEqual(await anext(stream), b"first packet")
         await stream.aclose()
@@ -20,6 +20,6 @@ class SpeechStreamTests(SimpleTestCase):
 
     def test_empty_audio_fails_before_sending_success_headers(self):
         response = Mock()
-        response.iter_content.return_value = iter([])
+        response.iter_bytes.return_value = iter([])
         with self.assertRaises(SpeechSynthesisError):
             SpeechStream(response)
