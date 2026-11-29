@@ -87,7 +87,8 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
         </div>
       </section>
       <div className="orders-screen" hidden={assistantOpen}>
-        <DriverOrders ride={ride} startVoice={() => changeView("voice")} endVoice={() => changeView("chat")}
+        <DriverOrders key={ride.stage === "offer" ? (ride.visibleOrders.length ? "offers" : "empty") : ride.order.id}
+          ride={ride} startVoice={() => changeView("voice")} endVoice={() => changeView("chat")}
           mapVoice={active && !assistantOpen ? {
             status: message || (speechError ? "Ответ доступен в чате" : conversation.turns.at(-1)?.failed && !processing ? "Не удалось получить ответ" : voiceStatus),
             avatarState, muted, toggleMic, manual: input.manual, finishPhrase: input.finishPhrase,
