@@ -1,5 +1,18 @@
 export const farewell = "Буду молчать.";
 export const farewellClip = "/voice/11ad355397f76dc2de0949f5.mp3";
+const farewellTimeoutMs = 2500;
+
+export async function waitForFarewell(play: () => Promise<void>) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      new Promise<void>(resolve => { timer = setTimeout(resolve, farewellTimeoutMs); }),
+      play(),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 const endCommands = [
   /^(?:заверши(?:ть|м)?|завери(?:ть)?|закончи(?:ть|м)?|закрой|прекрати(?:ть)?|останови) (?:наш |этот )?(?:голосовой )?(?:разговор|диалог|общение)$/u,
