@@ -18,7 +18,8 @@ from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
-from .demo_api import DemoContext, DemoSnapshot, HistoryMessage, demo_events, run_demo
+from .demo_api import DemoContext, DemoLogDetails, DemoSnapshot, HistoryMessage, demo_events, run_demo
+from .demo_intent import can_confirm_early
 from .llm_service import AssistantUnavailable, generate_answer, generate_answer_async, warm_openai
 from .synthesis import SpeechSynthesisError, SpeechSynthesisUnavailable, synthesize, warm_synthesis
 from .transcription import TranscriptionError, TranscriptionUnavailable, transcribe, transcribe_async, warm_transcription
@@ -101,6 +102,7 @@ class VoiceTranscript(serializers.Serializer):
     model = serializers.CharField()
     transcript = serializers.CharField()
     stt_latency_ms = serializers.FloatField()
+    fast_end = serializers.BooleanField(required=False)
 
 
 class VoiceError(serializers.Serializer):
@@ -125,6 +127,7 @@ class VoiceAnswerResponse(serializers.Serializer):
     tts_text = serializers.CharField(required=False)
     audio_url = serializers.CharField(required=False)
     end_conversation = serializers.BooleanField(required=False)
+    log_details = DemoLogDetails(required=False)
     status = serializers.ChoiceField(choices=["ok", "partial"])
 
 
@@ -194,7 +197,10 @@ async def transcribe_prepared_upload(prepared):
     if audio is None:
         return prepared
     try:
-        return await transcribe_async(audio, audio.name)
+        result = await transcribe_async(audio, audio.name)
+        if can_confirm_early(result["transcript"]):
+            result["fast_end"] = True
+        return result
     except TranscriptionUnavailable:
         error = VoiceUnavailable()
     except TranscriptionError:

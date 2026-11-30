@@ -108,7 +108,7 @@ def configure(mode, cmd, available, origin):
     location = work_area.describe(mode)
     prefix = location + " " if location else ""
     if not mode["enabled"] and "min_fare" not in limits:
-        eligible = [item["counter_limit"] for item in available
+        eligible = [item.get("suggested_fare", item["counter_limit"]) for item in available
                     if work_area.matches(mode, item, origin)
                     and (not mode["max_pickup"] or item["pickup_minutes"] <= mode["max_pickup"])]
         saved = mode["min_fare"]

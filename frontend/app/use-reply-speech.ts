@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { playSpeech, prepareSpeechPlayer, SynthesisError } from "./play-speech";
 import type { VoiceTiming } from "./voice-timing";
+import type { DemoLogEntryWriter } from "./demo-log";
 import preloadClips from "../public/voice/preload.json";
 import { scheduleWaitCue } from "./wait-cue";
 
@@ -77,7 +78,8 @@ export function useReplySpeech(apiOrigin: string) {
     };
   }
 
-  async function play(text: string, remainder?: Promise<string>, timing?: VoiceTiming, clipUrl?: string, timeoutMs?: number) {
+  async function play(text: string, remainder?: Promise<string>, timing?: VoiceTiming, clipUrl?: string,
+    timeoutMs?: number, log: DemoLogEntryWriter | undefined = timing?.log) {
     stop();
     const controller = new AbortController();
     const { signal } = controller;
@@ -91,8 +93,11 @@ export function useReplySpeech(apiOrigin: string) {
         signal.throwIfAborted();
         const chunks = part.match(/[\s\S]{1,1000}(?:\s+|$)|[\s\S]{1,1000}/gu) ?? [];
         for (const chunk of chunks) {
-          await playSpeech(audio, apiOrigin, chunk.trim(), controller, previous,
-            source => timing?.finish("playing", source), chunks.length === 1 ? clip : undefined);
+          const spoken = chunk.trim();
+          await playSpeech(audio, apiOrigin, spoken, controller, previous, source => {
+            log?.spoken(spoken);
+            timing?.finish("playing", source);
+          }, chunks.length === 1 ? clip : undefined);
         }
       }
       const first = speak(text, undefined, clipUrl);

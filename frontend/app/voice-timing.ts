@@ -1,7 +1,10 @@
+import { createLogEntry } from "./demo-log";
+
 type Outcome = "playing" | "stt_error" | "answer_error" | "audio_error" | "audio_blocked" | "cancelled";
 
 export function startVoiceTiming(apiOrigin: string, speechEnd: number, endSource: "vad" | "manual", upload = performance.now()) {
   const requestId = crypto.randomUUID();
+  const log = createLogEntry(requestId, performance.timeOrigin + speechEnd);
   let transcript: number | undefined;
   let provider: number | undefined;
   let answer: number | undefined;
@@ -9,6 +12,7 @@ export function startVoiceTiming(apiOrigin: string, speechEnd: number, endSource
   let done = false;
   return {
     requestId,
+    log,
     recognized(providerMs: number, received = performance.now()) {
       transcript = received;
       provider = Math.round(providerMs);
@@ -32,6 +36,7 @@ export function startVoiceTiming(apiOrigin: string, speechEnd: number, endSource
         elapsed_ms: Math.round(end - speechEnd),
       };
       console.info("voice_timing", record);
+      log.timing(record);
       void fetch(apiOrigin + "/api/voice/timing/", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(record), keepalive: true,
       }).catch(() => {});

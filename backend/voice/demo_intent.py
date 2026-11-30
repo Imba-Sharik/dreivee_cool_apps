@@ -7,8 +7,8 @@ from time import perf_counter
 from openai import APIError
 
 from . import demand, earnings, harness, prompt_profiles, work_area
-from .driver_tools import COMMAND_SCHEMAS
-from .demo_ride import ORDERS, recommendation_options
+from .driver_tools import COMMAND_SCHEMAS, schemas_for_orders
+from .demo_ride import order_book, recommendation_options
 from .llm_service import AssistantUnavailable, REPLY_FORMAT, get_openai_client, reasoning_options, system_instructions
 
 
@@ -21,7 +21,7 @@ ALIASES = {
     "theatre": {"иван", "ивана", "ивану", "у театра", "театр", "второй"},
 }
 PHRASES = {
-    "recommend": ("какой заказ лучше", "какой лучше", "посоветуй заказ", "рекомендуй заказ"),
+    "recommend": ("какой заказ лучше", "какой лучше", "посоветуй заказ", "рекомендуй заказ", "что есть рядом"),
     "arrive": ("я на месте", "я приехал", "я подъехал", "отметь прибытие"),
     "start": ("начинай поездку", "начать поездку", "начни поездку", "поехали"),
     "finish": ("заверши поездку", "завершить поездку", "закончить поездку", "закончи поездку"),
@@ -40,7 +40,42 @@ RECOMMEND = re.compile(
 )
 STANDARD_DIRECTION = re.compile(r"по пути(?: домой)?(?: в \w+)?")
 NUMBERS = {"одну": 1, "один": 1, "две": 2, "два": 2, "три": 3, "четыре": 4, "пять": 5,
-           "пятьсот": 500, "шестьсот": 600}
+           "пятьсот": 500, "пятьсот пятьдесят": 550, "шестьсот": 600, "шестьсот двадцать": 620,
+           "шестьсот пятьдесят": 650}
+
+REQUEST_PREFIX = re.compile(r"^(?:(?:ну|короче|драйви|давай|можешь|можно|пожалуйста) )+")
+AMOUNT = r"(?:[0-9]{1,6}|пятьсот(?: пятьдесят)?|шестьсот(?: двадцать| пятьдесят)?)"
+PRICE = rf"{AMOUNT}(?: руб(?:лей|ля)?)?"
+BID_HEAD = (
+    r"(?:(?:бери|возьми|возми|прими) (?:этот )?заказ и )?"
+    r"(?:ставь|поставь|предложи(?:ть)?)(?: ставку)?(?: (?P<recipient>ивану|анне))?"
+)
+BID = re.compile(
+    rf"{BID_HEAD} (?:в )?(?P<amount>{AMOUNT})(?: руб(?:лей|ля)?)?"
+    rf"(?: (?:нет|ой|то есть|лучше)(?: давай| лучше| предложи)? (?P<correction>{AMOUNT})(?: руб(?:лей|ля)?)?)?"
+)
+BID_INCOMPLETE = re.compile(rf"{BID_HEAD}(?: (?:в )?{PRICE} (?:нет|ой|то есть|лучше)\b.*)?")
+ACCEPT_FARE = re.compile(rf"(?:прими|принять|бери|беру|возьми) (?:этот )?заказ за (?P<amount>{AMOUNT})(?: руб(?:лей|ля)?)?")
+ARRIVAL = {"на месте", "я на месте", "подъехал", "я подъехал", "на точке", "жду клиента"}
+START_TRIP = re.compile(r"(?:(?:я )?(?:приехал|подъехал) )?(?:можем )?(?:начать|начнем|начни|начинаем) поездку")
+FINISH_TRIP = {"мы завершили поездку", "завершили поездку", "заверши заказ", "закончили поездку", "мы приехали"}
+CLOSE_DIALOG = re.compile(
+    r"(?:помолчи|помолчать|замолчи|все пока|хватит|отбой|"
+    r"(?:заверши(?:ть)?|закончи(?:ть)?|закрой) (?:голосовой )?(?:разговор|диалог))"
+)
+
+
+def amount_value(token):
+    return int(token) if token.isdecimal() else NUMBERS[token]
+
+
+def can_confirm_early(text):
+    # A closed list of lookups. The normal command endpoint still validates the final transcript and revision.
+    phrase = normalize(text)
+    if RECOMMEND.fullmatch(phrase) or phrase in PHRASES["recommend"]:
+        return True
+    command = demand.local_intent(phrase, {"stage": "offer"})
+    return command is not None and command["action"] in {"demand_forecast", "demand_plan", "demand_events", "demand_show"}
 
 
 def named_order(label):
@@ -49,6 +84,7 @@ def named_order(label):
 
 def local_intent(text, state):
     phrase = normalize(text)
+    stage = state["stage"]
     map_command = demand.local_intent(phrase, state)
     if map_command:
         return map_command
@@ -58,9 +94,50 @@ def local_intent(text, state):
         mode_command = earnings.earnings_intent(phrase, state)
         if mode_command:
             return mode_command
+    request = REQUEST_PREFIX.sub("", phrase)
+    if not state["draft"]:
+        if stage == "offer" and "replay" in state:
+            target = re.fullmatch(r"(прими|возьми|отклони|пропусти) заказ (?:номер )?([0-9]+)", request)
+            if target:
+                return {"action": "accept" if target[1] in ("прими", "возьми") else "decline", "order": target[2]}
+            reply_order = re.fullmatch(r"(?:заказ )?(?:номер )?([0-9]+)", request)
+            if reply_order and state["pending"] and reply_order[1] in state["visible"]:
+                return {**state["pending"], "order": reply_order[1]}
+        if CLOSE_DIALOG.fullmatch(request):
+            return {"action": "conversation_end"}
+        if request in ARRIVAL:
+            if stage == "pickup" and "?" not in text:
+                return {"action": "arrive"}
+            if stage == "trip" and "?" not in text:
+                return {"action": "clarify_finish"}
+        if stage == "waiting" and (request in {"поехали", "начинаем", "начнем поездку"} or START_TRIP.fullmatch(request)):
+            return {"action": "start"}
+        if stage == "trip" and request in FINISH_TRIP:
+            return {"action": "finish"}
+        if stage == "offer":
+            if request == "что есть рядом":
+                return {"action": "recommend"}
+            if request in {"беру", "возьми этот", "прими этот"}:
+                return {"action": "accept"}
+            if request in {"мимо", "следующий"} or re.search(r"\bне\s*[,—–-]\s*мимо[.!?]*$", text, re.I):
+                return {"action": "decline"}
+            accept = ACCEPT_FARE.fullmatch(request)
+            if accept:
+                return {"action": "accept", "expected_fare": amount_value(accept["amount"])}
+        # Whisper can turn «предложи» into «предложение» in a phrase with a pause.
+        nominal_bid = request.startswith("предложение ")
+        bid_request = "предложи " + request.removeprefix("предложение ") if nominal_bid else request
+        # The noun alone may describe an existing offer. Require an explicit correction.
+        bid = BID.fullmatch(bid_request)
+        if bid and (not nominal_bid or bid["correction"]):
+            value = amount_value(bid["correction"] or bid["amount"])
+            return {"action": "bid", "order": {"ивану": "theatre", "анне": "market"}.get(bid["recipient"]),
+                    "value": value}
+        if stage == "offer" and (BID_INCOMPLETE.fullmatch(bid_request) or (nominal_bid and bid)):
+            return {"action": "clarify_bid"}
     if phrase in EXACT and ("?" not in text or EXACT[phrase] in ("recommend", "meeting", "destination")):
         if EXACT[phrase] == "draft_passenger" and state["order"]:
-            meeting = ORDERS[state["order"]]["meeting"]
+            meeting = order_book(state)[state["order"]]["meeting"]
             return {"action": "draft_passenger", "text": f"Здравствуйте! Я на месте. {meeting}."}
         return {"action": EXACT[phrase]}
     if "?" in text and not state["draft"]:
@@ -87,10 +164,6 @@ def local_intent(text, state):
         if not label or label in ("его", "этот") or named_order(label):
             return {"action": "decline" if match[1] in ("отклони", "пропусти") else "accept",
                     "order": named_order(label)}
-    match = re.fullmatch(r"(?:ставь|поставь|предложи) (?:ставку )?(?:(ивану|анне) )?(\d{1,6}|пятьсот|шестьсот)(?: руб(?:лей|ля)?)?", phrase)
-    if match:
-        return {"action": "bid", "order": {"ивану": "theatre", "анне": "market"}.get(match[1]),
-                "value": int(match[2]) if match[2].isdigit() else NUMBERS[match[2]]}
     match = re.fullmatch(r"(?:напиши|скажи|спроси)\s+(пассажиру|у пассажира|в поддержку)[,:]?\s+(.+)", text.strip(), re.I)
     if match:
         return {"action": "draft_support" if match[1].lower() == "в поддержку" else "draft_passenger",
@@ -173,6 +246,8 @@ def prepare_recommendation(text, state, *, use_model, request_id, streaming=Fals
         extra = phrase[match.end():].strip().removesuffix(" пожалуйста").removeprefix("пожалуйста ")
         if extra == "пожалуйста":
             extra = ""
+    elif phrase in PHRASES["recommend"]:
+        extra = ""
     else:
         extra = phrase
     if re.search(r"\b(?:по пути|домой)\b", extra):
@@ -241,6 +316,7 @@ def interpret(text, state, history, streaming, request_id):
         raise AssistantUnavailable()
     phrase = normalize(text)
     profile = prompt_profiles.select_profile(phrase, state)
+    orders = order_book(state)
     model_input = text
     if profile == prompt_profiles.CHAT_ONLY:
         context, instructions = {}, prompt_profiles.CHAT_INSTRUCTIONS
@@ -255,7 +331,9 @@ def interpret(text, state, history, streaming, request_id):
         context = harness.shift_context(state)
         instructions = full_instructions()
         schemas, observations = COMMAND_SCHEMAS, harness.OBSERVATION_TOOLS
-        model_input = json.dumps({"request": text, "shift": context, "orders": ORDERS}, ensure_ascii=False)
+        model_input = json.dumps({"request": text, "shift": context, "orders": orders}, ensure_ascii=False)
+    if "replay" in state:
+        schemas = schemas_for_orders(schemas, orders)
     def request(messages, tools):
         options = dict(model=model, instructions=instructions, input=messages, tools=tools,
                        parallel_tool_calls=False, max_output_tokens=650 if streaming else 300, store=False,
@@ -276,7 +354,7 @@ def interpret(text, state, history, streaming, request_id):
         client = get_openai_client()
         if streaming:
             yield "working", {}
-        cmd, reply = yield from harness.run_turn(request, messages, context, observations, schemas)
+        cmd, reply = yield from harness.run_turn(request, messages, context, observations, schemas, orders=orders)
         if cmd and state["stage"] == "offer" and prompt_profiles.RELATIVE_BID.search(phrase):
             clarification = "Какую итоговую сумму предложить?"
             return None, {"text": clarification, "tts_text": clarification}

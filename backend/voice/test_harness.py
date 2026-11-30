@@ -8,6 +8,7 @@ from uuid import uuid4
 from django.test import TestCase
 
 from .demo_api import demo_events, run_demo
+from .demo_intent import can_confirm_early
 from .harness import ObservationTool
 
 
@@ -128,12 +129,15 @@ class HarnessTests(TestCase):
         self.assertNotIn("end_conversation", next_reply)
 
     def test_standard_recommendation_selects_focus_for_bid_without_openai(self, openai):
-        for phrase, pickup in (("Найди выгодный заказ", "Туймаада"),
-                               ("Найди выгодный заказ по пути в Сайсары", "Театр")):
+        for phrase, pickup, order, bid in (("Найди выгодный заказ", "Туймаада", "market", 500),
+                                           ("Найди выгодный заказ по пути в Сайсары", "Театр", "theatre", 620)):
             result = run_demo(self.context, transcript=phrase)
             self.assertIn(pickup, result["answer"])
+            self.assertEqual(result["log_details"], {"action": "recommend", "order_id": order, "bid": bid})
             self.context.update(revision=result["state"]["revision"], request_id=uuid4())
-        state = run_demo(self.context, transcript="Ставь 500")["state"]
+        result = run_demo(self.context, transcript="Ставь 500")
+        self.assertEqual(result["log_details"], {"action": "info", "order_id": "theatre", "bid": 500})
+        state = result["state"]
         self.assertEqual((state["order"], state["price"]), ("theatre", 500))
         openai.assert_not_called()
 
@@ -213,3 +217,81 @@ class HarnessTests(TestCase):
         self.assertEqual(self.turn()["status"], "partial")
         self.assertEqual(create.call_count, 3)
         self.assertEqual(create.call_args.kwargs["tools"], [])
+    def test_common_trip_phrases_use_local_state_and_prepared_replies(self, openai):
+        for transcript, expected in (
+            ("Можешь принять заказ за 500 рублей?", "pickup"),
+            ("Ну, на месте.", "waiting"),
+            ("Я приехал. Можем начать поездку?", "trip"),
+            ("На месте.", "trip"),
+            ("Мы завершили поездку.", "completed"),
+            ("Поставь 5 звёзд.", "offer"),
+        ):
+            result = run_demo(self.context, transcript=transcript)
+            self.assertEqual(result["state"]["stage"], expected, transcript)
+            self.assertTrue(result.get("audio_url"), transcript)
+            self.context.update(revision=result["state"]["revision"], request_id=uuid4())
+        self.assertEqual(result["state"]["ratings"], {"market": 5})
+        self.assertTrue(run_demo(self.context, transcript="Можешь помолчать?")["end_conversation"])
+        openai.assert_not_called()
+
+    def test_recommendation_and_combined_bid_do_not_call_model(self, openai):
+        events = list(demo_events(self.context, transcript="Найди выгодный заказ"))
+        self.assertEqual([name for name, _ in events], ["answer"])
+        recommendation = events[0][1]
+        self.assertEqual(recommendation["status"], "ok")
+        self.assertIn("Туймаада", recommendation["answer"])
+
+        self.context.update(revision=recommendation["state"]["revision"], request_id=uuid4())
+        command = "Возьми заказ и ставь 500"
+        bid = run_demo(self.context, transcript=command)
+        self.assertEqual(bid["status"], "ok")
+        self.assertEqual((bid["state"]["order"], bid["state"]["price"]), ("market", 500))
+        self.assertEqual(run_demo(self.context, transcript=command), bid)
+        openai.assert_not_called()
+
+    def test_combined_bid_clarifies_order_without_calling_model(self, openai):
+        first = run_demo(self.context, transcript="Возми заказ и поставь пятьсот рублей")
+        self.assertIn("Какой заказ", first["answer"])
+        self.assertEqual(first["state"]["stage"], "offer")
+        self.context.update(revision=first["state"]["revision"], request_id=uuid4())
+        bid = run_demo(self.context, transcript="У театра")
+        self.assertEqual((bid["state"]["order"], bid["state"]["price"]), ("theatre", 500))
+        openai.assert_not_called()
+
+    def test_local_bid_correction_requires_a_complete_absolute_amount(self, openai):
+        result = run_demo(self.context, transcript="Найди выгодный заказ")
+        self.context.update(revision=result["state"]["revision"], request_id=uuid4())
+        for transcript in ("Предложи…", "Предложи 500, нет…", "Предложи 500, нет, давай на 50 больше"):
+            result = run_demo(self.context, transcript=transcript)
+            self.assertEqual(result["answer"], "Какую итоговую сумму предложить?")
+            self.assertEqual(result["state"]["stage"], "offer")
+            self.context.update(revision=result["state"]["revision"], request_id=uuid4())
+        result = run_demo(self.context, transcript="Предложи 500… нет, 550")
+        self.assertEqual((result["state"]["order"], result["state"]["price"]), ("market", 550))
+        openai.assert_not_called()
+
+    def test_accept_at_a_price_does_not_submit_a_different_price(self, openai):
+        result = run_demo(self.context, transcript="Прими заказ за 550 рублей")
+        self.assertEqual(result["answer"], "Нет доступного заказа за эту цену.")
+        self.assertEqual((result["state"]["stage"], result["state"]["price"]), ("offer", 0))
+        openai.assert_not_called()
+
+    def test_whisper_noun_requires_a_correction_to_execute_a_bid(self, openai):
+        result = run_demo(self.context, transcript="Найди выгодный заказ")
+        self.context.update(revision=result["state"]["revision"], request_id=uuid4())
+        for transcript in ("Предложение 500", "Предложение 500, нет, на 50 больше"):
+            result = run_demo(self.context, transcript=transcript)
+            self.assertEqual(result["answer"], "Какую итоговую сумму предложить?")
+            self.assertEqual(result["state"]["stage"], "offer")
+            self.context.update(revision=result["state"]["revision"], request_id=uuid4())
+        result = run_demo(self.context, transcript="Предложение 500 Нет, 550")
+        self.assertEqual((result["state"]["order"], result["state"]["price"]), ("market", 550))
+        self.assertTrue(result.get("audio_url"))
+        openai.assert_not_called()
+
+    def test_short_end_is_limited_to_complete_lookups(self, openai):
+        for phrase in ("Какой заказ лучше?", "Где больше заказов?", "Покажи Сайсары"):
+            self.assertTrue(can_confirm_early(phrase), phrase)
+        for phrase in ("Предложи", "Предложи 500", "Прими заказ за 500", "Я на месте",
+                       "Заверши поездку", "Поехали туда", "Найди заказ и возьми его"):
+            self.assertFalse(can_confirm_early(phrase), phrase)
