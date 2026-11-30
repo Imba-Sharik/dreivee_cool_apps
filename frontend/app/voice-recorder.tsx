@@ -11,11 +11,16 @@ import { useVoiceInput } from "./use-voice-input";
 import { startVoiceTiming } from "./voice-timing";
 import type { VoiceTiming } from "./voice-timing";
 import { endsConversation, farewell, farewellClip, waitForFarewell } from "./conversation-end";
-import { DriverOrders, useDemoRide } from "./demo-order";
+import { DriverOrders, useDemoRide, type ReplaySession } from "./demo-order";
 import greetings from "../public/voice/greetings.json";
+import { createLogEntry, startDemoLog, type LogDetails } from "./demo-log";
 
-export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
+export function VoiceRecorder({ apiOrigin, replaySession }: { apiOrigin: string; replaySession?: ReplaySession }) {
   const workspace = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const replay = replaySession?.state.replay;
+    startDemoLog(replay && replaySession ? { ...replay, session: replaySession.session } : undefined);
+  }, [replaySession]);
   useEffect(() => {
     const viewport = window.visualViewport;
     const shell = workspace.current?.closest<HTMLElement>(".drive-shell");
@@ -37,7 +42,7 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [endingConversation, setEndingConversation] = useState(false);
   const greetingIndex = useRef(0);
-  const ride = useDemoRide(apiOrigin);
+  const ride = useDemoRide(apiOrigin, replaySession);
   useEffect(() => {
     if (!ride.demand) return;
     setAssistantOpen(false);
@@ -65,8 +70,11 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
   const [retry, setRetry] = useState(0);
   const [stopPending, setStopPending] = useState(false);
   const [stopRequested, setStopRequested] = useState(false);
-  const [announcements, setAnnouncements] = useState<{text: string; url?: string}[]>([]);
-  const sayNext = useEffectEvent(({ text, url }: typeof announcements[number]) => { void play(text, undefined, undefined, url); });
+  const [announcements, setAnnouncements] = useState<{text: string; url?: string; details?: LogDetails}[]>([]);
+  const sayNext = useEffectEvent(({ text, url, details }: typeof announcements[number]) => {
+    const log = createLogEntry(crypto.randomUUID(), undefined, details);
+    void play(text, undefined, undefined, url, undefined, log);
+  });
   useEffect(() => {
     if (active && !speaking && !processing && announcements.length) {
       sayNext(announcements[0]);
@@ -79,10 +87,10 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
       setStopRequested(false);
     }
   }, [mode?.enabled]);
-  function report(result: {answer: string; tts_text?: string; audio_url?: string}) {
+  function report(result: {answer: string; tts_text?: string; audio_url?: string; log_details?: LogDetails}) {
     const text = result.tts_text || result.answer;
     conversation.announce(result.answer, text, result.audio_url);
-    if (active) setAnnouncements(previous => [...previous, { text, url: result.audio_url }]);
+    if (active) setAnnouncements(previous => [...previous, { text, url: result.audio_url, details: result.log_details }]);
   }
   const hasMode = Boolean(mode?.enabled || mode?.configuring);
   const panelOpen = active || assistantOpen;
@@ -105,7 +113,7 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
     if (!canAdvance || processing || stopPending) return;
     const timer = window.setTimeout(() => void runStep(), ride.error ? 5000 : mode?.offer ? 2200 : 650);
     return () => window.clearTimeout(timer);
-  }, [canAdvance, ride.revision, offeredOnWay, processing, stopPending, retry, mode?.offer, ride.error]);
+  }, [canAdvance, ride.revision, offeredOnWay, processing, stopPending, retry, mode?.offer?.order, mode?.offer?.price, ride.error]);
 
   async function disableMode(announce: boolean) {
     if (stopping.current) return;
@@ -147,6 +155,7 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
     const context = ride.context();
     async function dispatch(transcript: string, timing: VoiceTiming) {
       if (id !== session.current) return timing.finish("cancelled");
+      timing.log.command(transcript);
       if (!endsConversation(transcript)) {
         void conversation.send(transcript, context, timing);
         return;

@@ -5,6 +5,12 @@ export default {
     return [{
       source: "/voice/:name([a-f0-9]{24}).mp3",
       headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+    }, {
+      source: "/shortcuts/drivee.shortcut",
+      headers: [
+        { key: "Content-Type", value: "application/octet-stream" },
+        { key: "Content-Disposition", value: "attachment; filename=Drivee.shortcut; filename*=UTF-8''" + encodeURIComponent("Драйви.shortcut") },
+      ],
     }];
   },
   async rewrites() {

@@ -71,6 +71,7 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
       }, voiceActive) : await answerVoiceTranscript(payload, { baseURL: apiOrigin });
       timing?.answerReady();
       if (result.state) ride.sync(result.state);
+      if (result.log_details) timing?.log.details(result.log_details);
       if (result.status === "ok" && result.answer.trim()) {
         reply = result.answer;
         speech = result.tts_text?.trim() || reply;

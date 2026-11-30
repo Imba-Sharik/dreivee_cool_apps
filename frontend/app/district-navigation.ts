@@ -22,7 +22,7 @@ export type DistrictDrive = {
   exitName?: string;
   coordinates: RidePoint[];
   startedAt: number;
-  orderId?: keyof typeof rideRoutes;
+  orderId?: string;
   phase: "driving" | "offered" | "skipped";
 };
 
