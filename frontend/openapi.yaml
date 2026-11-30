@@ -455,6 +455,15 @@ components:
     DemoCommandRequestRequest:
       type: object
       properties:
+        driver_position:
+          type: array
+          items:
+            type: number
+            format: double
+            maximum: 180
+            minimum: -180
+          maxItems: 2
+          minItems: 2
         session:
           type: string
           format: uuid
@@ -507,6 +516,15 @@ components:
     DemoContextRequest:
       type: object
       properties:
+        driver_position:
+          type: array
+          items:
+            type: number
+            format: double
+            maximum: 180
+            minimum: -180
+          maxItems: 2
+          minItems: 2
         session:
           type: string
           format: uuid
@@ -558,6 +576,10 @@ components:
       properties:
         answer:
           type: string
+        tts_text:
+          type: string
+        audio_url:
+          type: string
         state:
           $ref: '#/components/schemas/DemoSnapshot'
       required:
@@ -607,6 +629,12 @@ components:
     EarningsMode:
       type: object
       properties:
+        work_area:
+          type: string
+          nullable: true
+        home_direction:
+          type: string
+          nullable: true
         enabled:
           type: boolean
         configuring:
@@ -740,6 +768,8 @@ components:
         answer:
           type: string
         tts_text:
+          type: string
+        audio_url:
           type: string
         status:
           $ref: '#/components/schemas/VoiceAssistantResponseStatusEnum'

@@ -53,6 +53,7 @@ class VoiceTiming(serializers.Serializer):
     provider_stt_ms = serializers.IntegerField(min_value=0, required=False)
     answer_ms = serializers.IntegerField(min_value=0, required=False)
     audio_start_ms = serializers.IntegerField(min_value=0, required=False)
+    audio_source = serializers.ChoiceField(choices=["clip", "tts"], required=False)
     elapsed_ms = serializers.IntegerField(min_value=0)
 
 
@@ -98,6 +99,7 @@ class VoiceAnswerResponse(serializers.Serializer):
     state = DemoSnapshot(required=False)
     answer = serializers.CharField()
     tts_text = serializers.CharField(required=False)
+    audio_url = serializers.CharField(required=False)
     status = serializers.ChoiceField(choices=["ok", "partial"])
 
 

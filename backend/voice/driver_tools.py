@@ -36,7 +36,7 @@ TOOL_GROUPS = {
         DriverTool("cancel", "Отменить черновик сообщения или ожидающее уточнение заказа."),
     ),
     "earnings": (
-        DriverTool("earnings_configure", "Включить автоотклики по просьбе водителя или изменить условия режима заработка. Неназванные условия передать как null.", ("min_fare", "max_pickup")),
+        DriverTool("earnings_configure", "Настроить автоотклики. work_area — подача и высадка внутри района, home_direction — поездки по пути в район. Неназванные условия передать как null.", ("min_fare", "max_pickup", "work_area", "home_direction")),
         DriverTool("earnings_stop", "Выключить режим заработка по просьбе водителя."),
         DriverTool("earnings_clarify", "Приостановить автоотклики и уточнить непонятное или неподдерживаемое условие водителя."),
         DriverTool("earnings_status", "Сообщить, доступен ли режим заработка, включён ли он и как его включить."),
@@ -62,6 +62,8 @@ PARAMETERS = {
     "hour": {"type": ["integer", "null"], "minimum": 0, "maximum": 23, "description": "Начало часового интервала по местному времени."},
     "period": {"type": "integer", "enum": [0, 30]},
     "district": {"type": ["string", "null"], "enum": [*DISTRICTS, None]},
+    "work_area": {"type": ["string", "null"], "enum": [*DISTRICTS, None]},
+    "home_direction": {"type": ["string", "null"], "enum": [*DISTRICTS, None]},
     "order": {"type": ["string", "null"], "enum": [*ORDERS, None],
               "description": "ID указанного заказа. Если заказ не назван, передай null."},
     "value": {"type": "integer"},
@@ -98,7 +100,15 @@ def command_from_tool(tool, arguments):
         raise AssistantUnavailable("Invalid message text")
     if tool.action == "earnings_configure":
         limits = {key: val for key, val in arguments.items() if val is not None}
-        for key, val in limits.items():
+        if limits.get("work_area") and limits.get("home_direction"):
+            return {"action": "earnings_clarify"}
+        for key in ("work_area", "home_direction"):
+            if key in limits and (not isinstance(limits[key], str) or limits[key] not in DISTRICTS):
+                return {"action": "earnings_clarify"}
+        for key in ("min_fare", "max_pickup"):
+            if key not in limits:
+                continue
+            val = limits[key]
             if type(val) is not int or not 1 <= val <= (100000 if key == "min_fare" else 120):
                 return {"action": "earnings_clarify"}
         return {"action": tool.action, **limits}

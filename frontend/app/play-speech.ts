@@ -47,8 +47,37 @@ async function appendStream(source: MediaSource, body: ReadableStream<Uint8Array
   }
 }
 
-export async function playSpeech(audio: HTMLAudioElement, apiOrigin: string, text: string, controller: AbortController, previous?: Promise<void>, onPlaying?: () => void) {
+export async function playSpeech(audio: HTMLAudioElement, apiOrigin: string, text: string, controller: AbortController,
+  previous?: Promise<void>, onPlaying?: (source: "clip" | "tts") => void, clipUrl?: string) {
   const { signal } = controller;
+  if (clipUrl && /^\/voice\/[a-f0-9]{24}\.mp3$/.test(clipUrl)) {
+    await previous;
+    signal.throwIfAborted();
+    let started = false;
+    const attempt = new AbortController();
+    const cancel = () => attempt.abort();
+    signal.addEventListener("abort", cancel, { once: true });
+    audio.src = clipUrl;
+    const source = audio.src;
+    try {
+      await Promise.all([
+        waitForEvent(audio, "ended", attempt.signal),
+        audio.play().then(() => {
+          attempt.signal.throwIfAborted();
+          started = true;
+          onPlaying?.("clip");
+        }),
+      ]);
+      return;
+    } catch (error) {
+      if (signal.aborted || started || (error instanceof DOMException && error.name === "NotAllowedError")) throw error;
+      // A stale or missing asset can occur during a rolling deployment. Speak the same text.
+    } finally {
+      if (audio.src === source) audio.pause();
+      attempt.abort();
+      signal.removeEventListener("abort", cancel);
+    }
+  }
   const payload: SynthesizeVoiceMutationRequest = { text };
   const response = await fetch(`${apiOrigin}/api/voice/synthesize/`, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), signal,
@@ -64,7 +93,10 @@ export async function playSpeech(audio: HTMLAudioElement, apiOrigin: string, tex
     const ended = waitForEvent(audio, "ended", signal);
     const appended = source ? appendStream(source, response.body, signal) : Promise.resolve();
     audio.src = url;
-    await Promise.all([appended, ended, audio.play().then(onPlaying)]);
+    await Promise.all([appended, ended, audio.play().then(() => {
+      signal.throwIfAborted();
+      onPlaying?.("tts");
+    })]);
   } finally {
     if (audio.src === url) audio.pause();
     URL.revokeObjectURL(url);

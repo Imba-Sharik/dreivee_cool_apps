@@ -2,6 +2,7 @@
   "name": "drive-assistant-frontend",
   "private": true,
   "scripts": {
+    "test:clips": "node --test tests/prepared-speech.test.mjs tests/voice-assets.test.mjs",
     "test:voice": "node --test tests/voice-session.test.cjs",
     "predev": "npm run api:generate",
     "dev": "next dev",

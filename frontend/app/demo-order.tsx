@@ -130,6 +130,7 @@ export function useDemoRide(apiOrigin: string) {
     const route = currentDrive.current;
     return { session: session.current, revision: revision.current, request_id: crypto.randomUUID(),
       ...mapSelection.current, district_drive: Boolean(route),
+      driver_position: route ? drivePosition(route, Date.now()) : position,
       enroute_order: route?.phase === "offered" ? route.orderId : undefined };
   }
 

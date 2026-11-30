@@ -43,16 +43,46 @@ class HarnessTests(TestCase):
 
     def test_conversational_request_enables_auto_replies(self, openai):
         create = openai.return_value.__enter__.return_value.responses.create
-        create.return_value = tool_call("earnings_configure", '{"min_fare":600,"max_pickup":null}')
+        create.return_value = tool_call("earnings_configure", '{"min_fare":600,"max_pickup":null,"work_area":null,"home_direction":null}')
         result = run_demo(self.context, transcript="Давай ты сама будешь откликаться от шестисот рублей.")
         self.assertTrue(result["state"]["earnings"]["enabled"])
         self.assertEqual(result["state"]["earnings"]["min_fare"], 600)
         self.assertIsNone(result["state"]["earnings"]["max_pickup"])
         create.assert_called_once()
 
+    def test_recommendation_reads_shift_before_selecting_focus_for_bid(self, openai):
+        create = openai.return_value.__enter__.return_value.responses.create
+        create.side_effect = [
+            tool_call("get_driver_preferences"),
+            tool_call("get_available_orders", call_id="call_2"),
+            SimpleNamespace(status="completed", output=[], output_text='{"order":"theatre"}'),
+        ]
+        result = run_demo(self.context, transcript="Найди выгодный заказ по пути в Сайсары")
+        self.assertIn("Театр", result["answer"])
+        self.assertEqual(result["state"]["stage"], "offer")
+        first, second, last = [call.kwargs for call in create.call_args_list]
+        self.assertEqual({tool["name"] for tool in first["tools"]}, {"get_driver_preferences", "get_available_orders"})
+        self.assertEqual(json.loads(second["input"][-1]["output"])["preferences"]["requested_direction"], "Сайсары")
+        self.assertEqual(list(json.loads(last["input"][-1]["output"])["candidates"]), ["theatre"])
+        self.assertEqual(last["tools"], [])
+        self.context.update(revision=result["state"]["revision"], request_id=uuid4())
+        state = run_demo(self.context, transcript="Ставь 500")["state"]
+        self.assertEqual((state["order"], state["price"]), ("theatre", 500))
+        self.assertEqual(create.call_count, 3)
+
+    def test_recommendation_uses_current_position_and_asks_for_unknown_home(self, openai):
+        for phrase, expected in (("Найди выгодный заказ по пути домой", "Назови район"),
+                                 ("Найди заказ по пути в Москву", "Не нашла"),
+                                 ("Найди заказ по пути в Сайсары", "Подходящих заказов пока нет")):
+            self.context.update(driver_position=[129.677, 62.023], request_id=uuid4())
+            result = run_demo(self.context, transcript=phrase)
+            self.assertIn(expected, result["answer"])
+            self.context["revision"] = result["state"]["revision"]
+        openai.assert_not_called()
+
     def test_model_cannot_start_with_invalid_limit(self, openai):
         create = openai.return_value.__enter__.return_value.responses.create
-        create.return_value = tool_call("earnings_configure", '{"min_fare":-500,"max_pickup":null}')
+        create.return_value = tool_call("earnings_configure", '{"min_fare":-500,"max_pickup":null,"work_area":null,"home_direction":null}')
         result = self.turn()
         self.assertFalse(result["state"]["earnings"]["enabled"])
         self.assertTrue(result["state"]["earnings"]["configuring"])
