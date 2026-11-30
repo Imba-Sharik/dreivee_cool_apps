@@ -35,6 +35,7 @@ def recommendation_options(state, cmd, origin, on_route, enroute_order):
     if cmd.get("needs_direction") and not direction and not (on_route and not cmd.get("home_requested")):
         return {}, "Назови район, например «Найди заказ по пути в Сайсары»."
     choices = {}
+    missing_coordinates = False
     orders = order_book(state)
     for key in state["visible"]:
         item = orders[key]
@@ -42,16 +43,22 @@ def recommendation_options(state, cmd, origin, on_route, enroute_order):
             continue
         if not work_area.matches({"work_area": mode.get("work_area")}, item, origin):
             continue
-        if direction and not work_area.matches({"home_direction": direction}, item, origin):
-            continue
         bid = max(item["fare"], mode.get("min_fare") or 0)
         if bid > item["counter_limit"] or (mode.get("max_pickup") and item["pickup_minutes"] > mode["max_pickup"]):
             continue
+        if direction:
+            if not item.get("pickup_point") or not item.get("dropoff_point"):
+                missing_coordinates = True
+                continue
+            if not work_area.matches({"home_direction": direction}, item, origin):
+                continue
         minutes = item["pickup_minutes"] + item["trip_minutes"]
         choices[key] = dict(pickup=item["pickup"], destination=item["destination"], fare=item["fare"],
                             pickup_area=item["pickup_area"], dropoff_area=item["dropoff_area"],
                             bid=bid, pickup_minutes=item["pickup_minutes"], minutes=minutes,
                             rubles_per_hour=round(bid * 60 / minutes, 2))
+    if not choices and missing_coordinates:
+        return {}, "Не могу проверить, какие заказы по пути: в данных не хватает координат подачи или высадки."
     return choices, "Подходящих заказов пока нет."
 
 
@@ -78,6 +85,19 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, or
     order = orders.get(current, {})
     value = cmd.get("value")
     mode = state.setdefault("earnings", earnings.initial_mode())
+    if "replay" in state and "completed_fares" not in state:
+        # Earlier sessions did not retain fares after rating. A completed trip still has its price.
+        state["completed_fares"] = {current: state["price"]} if stage == "completed" and current else {}
+        state["income_history_incomplete"] = bool(set(state.get("replay_hidden", ())) - {current} or state["ratings"])
+    if action == "shift_income":
+        total = sum(state.get("completed_fares", {}).values())
+        if state.get("income_history_incomplete"):
+            return f"По учтённым поездкам — {total} ₽. За начало смены история неполная."
+        if state.get("replay", {}).get("shift_id"):
+            return f"За завершённые поездки в демофрагменте — {total} ₽."
+        return f"За завершённые поездки в этой смене — {total} ₽."
+    if action == "missing_order_position":
+        return "Второй заявки сейчас нет." if value == 1 else "В ленте сейчас нет заявок."
     if action == "clarify_bid":
         return "Какую итоговую сумму предложить?"
     if action == "clarify_finish":
@@ -118,7 +138,7 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, or
             target = max(choices, key=lambda key: choices[key]["rubles_per_hour"])
         state.update(focus=target, pending=None)
         item = choices[target]
-        pickup = f'Заказ {target}, подача — {item["pickup"]}' if "replay" in state else item["pickup"]
+        pickup = f'Заказ {target}, подача — {item["pickup"]}' if target.isdecimal() else item["pickup"]
         if item["bid"] > item["fare"]:
             return f'{pickup}. Предложи {item["bid"]} рублей, всего {item["minutes"]} минут с подачей.'
         return f'{pickup}. {item["fare"]} рублей за {item["minutes"]} минут с подачей.'
@@ -130,7 +150,7 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, or
                 return "По пути показана другая заявка."
         target = cmd.get("order") or (enroute_order if on_district_route else state["focus"])
         notices = state.get("notification_ids", ())
-        if not target and len(notices) == 1:
+        if not target and len(notices) == 1 and state.get("replay", {}).get("shift_id"):
             target = notices[0]
         if not visible:
             return "Пока нет доступных заказов."
@@ -148,7 +168,7 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, or
             target = visible[0]
         if not target:
             state["pending"] = cmd
-            return "Назови номер заказа." if "replay" in state else "Какой заказ: у Туймаады или у театра?"
+            return "Назови номер заказа." if state.get("replay", {}).get("shift_id") else "Какой заказ: у Туймаады или у театра?"
         if target not in visible:
             return "Этот заказ уже недоступен."
         state["pending"] = None
@@ -160,7 +180,7 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, or
             return "Назови ставку от 1 до 100000 рублей."
         item = orders[target]
         price = value if action == "bid" else item["fare"]
-        if on_district_route:
+        if on_district_route or "replay" in state:
             mode["offer"] = {"order": target, "price": price}
             return f"Отклик на {price} рублей отправлен. Ждём пассажира."
         state.update(stage="pickup", order=target, focus=target, price=price, messages=[], draft=None)
@@ -174,6 +194,8 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, or
         state["stage"] = "trip"
         return f'Поездка началась. Едем: {order["destination"]}.'
     if action == "finish" and stage == "trip":
+        if "replay" in state:
+            state["completed_fares"][current] = state["price"]
         state.update(stage="completed", draft=None)
         if current in visible:
             visible.remove(current)

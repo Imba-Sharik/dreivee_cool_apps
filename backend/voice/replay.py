@@ -4,17 +4,89 @@ import json
 import os
 import time
 from bisect import bisect_right
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import lru_cache
 from math import ceil
 from pathlib import Path
 
+from django.db import connection, DatabaseError
+from rest_framework.exceptions import APIException
 
-NOTIFICATION_LIFETIME = 8
+from .history import HistoryUnavailable, replay_frames
+from .demo_ride import ORDERS
+
+
+NOTIFICATION_LIFETIME = 15
 
 
 def instant(value):
     return datetime.fromisoformat(value)
+
+
+class ArchiveUnavailable(APIException):
+    status_code = 503
+    default_detail = "Архив смен временно недоступен."
+
+
+def archive_rows(query, parameters):
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute(query, parameters)
+            columns = [column[0] for column in cursor.description]
+            return [dict(zip(columns, row)) for row in cursor.fetchall()]
+    except DatabaseError as exc:
+        raise ArchiveUnavailable() from exc
+
+
+def archive_shift(shift_id):
+    rows = archive_rows("""
+        SELECT shift_id, driver_id, shift_start, shift_end, rides, earnings
+        FROM drivee_data.shifts WHERE shift_id = %s
+    """, [shift_id])
+    if not rows:
+        return None
+    row = rows[0]
+    start = row.pop("shift_start")
+    finish = row.pop("shift_end")
+    return {**row, "start": start.isoformat(" "), "end": finish.isoformat(" "),
+            "preview_end": min(finish, start + timedelta(minutes=10)).isoformat(" ")}
+
+
+def replay_order(row):
+    key = str(row["order_id"])
+    return {
+        "id": key, "passenger": f"Заказ №{key}", "pickup": f'Зона {row["from_zone"]}',
+        "destination": f'Зона {row["to_zone"]}', "meeting": f'Подача в зоне {row["from_zone"]}',
+        "pickup_area": row["from_zone"], "dropoff_area": row["to_zone"],
+        "pickup_point": None, "dropoff_point": None,
+        "fare": int(row["passenger_price"]), "suggested_fare": int(row["recommended_price"] or row["passenger_price"]),
+        "counter_limit": 100000, "trip_minutes": max(1, ceil(int(row["trip_duration_s"]) / 60)),
+    }
+
+
+@lru_cache(maxsize=2)
+def archive_slice(shift_id, start_text, end_text):
+    start, end = instant(start_text), instant(end_text)
+    try:
+        frames = replay_frames(shift_id, start, end)
+    except HistoryUnavailable as exc:
+        raise ArchiveUnavailable("Не удалось прочитать снимки ленты. Попробуйте ещё раз.") from exc
+    rows = archive_rows("""
+        SELECT sent_ts, order_id, pickup_m, price FROM drivee_data.smart_notifications
+        WHERE shift_id = %s AND sent_ts >= %s AND sent_ts < %s ORDER BY sent_ts, order_id
+    """, [shift_id, start, end])
+    notices = [((row["sent_ts"] - start).total_seconds(), str(row["order_id"]), row["pickup_m"], row["price"]) for row in rows]
+    ids = {int(key) for _, pairs in frames for key, _ in pairs}
+    ids.update(row["order_id"] for row in rows)
+    orders = {}
+    if ids:
+        for row in archive_rows("""
+            SELECT order_id, created_ts, from_zone, to_zone, passenger_price, recommended_price, trip_duration_s
+            FROM drivee_data.orders WHERE order_id = ANY(%s)
+        """, [sorted(ids)]):
+            orders[str(row["order_id"])] = ((row["created_ts"] - start).total_seconds(), replay_order(row))
+    meta = {"shift_id": shift_id, "start": start_text, "end": end_text}
+    return meta, orders, frames, [stamp for stamp, _ in frames], notices
 
 
 @lru_cache(maxsize=2)
@@ -33,15 +105,7 @@ def load(folder):
     orders = {}
     for row in rows("orders.csv"):
         key = row["order_id"]
-        order = {
-            "id": key, "passenger": f"Заказ №{key}", "pickup": f'Зона {row["from_zone"]}',
-            "destination": f'Зона {row["to_zone"]}', "meeting": f'Подача в зоне {row["from_zone"]}',
-            "pickup_area": row["from_zone"], "dropoff_area": row["to_zone"],
-            "pickup_point": None, "dropoff_point": None,
-            "fare": int(row["passenger_price"]), "suggested_fare": int(row["recommended_price"]),
-            "counter_limit": 100000, "trip_minutes": max(1, ceil(int(row["trip_duration_s"]) / 60)),
-        }
-        orders[key] = (seconds(row["created_ts"]), order)
+        orders[key] = (seconds(row["created_ts"]), replay_order(row))
     frames = []
     for row in rows("feed_snapshots.csv"):
         ids = row["order_ids"].split(";") if row["order_ids"] else []
@@ -53,34 +117,91 @@ def load(folder):
     return metadata, orders, frames, [frame[0] for frame in frames], notifications
 
 
-def configured_slice():
+@lru_cache(maxsize=32)
+def _metadata(manifest, mtime):
+    meta = json.loads(manifest.read_text(encoding="utf-8"))
+    return {key: meta[key] for key in ("shift_id", "start", "end")}
+
+
+def shift_catalog():
+    """Mounted slices can extend or replace the small, bundled case samples."""
+    sources = {}
+    roots = [Path(__file__).with_name("shift_samples")]
     directory = os.getenv("DRIVEE_REPLAY_DIR", "").strip()
-    return load(directory) if directory else None
+    if directory:
+        roots.append(Path(directory))
+    for root in roots:
+        for manifest in [*sorted(root.glob("*/sample.json")), root / "sample.json"]:
+            if not manifest.is_file():
+                continue
+            meta = _metadata(manifest, manifest.stat().st_mtime_ns)
+            sources[int(meta["shift_id"])] = (manifest.parent, meta)
+    return sources
+
+
+def configured_slice(shift_id):
+    entry = shift_catalog().get(shift_id)
+    return load(entry[0]) if entry else None
+
+
+def demo_timeline(replay, elapsed):
+    # Both demo passengers appear at opening. Later arrivals are staggered.
+    cycle = int(elapsed // 20) * 20
+    orders = {key: (0, {**item, "id": key, "suggested_fare": item["counter_limit"]}) for key, item in ORDERS.items()}
+    frames = [(cycle, (("theatre", 2400),))]
+    arrival = 0 if not cycle else cycle + 5
+    notices = [(arrival, "market", 1200, ORDERS["market"]["fare"])]
+    # At a cycle boundary the previous notification has just expired.
+    return replay, orders, frames, [cycle], notices
+
+
+def demo_clock(now):
+    start = datetime.fromtimestamp(now)
+    return {"shift_id": 0, "start": start.isoformat(" ", timespec="seconds"),
+            "end": (start + timedelta(days=1)).isoformat(" ", timespec="seconds"), "started_at": now}
+
+
+def event_clock(state, now):
+    """Resolve relative event dates against the displayed CSV shift clock."""
+    shift = state.get("replay")
+    if not shift or not shift["shift_id"]:
+        return now
+    elapsed = timedelta(seconds=max(0, now.timestamp() - shift["started_at"]))
+    clock = min(instant(shift["start"]) + elapsed, instant(shift["end"]))
+    return clock if clock.tzinfo else clock.replace(tzinfo=now.tzinfo)
 
 
 def refresh(state, now=None):
     replay = state.get("replay")
     if not replay:
         return
-    dataset = configured_slice()
+    now = time.time() if now is None else now
+    elapsed = max(0, now - replay["started_at"])
+    demo = replay["shift_id"] == 0
+    if replay.get("archive"):
+        dataset = archive_slice(replay["shift_id"], replay["start"], replay["end"])
+    else:
+        dataset = demo_timeline(replay, elapsed) if demo else configured_slice(replay["shift_id"])
     if dataset is None:
         state.update(visible=[], notification_ids=[])
         return
     metadata, orders, frames, frame_times, notices = dataset
-    elapsed = max(0, (time.time() if now is None else now) - replay["started_at"])
-    ended = elapsed >= (instant(metadata["end"]) - instant(metadata["start"])).total_seconds()
+    duration = (instant(metadata["end"]) - instant(metadata["start"])).total_seconds()
+    ended = not demo and elapsed >= duration
     index = bisect_right(frame_times, elapsed) - 1
     hidden = set(state.get("replay_hidden", ()))
     visible = []
     notification_ids = []
     details = {}
 
-    def add(key, distance, smart_price=None):
+    def add(key, distance, smart_price=None, expires_at=None):
         if key in details or key in hidden or key not in orders or orders[key][0] > elapsed:
             return
-        order = {**orders[key][1], "pickup_m": distance, "pickup_minutes": max(1, ceil(distance / 333))}
+        record = orders[key][1]
+        order = {**record, "pickup_m": distance, "pickup_minutes": record.get("pickup_minutes", max(1, ceil(distance / 333)))}
         if smart_price is not None:
             order["fare"] = smart_price
+            order["notification_expires_at_ms"] = expires_at
             notification_ids.append(key)
         order["suggested_fare"] = max(order["fare"], order["suggested_fare"])
         details[key] = order
@@ -89,10 +210,51 @@ def refresh(state, now=None):
     if not ended:
         for sent, key, distance, price in reversed(notices):
             if sent <= elapsed < sent + NOTIFICATION_LIFETIME:
-                add(key, distance, price)
+                add(key, distance, price, round((replay["started_at"] + sent + NOTIFICATION_LIFETIME) * 1000))
+        # The opening demo shows three timed cards using orders already in the first feed.
+        if metadata["shift_id"] == 70736 and frames and 0 <= elapsed < NOTIFICATION_LIFETIME:
+            opening_deadline = round((replay["started_at"] + NOTIFICATION_LIFETIME) * 1000)
+            for key, distance in frames[0][1]:
+                if len(notification_ids) >= 3:
+                    break
+                if key in orders and orders[key][0] <= 0 and frames[0][0] <= 0:
+                    add(key, distance, orders[key][1]["fare"], opening_deadline)
         if index >= 0:
+            starts = {}
+            present = {key for key, _ in frames[index][1]}
+            for i in range(index, -1, -1):
+                timestamp, entries = frames[i]
+                present.intersection_update(key for key, _ in entries)
+                if not present:
+                    break
+                for key in present:
+                    starts[key] = max(0, timestamp)
+                if timestamp <= elapsed - NOTIFICATION_LIFETIME:
+                    break
             for key, distance in frames[index][1]:
+                if key in details or key not in orders:
+                    continue
+                appeared = max(starts[key], orders[key][0])
+                if elapsed >= appeared + NOTIFICATION_LIFETIME:
+                    continue
                 add(key, distance)
+                if key in details:
+                    start_ms = round((replay["started_at"] + appeared) * 1000)
+                    details[key].update(feed_started_at_ms=start_ms,
+                                        feed_expires_at_ms=start_ms + NOTIFICATION_LIFETIME * 1000)
+    # An opened fare sheet reserves this occurrence, even after the CSV feed moves.
+    for key, saved in state.get("fare_reservations", {}).items():
+        item = saved["item"]
+        deadline = item.get("notification_expires_at_ms") or item["feed_expires_at_ms"]
+        if key in hidden or ("fare_paused_at_ms" not in item and now * 1000 >= deadline):
+            continue
+        if key not in visible:
+            visible.insert(0, key)
+        details[key] = item.copy()
+        if "notification_expires_at_ms" in item and key not in notification_ids:
+            notification_ids.append(key)
+        if "notification_expires_at_ms" not in item and key in notification_ids:
+            notification_ids.remove(key)
     # Keep the accepted route and submitted offer readable after the feed moves.
     previous = state.get("orders", {})
     submitted = (state.get("earnings", {}).get("offer") or {}).get("order")

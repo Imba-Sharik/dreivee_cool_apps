@@ -39,22 +39,22 @@ function MovingCar({ coordinates, startedAt, duration }: { coordinates: RidePoin
   </MapRoute>;
 }
 
-function RideCamera({ coordinates, previewing }: { coordinates: RidePoint[]; previewing: boolean }) {
+function RideCamera({ coordinates, accountForFeed }: { coordinates: RidePoint[]; accountForFeed: boolean }) {
   const { map } = useMap();
   useEffect(() => {
     if (!map) return;
-    const feed = previewing ? map.getContainer().closest(".ride-workspace")?.querySelector(".order-feed") : null;
+    const feed = accountForFeed ? map.getContainer().closest(".ride-workspace")?.querySelector(".order-feed") : null;
     const frame = () => {
       const { clientHeight: height, clientWidth: width } = map.getContainer();
       if (!height || !width) return;
+      const overlap = feed ? Math.max(0, feed.getBoundingClientRect().bottom - map.getContainer().getBoundingClientRect().top) : 0;
       if (coordinates.length === 1) {
-        map.jumpTo({ center: coordinates[0], zoom: 14, padding: { top: 0, bottom: 0, left: 0, right: 0 } });
+        map.jumpTo({ center: coordinates[0], zoom: 14, padding: { top: Math.round(overlap), bottom: 0, left: 0, right: 0 } });
         return;
       }
       const bounds = coordinates.reduce<[RidePoint, RidePoint]>(([[west, south], [east, north]], [lng, lat]) =>
         [[Math.min(west, lng), Math.min(south, lat)], [Math.max(east, lng), Math.max(north, lat)]],
         [coordinates[0], coordinates[0]]);
-      const overlap = feed ? Math.max(0, feed.getBoundingClientRect().bottom - map.getContainer().getBoundingClientRect().top) : 0;
       map.fitBounds(bounds, { duration: 0, maxZoom: 16, padding: {
         top: Math.min(52 + overlap, height * 0.76), bottom: Math.min(48, height * 0.19),
         left: Math.min(44, width * 0.2), right: Math.min(116, width * 0.36),
@@ -65,7 +65,7 @@ function RideCamera({ coordinates, previewing }: { coordinates: RidePoint[]; pre
     const observer = feed ? new ResizeObserver(frame) : null;
     if (feed) observer?.observe(feed);
     return () => { observer?.disconnect(); map.off("resize", frame); };
-  }, [map, coordinates, previewing]);
+  }, [map, coordinates, accountForFeed]);
   return null;
 }
 
@@ -95,7 +95,7 @@ export function RideMap({ ride, preview }: { ride: Ride; preview?: Ride["order"]
   return <div className="order-map ride-live-map" role="group" aria-label={offers ? "Карта заказов Якутска" : "Карта маршрута"}>
     <Map theme="light" center={driverStart} zoom={14} attributionControl={false} scrollZoom={false} dragRotate={false}
       touchPitch={false} maxPitch={0} interactive={stage !== "completed"}>
-      <RideCamera coordinates={framePoints} previewing={Boolean(preview)} />
+      <RideCamera coordinates={framePoints} accountForFeed={Boolean(preview || (ride.replay && offers && !drive))} />
       {drive && districtTarget ? <>
         <MovingCar coordinates={drive.coordinates} startedAt={drive.startedAt} duration={travelDuration} />
         <MapMarker longitude={districtTarget[0]} latitude={districtTarget[1]} anchor="bottom">

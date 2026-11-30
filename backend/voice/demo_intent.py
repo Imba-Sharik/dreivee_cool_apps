@@ -44,6 +44,18 @@ NUMBERS = {"одну": 1, "один": 1, "две": 2, "два": 2, "три": 3, 
            "шестьсот пятьдесят": 650}
 
 REQUEST_PREFIX = re.compile(r"^(?:(?:ну|короче|драйви|давай|можешь|можно|пожалуйста) )+")
+FEED_POSITION = re.compile(
+    r"(?:(прими|принять|беру|бери|возьми|откликнись|отклони|пропусти) )?(?:на )?"
+    r"(?:заказ |заявку )?(первый|первую|второй|вторую)(?: заказ| заявку)?"
+)
+SHIFT_INCOME = re.compile(
+    r"(?:сколько (?:я |мы )?заработал[аи]?|(?:какой |покажи )?(?:мой )?(?:доход|заработок))"
+    r"(?: за (?:эту |текущую |выбранную )?смену| (?:в|на) (?:этой|выбранной) смене| сегодня)?"
+)
+
+
+def asks_shift_income(text):
+    return SHIFT_INCOME.fullmatch(REQUEST_PREFIX.sub("", normalize(text))) is not None
 AMOUNT = r"(?:[0-9]{1,6}|пятьсот(?: пятьдесят)?|шестьсот(?: двадцать| пятьдесят)?)"
 PRICE = rf"{AMOUNT}(?: руб(?:лей|ля)?)?"
 BID_HEAD = (
@@ -95,8 +107,22 @@ def local_intent(text, state):
         if mode_command:
             return mode_command
     request = REQUEST_PREFIX.sub("", phrase)
+    if "replay" in state and SHIFT_INCOME.fullmatch(request):
+        return {"action": "shift_income"}
     if not state["draft"]:
         if stage == "offer" and "replay" in state:
+            position = FEED_POSITION.fullmatch(request)
+            if position and (position[1] or state["pending"]):
+                ids = state.get("feed_order_ids", state["visible"])
+                if state.get("district_drive"):
+                    ids = [key for key in ids if key == state.get("enroute_order")]
+                index = 0 if position[2].startswith("перв") else 1
+                if index >= len(ids):
+                    return {"action": "missing_order_position", "value": index}
+                if not position[1]:
+                    return {**state["pending"], "order": ids[index]}
+                action = "decline" if position[1] in ("пропусти", "отклони") else "accept"
+                return {"action": action, "order": ids[index]}
             target = re.fullmatch(r"(прими|возьми|отклони|пропусти) заказ (?:номер )?([0-9]+)", request)
             if target:
                 return {"action": "accept" if target[1] in ("прими", "возьми") else "decline", "order": target[2]}

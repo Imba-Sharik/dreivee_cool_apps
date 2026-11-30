@@ -484,17 +484,32 @@ components:
           $ref: '#/components/schemas/DemandPeriodEnum'
         district_drive:
           type: boolean
+        feed_order_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 24
+            pattern: ^(?:market|theatre|[0-9]+)$
+          maxItems: 2
         enroute_order:
           type: string
-          pattern: '^(?:market|theatre|[0-9]+)$'
+          minLength: 1
+          maxLength: 24
+          pattern: ^(?:market|theatre|[0-9]+)$
         action:
           $ref: '#/components/schemas/DemoCommandRequestActionEnum'
         order:
           type: string
-          pattern: '^(?:market|theatre|[0-9]+)$'
+          minLength: 1
+          maxLength: 24
+          pattern: ^(?:market|theatre|[0-9]+)$
         value:
           type: integer
         expected_fare:
+          type: integer
+          minimum: 1
+        notification_expires_at_ms:
           type: integer
           minimum: 1
         text:
@@ -550,9 +565,19 @@ components:
           $ref: '#/components/schemas/DemandPeriodEnum'
         district_drive:
           type: boolean
+        feed_order_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 24
+            pattern: ^(?:market|theatre|[0-9]+)$
+          maxItems: 2
         enroute_order:
           type: string
-          pattern: '^(?:market|theatre|[0-9]+)$'
+          minLength: 1
+          maxLength: 24
+          pattern: ^(?:market|theatre|[0-9]+)$
       required:
       - request_id
       - revision
@@ -567,6 +592,27 @@ components:
       required:
       - recipient
       - text
+    DemoLogDetails:
+      type: object
+      properties:
+        action:
+          $ref: '#/components/schemas/DemoLogDetailsActionEnum'
+        order_id:
+          type: string
+        bid:
+          type: integer
+      required:
+      - action
+    DemoLogDetailsActionEnum:
+      enum:
+      - announce
+      - recommend
+      - info
+      type: string
+      description: |-
+        * `announce` - announce
+        * `recommend` - recommend
+        * `info` - info
     DemoMessage:
       type: object
       properties:
@@ -577,17 +623,6 @@ components:
       required:
       - text
       - time
-    DemoLogDetails:
-      type: object
-      properties:
-        action:
-          type: string
-          enum: [announce, recommend, info]
-        order_id:
-          type: string
-        bid:
-          type: integer
-      required: [action]
     DemoReply:
       type: object
       properties:
@@ -636,6 +671,17 @@ components:
           $ref: '#/components/schemas/EarningsMode'
         demand:
           $ref: '#/components/schemas/DemandSelection'
+        orders:
+          type: object
+          additionalProperties: {}
+        notification_ids:
+          type: array
+          items:
+            type: string
+        replay:
+          $ref: '#/components/schemas/ReplayShift'
+        replay_ended:
+          type: boolean
       required:
       - draft
       - messages
@@ -724,6 +770,23 @@ components:
       description: |-
         * `passenger` - passenger
         * `support` - support
+    ReplayShift:
+      type: object
+      properties:
+        shift_id:
+          type: integer
+        start:
+          type: string
+        end:
+          type: string
+        started_at:
+          type: number
+          format: double
+      required:
+      - end
+      - shift_id
+      - start
+      - started_at
     RoleEnum:
       enum:
       - user
@@ -801,6 +864,8 @@ components:
         stt_latency_ms:
           type: number
           format: double
+        fast_end:
+          type: boolean
         answer:
           type: string
         tts_text:
@@ -846,9 +911,9 @@ components:
           type: string
         stt_latency_ms:
           type: number
+          format: double
         fast_end:
           type: boolean
-          format: double
       required:
       - model
       - stt_latency_ms

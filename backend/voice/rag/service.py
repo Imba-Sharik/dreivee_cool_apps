@@ -5,8 +5,9 @@ import hashlib
 import os
 import re
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from django.conf import settings
 from django.utils import timezone
@@ -22,6 +23,7 @@ from .models import RagDocument
 RAG_FEATURE_ENV = "DRIVEE_RAG_ENABLED"
 RAG_DIMENSIONS_ENV = "DRIVEE_RAG_EMBEDDING_DIMENSIONS"
 EVENT_TERMS = ("меропр", "событ", "театр", "концерт", "афиш", "кино", "матч", "спектакл", "фестив")
+YAKUTSK = ZoneInfo("Asia/Yakutsk")
 
 
 @dataclass(frozen=True)
@@ -76,17 +78,18 @@ def _decode_cached(items):
 def _filters_for(text, now):
     """Only explicit calendar facts become SQL filters; no guessed date/time."""
     match = re.search(r"\b(\d{1,2})\s+декабр[яь]\b", text.lower())
-    if not match:
+    local_now = now.astimezone(YAKUTSK)
+    if match:
+        date = datetime(local_now.year, 12, int(match.group(1)), tzinfo=YAKUTSK)
+    elif re.search(r"\bсегодня\b", text.lower()):
+        date = local_now.replace(hour=0, minute=0, second=0, microsecond=0)
+    else:
         return {"fresh_only": False}
-    from datetime import datetime, timedelta
-    from zoneinfo import ZoneInfo
-    local = ZoneInfo("Asia/Yakutsk")
-    date = datetime(now.astimezone(local).year, 12, int(match.group(1)), tzinfo=local)
     return {"fresh_only": False, "starts_after": date, "starts_before": date + timedelta(days=1)}
 
 
 def retrieve(text: str, *, session_id: UUID, repository=None, embedding_client=None,
-             cache=None, now=None) -> list[RagFact] | None:
+             cache=None, now=None, event_clock=None) -> list[RagFact] | None:
     """Return confirmed facts only; never executes a state-changing action.
 
     The demo scope is derived from the trusted session UUID, not a client
@@ -100,7 +103,7 @@ def retrieve(text: str, *, session_id: UUID, repository=None, embedding_client=N
     now = now or timezone.now()
     try:
         context = get_context(f"session:{session_id}", session_id)
-        filters = _filters_for(text, now)
+        filters = _filters_for(text, event_clock or now)
         candidates = repository.candidates(filters=filters, limit=200)
         if not candidates:
             return []

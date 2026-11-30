@@ -136,8 +136,17 @@ def advance(state, orders, order_id=None, origin=work_area.DRIVER_START):
         # A submitted reply gets a separate simulated passenger confirmation.
         target, price = offer["order"], offer["price"]
         mode["offer"] = None
-        if target not in visible:
+        if target not in orders or (target not in visible and "replay" not in state):
             return "Заказ уже недоступен."
+        if "replay" in state:
+            item = orders[target]
+            # Simulated willingness to pay. The case data includes no passenger response.
+            limit = max(item["suggested_fare"], (item["fare"] * 115 + 999) // 1000 * 10)
+            if price > limit:
+                if target in visible:
+                    visible.remove(target)
+                state["focus"] = None
+                return f"Пассажир отказался от ставки {price} ₽."
         state.update(stage="pickup", order=target, focus=target, pending=None, draft=None, price=price, messages=[])
         return f'Пассажир подтвердил. Подача — {orders[target]["pickup"]}.'
     if not mode["enabled"] or not visible or (order_id and order_id not in visible):

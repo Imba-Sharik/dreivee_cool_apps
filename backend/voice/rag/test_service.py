@@ -41,6 +41,11 @@ class FakeEmbedding:
 
 
 class ServiceTests(TestCase):
+    def test_daily_question_uses_calendar_day_in_yakutsk(self):
+        filters = _filters_for("Какие события сегодня?", datetime(2025, 12, 1, 18, tzinfo=timezone.utc))
+        self.assertEqual(filters["starts_after"].isoformat(), "2025-12-02T00:00:00+09:00")
+        self.assertEqual(filters["starts_before"].isoformat(), "2025-12-03T00:00:00+09:00")
+
     def test_only_event_questions_are_routed(self):
         self.assertTrue(is_rag_question("Что будет в театре сегодня?"))
         self.assertFalse(is_rag_question("Ставь 500"))
