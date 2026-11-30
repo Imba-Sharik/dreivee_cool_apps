@@ -8,6 +8,7 @@ from rest_framework.throttling import AnonRateThrottle
 from . import demand, earnings
 from .demo_intent import interpret, normalize
 from .demo_ride import ORDERS, apply_command, initial_state
+from .history import reply_for_driver
 from .driver_tools import ACTIONS
 from .llm_service import AssistantUnavailable
 from .models import DemoRide
@@ -22,6 +23,7 @@ class DemoContext(serializers.Serializer):
     map_period = serializers.ChoiceField(choices=[0, 30], required=False)
     district_drive = serializers.BooleanField(required=False)
     enroute_order = serializers.ChoiceField(choices=list(ORDERS), required=False)
+    driver_id = serializers.IntegerField(required=False, allow_null=True, min_value=1, max_value=32767)
 
 
 class HistoryMessage(serializers.Serializer):
@@ -116,6 +118,12 @@ def demo_events(context, cmd=None, transcript=None, history=(), *, streaming=Tru
     if transcript and earnings.STOP.fullmatch(normalize(transcript)):
         cmd = {"action": "earnings_stop"}
     elif transcript and ride.revision == context["revision"] and ride.last_request != context["request_id"]:
+        historical = None
+        if context.get("driver_id") is not None:
+            historical = reply_for_driver(transcript, int(context["driver_id"]))
+        if historical is not None:
+            yield "answer", commit_demo(ride, context, None, historical["text"], None)
+            return
         try:
             turn_state = {**ride.state, "district_drive": context.get("district_drive", False),
                           "enroute_order": context.get("enroute_order")}

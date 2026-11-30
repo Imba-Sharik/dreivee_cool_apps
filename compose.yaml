@@ -31,6 +31,7 @@ services:
       context: ./backend
       additional_contexts:
         shift_data: ./frontend/app/shift/data
+        drivee_reader: ./data
     restart: unless-stopped
     environment:
       POSTGRES_HOST: postgres
@@ -47,11 +48,20 @@ services:
       OPENAI_MODEL: ${OPENAI_MODEL:-}
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,backend,${PUBLIC_HOST:-localhost}
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-local-development-only}
+      DRIVEE_DATA_DIR: /srv/drivee-data
     depends_on:
       postgres: {condition: service_healthy}
       redis: {condition: service_healthy}
     volumes:
       - uploads:/srv/uploads
+      - type: bind
+        source: ${DRIVEE_HOST_DATA:-./data}/processed/feed_snapshots
+        target: /srv/drivee-data/processed/feed_snapshots
+        read_only: true
+      - type: bind
+        source: ${DRIVEE_HOST_DATA:-./data}/experiments/out/read_speed
+        target: /srv/drivee-data/experiments/out/read_speed
+        read_only: true
     healthcheck:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/health/', timeout=4).close()"]
       interval: 15s
