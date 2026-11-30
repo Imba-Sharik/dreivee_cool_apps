@@ -39,3 +39,14 @@ test("the web preload list matches the reviewed catalog and deployed voice", asy
   for (const text of catalog.preload) assert.ok(phrases.has(text), text);
   assert.deepEqual(preload, catalog.preload.map(text => "/" + pathFor(text)));
 });
+
+test("all button greetings have distinct local MP3 recordings", async () => {
+  const greetings = JSON.parse(await readFile(new URL("voice/greetings.json", publicDir), "utf8"));
+  assert.ok(greetings.length > 1);
+  assert.equal(new Set(greetings.map(clip => clip.url)).size, greetings.length);
+  for (const { text, url } of greetings) {
+    assert.equal(url, "/" + pathFor(text));
+    const audio = await readFile(new URL(url.slice(1), publicDir));
+    assert.ok(audio.length > 512, text);
+  }
+});

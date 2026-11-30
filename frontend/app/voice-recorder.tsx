@@ -10,8 +10,9 @@ import { useReplySpeech } from "./use-reply-speech";
 import { useVoiceInput } from "./use-voice-input";
 import { startVoiceTiming } from "./voice-timing";
 import type { VoiceTiming } from "./voice-timing";
-import { endsConversation, farewell, farewellClip } from "./conversation-end";
+import { endsConversation, farewell, farewellClip, waitForFarewell } from "./conversation-end";
 import { DriverOrders, useDemoRide } from "./demo-order";
+import greetings from "../public/voice/greetings.json";
 
 export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
   const workspace = useRef<HTMLDivElement>(null);
@@ -35,6 +36,7 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
   const [error, setError] = useState("");
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [endingConversation, setEndingConversation] = useState(false);
+  const greetingIndex = useRef(0);
   const ride = useDemoRide(apiOrigin);
   useEffect(() => {
     if (!ride.demand) return;
@@ -216,12 +218,22 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
     }
   }
 
+  function startMapVoice() {
+    changeView("voice");
+    const greeting = greetings[greetingIndex.current];
+    greetingIndex.current = (greetingIndex.current + 1) % greetings.length;
+    void play(greeting.text, undefined, undefined, greeting.url, 2500);
+  }
+
   async function finishVoiceConversation(timing?: VoiceTiming) {
     const id = session.current;
     setEndingConversation(true);
     timing?.answerReady();
-    await play(farewell, undefined, timing, farewellClip);
-    if (id === session.current) closeAssistant("voice");
+    try {
+      await waitForFarewell(() => play(farewell, undefined, timing, farewellClip));
+    } finally {
+      if (id === session.current) closeAssistant("voice");
+    }
   }
 
   return (
@@ -251,7 +263,7 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
           <div className="demo-device-top" aria-hidden="true"><span className="demo-device-island" /></div>
           <div className="orders-screen" hidden={assistantOpen}>
             <DriverOrders key={ride.stage === "offer" ? (ride.visibleOrders.length ? "offers" : "empty") : ride.order.id}
-              ride={ride} startVoice={() => changeView("voice")} endVoice={() => changeView("chat")}
+              ride={ride} startVoice={startMapVoice} endVoice={() => changeView("chat")}
               mapVoice={active && !assistantOpen ? {
                 status: message || speechError || (conversation.turns.at(-1)?.failed && !processing ? "Не удалось получить ответ" :
                   mode?.enabled ? `Режим заработка включён · ${voiceStatus}` : mode?.suggested_fare ? `От какой суммы? Советую ${mode.suggested_fare} ₽` :

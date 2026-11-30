@@ -77,12 +77,13 @@ export function useReplySpeech(apiOrigin: string) {
     };
   }
 
-  async function play(text: string, remainder?: Promise<string>, timing?: VoiceTiming, clipUrl?: string) {
+  async function play(text: string, remainder?: Promise<string>, timing?: VoiceTiming, clipUrl?: string, timeoutMs?: number) {
     stop();
     const controller = new AbortController();
     const { signal } = controller;
     current.current = controller;
     setSpeaking(true);
+    const timeout = timeoutMs === undefined ? undefined : window.setTimeout(() => controller.abort(), timeoutMs);
     try {
       const audio = player.current ??= new Audio();
       // Each synthesis request accepts up to 1000 characters.
@@ -107,6 +108,7 @@ export function useReplySpeech(apiOrigin: string) {
           : "Не удалось воспроизвести ответ. Повторите в чате.");
       }
     } finally {
+      window.clearTimeout(timeout);
       controller.abort();
       if (current.current === controller) {
         current.current = null;
