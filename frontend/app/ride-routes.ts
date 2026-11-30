@@ -78,3 +78,16 @@ export const rideRoutes: Record<"market" | "theatre", Legs> = {
 };
 
 export const driverStart = rideRoutes.market.pickup[0];
+
+// Replay CSVs contain zone IDs only. Reuse local road geometry for the map animation.
+function earlierPickup(legs: Legs): Legs {
+  const stop = Math.floor(legs.pickup.length / 2);
+  return { pickup: legs.pickup.slice(0, stop + 1), trip: [...legs.pickup.slice(stop), ...legs.trip.slice(1)] };
+}
+
+const replayRoutes = [rideRoutes.market, rideRoutes.theatre, earlierPickup(rideRoutes.market), earlierPickup(rideRoutes.theatre)];
+
+export function orderRoute(id: string): Legs {
+  if (id === "market" || id === "theatre") return rideRoutes[id];
+  return replayRoutes[Number(BigInt(id) % BigInt(replayRoutes.length))];
+}

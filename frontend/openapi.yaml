@@ -485,13 +485,18 @@ components:
         district_drive:
           type: boolean
         enroute_order:
-          $ref: '#/components/schemas/OrderEnum'
+          type: string
+          pattern: '^(?:market|theatre|[0-9]+)$'
         action:
           $ref: '#/components/schemas/DemoCommandRequestActionEnum'
         order:
-          $ref: '#/components/schemas/OrderEnum'
+          type: string
+          pattern: '^(?:market|theatre|[0-9]+)$'
         value:
           type: integer
+        expected_fare:
+          type: integer
+          minimum: 1
         text:
           type: string
           minLength: 1
@@ -546,7 +551,8 @@ components:
         district_drive:
           type: boolean
         enroute_order:
-          $ref: '#/components/schemas/OrderEnum'
+          type: string
+          pattern: '^(?:market|theatre|[0-9]+)$'
       required:
       - request_id
       - revision
@@ -571,6 +577,17 @@ components:
       required:
       - text
       - time
+    DemoLogDetails:
+      type: object
+      properties:
+        action:
+          type: string
+          enum: [announce, recommend, info]
+        order_id:
+          type: string
+        bid:
+          type: integer
+      required: [action]
     DemoReply:
       type: object
       properties:
@@ -580,6 +597,8 @@ components:
           type: string
         audio_url:
           type: string
+        log_details:
+          $ref: '#/components/schemas/DemoLogDetails'
         state:
           $ref: '#/components/schemas/DemoSnapshot'
       required:
@@ -697,14 +716,6 @@ components:
     NullEnum:
       enum:
       - null
-    OrderEnum:
-      enum:
-      - market
-      - theatre
-      type: string
-      description: |-
-        * `market` - market
-        * `theatre` - theatre
     RecipientEnum:
       enum:
       - passenger
@@ -771,6 +782,10 @@ components:
           type: string
         audio_url:
           type: string
+        end_conversation:
+          type: boolean
+        log_details:
+          $ref: '#/components/schemas/DemoLogDetails'
         status:
           $ref: '#/components/schemas/VoiceAssistantResponseStatusEnum'
       required:
@@ -831,6 +846,8 @@ components:
           type: string
         stt_latency_ms:
           type: number
+        fast_end:
+          type: boolean
           format: double
       required:
       - model

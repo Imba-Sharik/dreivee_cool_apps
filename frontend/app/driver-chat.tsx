@@ -3,7 +3,7 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, Mic, MicOff, SendHorizontal, X } from "lucide-react";
 import { answerVoiceTranscript } from "@/shared/api/generated/clients/answerVoiceTranscript";
-import { streamAnswer } from "./stream-answer";
+import { streamAnswer, VoiceConnectionLost } from "./stream-answer";
 import type { VoiceTiming } from "./voice-timing";
 import { arrivalCommand, type Ride } from "./demo-order";
 import { AssistantAvatar, type AvatarState } from "./assistant-avatar";
@@ -32,7 +32,9 @@ function ChatMessage({ driver = false, text, time }: { driver?: boolean; text: s
 }
 
 export function useConversation(ride: Ride, apiOrigin: string, session: { current: number },
-  active: boolean, play: (text: string, remainder?: Promise<string>, timing?: VoiceTiming, clipUrl?: string) => void, stop: () => void) {
+  active: boolean, play: (text: string, remainder?: Promise<string>, timing?: VoiceTiming, clipUrl?: string) => void,
+  stop: () => void, waitingCue: (timing?: VoiceTiming) => (() => void) | undefined,
+  endConversation: (timing?: VoiceTiming) => Promise<void>) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const pending = useRef(false);
   async function send(text: string, capturedContext = ride.context(), timing?: VoiceTiming) {
@@ -49,33 +51,48 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
     let reply = "Не удалось получить ответ помощника. Попробуйте ещё раз.";
     let speech: string | undefined;
     let clipUrl: string | undefined;
+    let shouldEnd = false;
     let prefix = "";
     let finishSpeech: ((text: string) => void) | undefined;
+    let cancelCue: (() => void) | undefined;
     const voiceActive = () => active && session.current === voiceSession;
     try {
       const demo = await capturedContext;
       const payload = { transcript: question, demo: timing ? { ...demo, request_id: timing.requestId } : demo, history };
       const result = voiceActive() ? await streamAnswer(apiOrigin, payload, phrase => {
         if (!voiceActive() || prefix || !phrase) return;
+        cancelCue?.();
         prefix = phrase;
         timing?.answerReady();
         const remainder = new Promise<string>(resolve => { finishSpeech = resolve; });
         play(phrase, remainder, timing);
-      }) : await answerVoiceTranscript(payload, { baseURL: apiOrigin });
+      }, () => {
+        if (voiceActive() && !prefix && !cancelCue) cancelCue = waitingCue(timing);
+      }, voiceActive) : await answerVoiceTranscript(payload, { baseURL: apiOrigin });
       timing?.answerReady();
       if (result.state) ride.sync(result.state);
+      if (result.log_details) timing?.log.details(result.log_details);
       if (result.status === "ok" && result.answer.trim()) {
         reply = result.answer;
         speech = result.tts_text?.trim() || reply;
         clipUrl = result.audio_url;
+        shouldEnd = result.end_conversation === true;
       }
-    } catch {
-      // Keep the question visible if the backend is unavailable.
+    } catch (error) {
+      if (error instanceof VoiceConnectionLost) {
+        reply = "Связь прервалась. Не удалось проверить статус команды.";
+      }
     } finally {
+      cancelCue?.();
       pending.current = false;
     }
     setTurns(previous => previous.map(turn => turn.reply === undefined && turn.sentAt === sentAt
       ? { ...turn, reply, speech, clipUrl, failed: !speech, repliedAt: Date.now() } : turn));
+    if (shouldEnd && voiceActive()) {
+      finishSpeech?.("");
+      void endConversation(timing);
+      return;
+    }
     const matches = speech?.startsWith(prefix);
     finishSpeech?.(matches ? speech!.slice(prefix.length).trim() : "");
     if (voiceActive()) {

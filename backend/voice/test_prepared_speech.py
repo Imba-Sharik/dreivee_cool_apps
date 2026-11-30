@@ -12,6 +12,19 @@ from .prepared_speech import CATALOG, clip_url
 
 @patch.dict("os.environ", {"FISH_AUDIO_MODEL": CATALOG["model"], "FISH_AUDIO_REFERENCE_ID": CATALOG["reference_id"]})
 class PreparedSpeechTests(TestCase):
+    @patch.dict("os.environ", {"OPENAI_API_KEY": "", "FISH_AUDIO_API_KEY": ""})
+    def test_combined_bid_returns_prepared_audio_without_provider_keys(self):
+        context = dict(session=uuid4(), request_id=uuid4(), revision=0)
+        clarification = run_demo(context, transcript="Возьми заказ и ставь 500")
+        self.assertIn("Какой заказ", clarification["answer"])
+        self.assertEqual(clarification["audio_url"], clip_url(clarification["tts_text"]))
+
+        context.update(request_id=uuid4(), revision=clarification["state"]["revision"])
+        accepted = run_demo(context, transcript="У театра")
+        self.assertEqual((accepted["state"]["order"], accepted["state"]["price"]), ("theatre", 500))
+        self.assertEqual(accepted["audio_url"], clip_url(accepted["tts_text"]))
+        self.assertEqual(run_demo(context, transcript="У театра"), accepted)
+
     async def test_voice_stream_and_json_retry_return_same_committed_clip(self):
         payload = {"transcript": "Включи режим заработка",
                    "demo": {"session": str(uuid4()), "request_id": str(uuid4()), "revision": 0}}

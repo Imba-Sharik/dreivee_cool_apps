@@ -2,11 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { CarFront, Flag } from "lucide-react";
-import { travelDuration } from "./district-navigation";
+import { routeFrom, travelDuration } from "./district-navigation";
 import { Map, MapMarker, MapRoute, MarkerContent, RouteMarker, RouteProgress, useMap } from "@/shared/ui/map";
 import type { Ride } from "./demo-order";
 import { MapCredits } from "./map-credits";
-import { driverStart, rideRoutes, type RidePoint } from "./ride-routes";
+import { driverStart, orderRoute, type RidePoint } from "./ride-routes";
 
 function CarMarker() {
   return <span className="ride-car-icon" role="img" aria-label="Ваш автомобиль"><CarFront size={18} aria-hidden="true" /></span>;
@@ -39,10 +39,11 @@ function MovingCar({ coordinates, startedAt, duration }: { coordinates: RidePoin
   </MapRoute>;
 }
 
-function RideCamera({ coordinates }: { coordinates: RidePoint[] }) {
+function RideCamera({ coordinates, previewing }: { coordinates: RidePoint[]; previewing: boolean }) {
   const { map } = useMap();
   useEffect(() => {
     if (!map) return;
+    const feed = previewing ? map.getContainer().closest(".ride-workspace")?.querySelector(".order-feed") : null;
     const frame = () => {
       const { clientHeight: height, clientWidth: width } = map.getContainer();
       if (!height || !width) return;
@@ -53,26 +54,30 @@ function RideCamera({ coordinates }: { coordinates: RidePoint[] }) {
       const bounds = coordinates.reduce<[RidePoint, RidePoint]>(([[west, south], [east, north]], [lng, lat]) =>
         [[Math.min(west, lng), Math.min(south, lat)], [Math.max(east, lng), Math.max(north, lat)]],
         [coordinates[0], coordinates[0]]);
+      const overlap = feed ? Math.max(0, feed.getBoundingClientRect().bottom - map.getContainer().getBoundingClientRect().top) : 0;
       map.fitBounds(bounds, { duration: 0, maxZoom: 16, padding: {
-        top: Math.min(52, height * 0.36), bottom: Math.min(48, height * 0.22),
+        top: Math.min(52 + overlap, height * 0.76), bottom: Math.min(48, height * 0.19),
         left: Math.min(44, width * 0.2), right: Math.min(116, width * 0.36),
       } });
     };
     frame();
     map.on("resize", frame);
-    return () => { map.off("resize", frame); };
-  }, [map, coordinates]);
+    const observer = feed ? new ResizeObserver(frame) : null;
+    if (feed) observer?.observe(feed);
+    return () => { observer?.disconnect(); map.off("resize", frame); };
+  }, [map, coordinates, previewing]);
   return null;
 }
 
 export function RideMap({ ride, preview }: { ride: Ride; preview?: Ride["order"] }) {
   const { stage } = ride;
   const order = preview ?? ride.order;
-  const legs = rideRoutes[order.id];
+  const legs = orderRoute(order.id);
   const pickup = legs.trip[0];
   const dropoff = legs.trip[legs.trip.length - 1];
   const journey = stage === "trip" || stage === "completed";
-  const pickupPath = stage === "pickup" && ride.pickupPath ? ride.pickupPath : legs.pickup;
+  const approach = useMemo(() => routeFrom(ride.position, legs.pickup), [ride.position, legs]);
+  const pickupPath = stage === "pickup" && ride.pickupPath ? ride.pickupPath : approach;
   const coordinates = journey ? legs.trip : pickupPath;
   const offers = stage === "offer";
   const moving = stage === "pickup" || stage === "trip";
@@ -90,7 +95,7 @@ export function RideMap({ ride, preview }: { ride: Ride; preview?: Ride["order"]
   return <div className="order-map ride-live-map" role="group" aria-label={offers ? "Карта заказов Якутска" : "Карта маршрута"}>
     <Map theme="light" center={driverStart} zoom={14} attributionControl={false} scrollZoom={false} dragRotate={false}
       touchPitch={false} maxPitch={0} interactive={stage !== "completed"}>
-      <RideCamera coordinates={framePoints} />
+      <RideCamera coordinates={framePoints} previewing={Boolean(preview)} />
       {drive && districtTarget ? <>
         <MovingCar coordinates={drive.coordinates} startedAt={drive.startedAt} duration={travelDuration} />
         <MapMarker longitude={districtTarget[0]} latitude={districtTarget[1]} anchor="bottom">
@@ -99,7 +104,7 @@ export function RideMap({ ride, preview }: { ride: Ride; preview?: Ride["order"]
       </> : <>
       {hasRoute && <>
         {!journey && <MapRoute coordinates={legs.trip} width={4} color="#197233" opacity={0.85} interactive={false} />}
-        {offers && <MapRoute coordinates={legs.pickup} width={3} dashArray={[2, 2]} color="#526476" interactive={false} />}
+        {offers && <MapRoute coordinates={approach} width={3} dashArray={[2, 2]} color="#526476" interactive={false} />}
         <PlaceMarker point={pickup} label={`Подача: ${order.pickup}`} />
         <PlaceMarker point={dropoff} label={`Назначение: ${order.destination}`} destination />
       </>}

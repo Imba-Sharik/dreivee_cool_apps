@@ -1,13 +1,24 @@
+import atexit
 import os
+from threading import Lock
 from time import perf_counter
 
 import httpx
-import requests
 from asgiref.sync import sync_to_async
 
 
 STT_URL = "https://api.groq.com/openai/v1/audio/transcriptions"
 MODEL = "whisper-large-v3-turbo"
+MODEL_URL = f"https://api.groq.com/openai/v1/models/{MODEL}"
+
+# Shared by the synchronous Django views in each worker.
+client = httpx.Client(
+    timeout=httpx.Timeout(30, connect=5),
+    limits=httpx.Limits(max_keepalive_connections=10, keepalive_expiry=150),
+)
+atexit.register(client.close)
+warmup_lock = Lock()
+last_activity = float("-inf")
 
 
 class TranscriptionError(Exception):
@@ -16,6 +27,22 @@ class TranscriptionError(Exception):
 
 class TranscriptionUnavailable(TranscriptionError):
     pass
+
+
+def warm_transcription():
+    global last_activity
+    key = os.getenv("GROQ_API_KEY", "").strip()
+    if not key or not warmup_lock.acquire(blocking=False):
+        return
+    try:
+        if perf_counter() - last_activity < 60:
+            return
+        last_activity = perf_counter()
+        client.get(MODEL_URL, headers={"Authorization": f"Bearer {key}"}, timeout=4)
+    except httpx.HTTPError:
+        pass
+    finally:
+        warmup_lock.release()
 
 
 def transcription_request():
@@ -29,32 +56,25 @@ def transcription_request():
 
 
 def transcribe(audio, filename):
+    global last_activity
     request = transcription_request()
     started = perf_counter()
     try:
-        response = requests.post(
+        response = client.post(
             STT_URL,
             files={"file": (filename, audio)},
-            timeout=(5, 30),
-            allow_redirects=False,
+            follow_redirects=False,
             **request,
         )
-    except requests.RequestException:
+    except httpx.HTTPError:
         raise TranscriptionError("Could not reach Groq.") from None
 
+    last_activity = perf_counter()
     return transcription_result(response, started)
 
 
 async def transcribe_async(audio, filename):
-    request = transcription_request()
-    content = await sync_to_async(audio.read, thread_sensitive=False)()
-    started = perf_counter()
-    try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(30, connect=5)) as client:
-            response = await client.post(STT_URL, files={"file": (filename, content)}, **request)
-    except httpx.HTTPError:
-        raise TranscriptionError("Could not reach Groq.") from None
-    return transcription_result(response, started)
+    return await sync_to_async(transcribe, thread_sensitive=False)(audio, filename)
 
 
 def transcription_result(response, started):

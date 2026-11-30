@@ -14,6 +14,11 @@ class DriverTool:
 
 
 TOOL_GROUPS = {
+    "conversation": (
+        DriverTool("conversation_end",
+                   "Завершить разговор с помощником по явной просьбе, включая вежливые и косвенные формулировки. "
+                   "Применяй только к диалогу с помощником, например «На этом закончим, дальше сам»."),
+    ),
     "orders": (
         DriverTool("recommend", "Сравнить доступные заказы и запомнить рекомендованный."),
         DriverTool("accept", "Принять выбранный заказ по команде водителя.", ("order",)),
@@ -54,8 +59,9 @@ TOOL_GROUPS = {
 
 TOOLS_BY_NAME = {f"{group}_{tool.action.removeprefix(group + '_')}": tool
                  for group, tools in TOOL_GROUPS.items() for tool in tools}
-# Earnings configuration goes through the voice interpreter; the button API has its own schema.
-ACTIONS = tuple(tool.action for group, tools in TOOL_GROUPS.items() if group != "earnings" for tool in tools)
+# Voice-only controls are dispatched by the voice interpreter.
+ACTIONS = tuple(tool.action for group, tools in TOOL_GROUPS.items()
+                if group not in ("earnings", "conversation") for tool in tools)
 
 PARAMETERS = {
     "weekday": {"type": ["integer", "null"], "minimum": 0, "maximum": 6, "description": "День недели, от понедельника (0) до воскресенья (6)."},
@@ -79,7 +85,17 @@ COMMAND_SCHEMAS = [
 ]
 
 
-def command_from_tool(tool, arguments):
+def schemas_for_orders(schemas, orders):
+    return [
+        {**schema, "parameters": {**schema["parameters"], "properties": {
+            **schema["parameters"]["properties"], "order": {**PARAMETERS["order"], "enum": [*orders, None]},
+        }}}
+        if "order" in schema["parameters"]["properties"] else schema
+        for schema in schemas
+    ]
+
+
+def command_from_tool(tool, arguments, orders=ORDERS):
     if not isinstance(arguments, dict) or arguments.keys() != set(tool.fields):
         raise AssistantUnavailable("Invalid driver tool arguments")
     if "period" in arguments and (type(arguments["period"]) is not int or arguments["period"] not in (0, 30)):
@@ -92,7 +108,7 @@ def command_from_tool(tool, arguments):
     if district is not None and (not isinstance(district, str) or district not in DISTRICTS):
         raise AssistantUnavailable("Unknown district")
     order = arguments.get("order")
-    if order is not None and (not isinstance(order, str) or order not in ORDERS):
+    if order is not None and (not isinstance(order, str) or order not in orders):
         raise AssistantUnavailable("Invalid order ID")
     if "value" in arguments and type(arguments["value"]) is not int:
         raise AssistantUnavailable("Invalid numeric argument")
