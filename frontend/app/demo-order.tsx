@@ -292,7 +292,12 @@ type MapVoiceControls = {
   earningsControl: ReactNode;
 };
 
-type MapAssistantProps = { mapVoice: MapVoiceControls | null; startVoice: () => void; endVoice: () => void; openChat: () => void };
+type MapAssistantProps = {
+  mapVoice: MapVoiceControls | null;
+  startVoice: () => void;
+  endVoice: () => void;
+  openChat: () => void;
+};
 
 function MapControlTooltip({ label, children }: { label: string; children: ReactNode }) {
   const trigger = useRef<HTMLButtonElement>(null);
@@ -366,6 +371,7 @@ function CompletedTrip({ ride, children, onFinish }: { ride: Ride; children: Rea
       event.preventDefault();
       if (stars) onFinish(stars);
     }}>
+      <div className="sheet-grip" aria-hidden="true"><span /></div>
       <h2 id="completed-trip-title">Поездка завершена</h2>
       <dl className="feedback-fare"><dt>Стоимость поездки</dt><dd>{ride.price} ₽</dd></dl>
       <fieldset className="passenger-stars">
@@ -400,7 +406,8 @@ export function DriverOrders({ ride, mapVoice, startVoice, endVoice, openChat }:
     if (ride.onRide || drive) { setPreviewId(null); }
   }, [ride.onRide, drive?.startedAt]);
   const switchLabel = showDemand ? "Показать заказы" : "Показать спрос";
-  const assistant = <MapAssistant mapVoice={mapVoice} startVoice={startVoice} endVoice={endVoice} openChat={openChat} showOrb={stage === "completed"}>
+  const assistant = <MapAssistant mapVoice={mapVoice} startVoice={startVoice} endVoice={endVoice} openChat={openChat}
+    showOrb={stage === "completed"}>
     {!ride.onRide && !drive && stage !== "completed" && <MapControlTooltip label={switchLabel}>
       <button type="button" className="map-view-switch" aria-label={switchLabel} onClick={ride.toggleDemand}>
         {showDemand ? <ClipboardList size={21} aria-hidden="true" /> : <MapPinned size={21} aria-hidden="true" />}

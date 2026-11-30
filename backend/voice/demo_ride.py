@@ -44,9 +44,24 @@ def recommendation_options(state, cmd, origin, on_route, enroute_order):
             continue
         minutes = item["pickup_minutes"] + item["trip_minutes"]
         choices[key] = dict(pickup=item["pickup"], destination=item["destination"], fare=item["fare"],
+                            pickup_area=item["pickup_area"], dropoff_area=item["dropoff_area"],
                             bid=bid, pickup_minutes=item["pickup_minutes"], minutes=minutes,
                             rubles_per_hour=round(bid * 60 / minutes, 2))
     return choices, "Подходящих заказов пока нет."
+
+
+def existing_bid_reply(state, cmd, enroute_order=None):
+    if cmd["action"] != "bid":
+        return None
+    offer = (state.get("earnings") or {}).get("offer")
+    if offer:
+        target = cmd.get("order") or enroute_order or state.get("focus") or offer["order"]
+        if target == offer["order"] and cmd.get("value") == offer["price"]:
+            return "Отклик уже отправлен. Ждём пассажира."
+        return f'Ставка на {offer["price"]} рублей уже отправлена. Ждём пассажира.'
+    if state["stage"] in ACTIVE and state["order"] and cmd.get("order") in (None, state["order"]):
+        return f'Заказ уже подтверждён за {state["price"]} рублей.'
+    return None
 
 
 def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, origin=work_area.DRIVER_START):
@@ -69,7 +84,10 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, or
         return earnings.advance(state, ORDERS, cmd.get("order"), origin)
     if action in ("earnings_configure", "earnings_clarify", "earnings_stop"):
         return earnings.configure(mode, cmd, (ORDERS[key] for key in visible if key != current), origin)
-    if mode["offer"] and action in ("accept", "bid", "decline"):
+    previous_bid = existing_bid_reply(state, cmd, enroute_order)
+    if previous_bid:
+        return previous_bid
+    if mode["offer"] and action in ("accept", "decline"):
         return "Отклик уже отправлен. Ждём пассажира."
     if action == "restore" and stage == "offer" and not visible:
         state.update(initial_state(), earnings=mode)
@@ -80,6 +98,12 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, or
             state.update(focus=None, pending=None)
             return empty_reply
         target = cmd.get("selected_order")
+        if cmd.get("selection_unavailable"):
+            state.update(focus=None, pending=None)
+            return "Не удалось подобрать заказ по этому условию. Повтори или упрости запрос."
+        if "selected_order" in cmd and target not in choices:
+            state.update(focus=None, pending=None)
+            return empty_reply
         if target not in choices:
             target = max(choices, key=lambda key: choices[key]["rubles_per_hour"])
         state.update(focus=target, pending=None)

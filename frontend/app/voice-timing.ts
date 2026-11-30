@@ -1,19 +1,20 @@
 type Outcome = "playing" | "stt_error" | "answer_error" | "audio_error" | "audio_blocked" | "cancelled";
 
-export function startVoiceTiming(apiOrigin: string, speechEnd: number, endSource: "vad" | "manual") {
+export function startVoiceTiming(apiOrigin: string, speechEnd: number, endSource: "vad" | "manual", upload = performance.now()) {
   const requestId = crypto.randomUUID();
-  const upload = performance.now();
   let transcript: number | undefined;
   let provider: number | undefined;
   let answer: number | undefined;
+  let cue: number | undefined;
   let done = false;
   return {
     requestId,
-    recognized(providerMs: number) {
-      transcript = performance.now();
+    recognized(providerMs: number, received = performance.now()) {
+      transcript = received;
       provider = Math.round(providerMs);
     },
     answerReady() { answer ??= performance.now(); },
+    cueStarted() { cue ??= performance.now(); },
     finish(outcome: Outcome, audioSource?: "clip" | "tts") {
       if (done) return;
       done = true;
@@ -26,6 +27,7 @@ export function startVoiceTiming(apiOrigin: string, speechEnd: number, endSource
         provider_stt_ms: provider,
         answer_ms: answer === undefined || transcript === undefined ? undefined : Math.round(answer - transcript),
         audio_start_ms: outcome === "playing" && answer !== undefined ? Math.round(end - answer) : undefined,
+        cue_start_ms: cue === undefined ? undefined : Math.round(cue - speechEnd),
         audio_source: audioSource,
         elapsed_ms: Math.round(end - speechEnd),
       };

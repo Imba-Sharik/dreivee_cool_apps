@@ -4,10 +4,13 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { CircleDollarSign } from "lucide-react";
 import { BannerAvatar } from "./banner-avatar";
 import { useTranscribeVoice } from "@/shared/api/generated/hooks/useTranscribeVoice";
+import { transcribeVoice } from "@/shared/api/generated/clients/transcribeVoice";
 import { DriverChat, type VoiceView, useConversation } from "./driver-chat";
 import { useReplySpeech } from "./use-reply-speech";
 import { useVoiceInput } from "./use-voice-input";
 import { startVoiceTiming } from "./voice-timing";
+import type { VoiceTiming } from "./voice-timing";
+import { endsConversation, farewell, farewellClip } from "./conversation-end";
 import { DriverOrders, useDemoRide } from "./demo-order";
 
 export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
@@ -31,6 +34,7 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
   const [muted, setMuted] = useState(false);
   const [error, setError] = useState("");
   const [assistantOpen, setAssistantOpen] = useState(false);
+  const [endingConversation, setEndingConversation] = useState(false);
   const ride = useDemoRide(apiOrigin);
   useEffect(() => {
     if (!ride.demand) return;
@@ -44,10 +48,15 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
     mutation: { retry: false, networkMode: "always" },
   });
   const active = view !== "chat";
-  const { speaking, speechError, prepare, play, stop } = useReplySpeech(apiOrigin);
-  const conversation = useConversation(ride, apiOrigin, session, active, play, stop);
-  const listening = active && !muted;
-  const processing = isPending || conversation.turns.some(turn => turn.reply === undefined);
+  const { speaking, speechError, prepare, play, stop, waitingCue, audioContext } = useReplySpeech(apiOrigin);
+  const conversation = useConversation(ride, apiOrigin, session, active, play, stop, waitingCue, finishVoiceConversation);
+  const listening = active && !muted && !endingConversation;
+  useEffect(() => {
+    if (listening) void fetch(apiOrigin + "/api/voice/warmup/", { method: "POST" }).catch(() => {});
+  }, [apiOrigin, listening]);
+  const [waitingForEarly, setWaitingForEarly] = useState(false);
+  const processing = isPending || waitingForEarly || endingConversation ||
+    conversation.turns.some(turn => turn.reply === undefined);
   const mode = ride.earnings;
   const stopping = useRef(false);
   const stepPending = useRef(false);
@@ -131,19 +140,39 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
       {!mode?.enabled && <path d="M2 2l20 20" />}
     </CircleDollarSign>
   </button>;
-  const input = useVoiceInput(listening, processing || speaking, workspace, (audio, speechEnd, source) => {
+  const input = useVoiceInput(listening, processing || speaking, workspace, async (audio, speechEnd, source, early) => {
     const id = session.current;
     const context = ride.context();
+    async function dispatch(transcript: string, timing: VoiceTiming) {
+      if (id !== session.current) return timing.finish("cancelled");
+      if (!endsConversation(transcript)) {
+        void conversation.send(transcript, context, timing);
+        return;
+      }
+      await finishVoiceConversation(timing);
+    }
+    if (early) {
+      setWaitingForEarly(true);
+      const result = await early;
+      setWaitingForEarly(false);
+      if (id !== session.current) return;
+      if (result) {
+        const timing = startVoiceTiming(apiOrigin, speechEnd, source, result.upload);
+        timing.recognized(result.reply.stt_latency_ms, result.received);
+        void dispatch(result.reply.transcript, timing);
+        return;
+      }
+    }
     const timing = startVoiceTiming(apiOrigin, speechEnd, source);
     void mutateAsync({ data: { audio } }).then(result => {
       timing.recognized(result.stt_latency_ms);
-      if (id === session.current) void conversation.send(result.transcript, context, timing);
-      else timing.finish("cancelled");
+      void dispatch(result.transcript, timing);
     }, () => timing.finish("stt_error"));
   }, message => {
     setError(message);
     setMuted(true);
-  });
+  }, (audio, signal) => transcribeVoice({ audio }, { baseURL: apiOrigin, signal }),
+  audioContext);
   const status = uploadError?.response?.status;
   const message = error || (uploadError && (
     status === 413 ? "Запись слишком большая. Запишите фразу покороче." :
@@ -151,7 +180,8 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
     "Не удалось распознать запись. Попробуйте ещё раз."
   ));
   const voiceStatus = isPending ? "Распознаю речь…" : speaking ? "Отвечаю" : processing ? "Готовлю ответ…" :
-    muted ? "Микрофон выключен" : input.connected ? "Слушаю вас" : "Включаем микрофон…";
+    muted ? "Микрофон выключен" : input.manual ? "Скажите команду и нажмите «Отправить»" :
+      input.connected ? "Слушаю вас" : "Включаем микрофон…";
   const avatarState = !active ? "idle" : speaking ? "speaking" : isPending ? "transcribing" : processing ? "thinking" :
     listening && input.connected ? "listening" : "idle";
 
@@ -164,6 +194,7 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
   function changeView(next: VoiceView) {
     if (next === "chat") {
       session.current++;
+      setEndingConversation(false);
       setAnnouncements([]);
       if (hasMode || processing) void disableMode(false);
       stop();
@@ -175,6 +206,22 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
       setMuted(false);
     }
     setView(next);
+  }
+
+  function closeAssistant(source: "control" | "voice" = "control") {
+    changeView("chat");
+    setAssistantOpen(false);
+    if (source === "control") {
+      requestAnimationFrame(() => workspace.current?.querySelector<HTMLButtonElement>(".assistant-entry")?.focus({ preventScroll: true }));
+    }
+  }
+
+  async function finishVoiceConversation(timing?: VoiceTiming) {
+    const id = session.current;
+    setEndingConversation(true);
+    timing?.answerReady();
+    await play(farewell, undefined, timing, farewellClip);
+    if (id === session.current) closeAssistant("voice");
   }
 
   return (
@@ -199,25 +246,27 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
           </div>
         </div>
       </section>
-      <div className="orders-screen" hidden={assistantOpen}>
-        <DriverOrders key={ride.stage === "offer" ? (ride.visibleOrders.length ? "offers" : "empty") : ride.order.id}
-          ride={ride} startVoice={() => changeView("voice")} endVoice={() => changeView("chat")}
-          mapVoice={active && !assistantOpen ? {
-            status: message || speechError || (conversation.turns.at(-1)?.failed && !processing ? "Не удалось получить ответ" :
-              mode?.enabled ? `Режим заработка включён · ${voiceStatus}` : mode?.suggested_fare ? `От какой суммы? Советую ${mode.suggested_fare} ₽` :
-              mode?.configuring ? "Автоотклики на паузе · уточните условия" : voiceStatus),
-            avatarState, muted, toggleMic, manual: input.manual, finishPhrase: input.finishPhrase, earningsControl,
-          } : null}
-          openChat={() => { changeView(active ? "transcript" : "chat"); setAssistantOpen(true); }} />
+      <div className="demo-device">
+        <div className="demo-device-screen">
+          <div className="demo-device-top" aria-hidden="true"><span className="demo-device-island" /></div>
+          <div className="orders-screen" hidden={assistantOpen}>
+            <DriverOrders key={ride.stage === "offer" ? (ride.visibleOrders.length ? "offers" : "empty") : ride.order.id}
+              ride={ride} startVoice={() => changeView("voice")} endVoice={() => changeView("chat")}
+              mapVoice={active && !assistantOpen ? {
+                status: message || speechError || (conversation.turns.at(-1)?.failed && !processing ? "Не удалось получить ответ" :
+                  mode?.enabled ? `Режим заработка включён · ${voiceStatus}` : mode?.suggested_fare ? `От какой суммы? Советую ${mode.suggested_fare} ₽` :
+                  mode?.configuring ? "Автоотклики на паузе · уточните условия" : voiceStatus),
+                avatarState, muted, toggleMic, manual: input.manual, finishPhrase: input.finishPhrase, earningsControl,
+              } : null}
+              openChat={() => { changeView(active ? "transcript" : "chat"); setAssistantOpen(true); }} />
+          </div>
+          {assistantOpen && <DriverChat {...conversation} earningsControl={earningsControl} play={(text, url) => { prepare(); void play(text, undefined, undefined, url); }} avatarState={avatarState} view={view} changeView={changeView} muted={muted} toggleMic={toggleMic}
+            backToOrders={() => closeAssistant()}
+            connected={input.connected} manual={input.manual} finishPhrase={input.finishPhrase} transcribing={isPending}
+            recordingError={message || ""} speaking={speaking} voiceStatus={voiceStatus} speechError={speechError} />}
+          <div className="demo-device-bottom" aria-hidden="true" />
+        </div>
       </div>
-      {assistantOpen && <DriverChat {...conversation} earningsControl={earningsControl} play={(text, url) => { prepare(); void play(text, undefined, undefined, url); }} avatarState={avatarState} view={view} changeView={changeView} muted={muted} toggleMic={toggleMic}
-        backToOrders={() => {
-          changeView("chat");
-          setAssistantOpen(false);
-          requestAnimationFrame(() => workspace.current?.querySelector<HTMLButtonElement>(".assistant-entry")?.focus({ preventScroll: true }));
-        }}
-        connected={input.connected} manual={input.manual} finishPhrase={input.finishPhrase} transcribing={isPending}
-        recordingError={message || ""} speaking={speaking} voiceStatus={voiceStatus} speechError={speechError} />}
       {ride.error && <p role="alert">{ride.error}</p>}
     </div>
   );

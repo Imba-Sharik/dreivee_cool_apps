@@ -14,6 +14,11 @@ class DriverTool:
 
 
 TOOL_GROUPS = {
+    "conversation": (
+        DriverTool("conversation_end",
+                   "Завершить разговор с помощником по явной просьбе, включая вежливые и косвенные формулировки. "
+                   "Применяй только к диалогу с помощником, например «На этом закончим, дальше сам»."),
+    ),
     "orders": (
         DriverTool("recommend", "Сравнить доступные заказы и запомнить рекомендованный."),
         DriverTool("accept", "Принять выбранный заказ по команде водителя.", ("order",)),
@@ -54,8 +59,9 @@ TOOL_GROUPS = {
 
 TOOLS_BY_NAME = {f"{group}_{tool.action.removeprefix(group + '_')}": tool
                  for group, tools in TOOL_GROUPS.items() for tool in tools}
-# Earnings configuration goes through the voice interpreter; the button API has its own schema.
-ACTIONS = tuple(tool.action for group, tools in TOOL_GROUPS.items() if group != "earnings" for tool in tools)
+# Voice-only controls are dispatched by the voice interpreter.
+ACTIONS = tuple(tool.action for group, tools in TOOL_GROUPS.items()
+                if group not in ("earnings", "conversation") for tool in tools)
 
 PARAMETERS = {
     "weekday": {"type": ["integer", "null"], "minimum": 0, "maximum": 6, "description": "День недели, от понедельника (0) до воскресенья (6)."},

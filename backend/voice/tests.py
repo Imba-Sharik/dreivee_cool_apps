@@ -13,10 +13,10 @@ from .views import assistant_answer
 
 
 @patch.dict(os.environ, {"OPENAI_API_KEY": "test-key", "OPENAI_MODEL": "gpt-6-luna"})
-@patch("voice.llm_service.OpenAI")
+@patch("voice.llm_service.get_openai_client")
 class AssistantReplyTests(SimpleTestCase):
     def test_returns_separate_text_and_speech(self, openai):
-        create = openai.return_value.__enter__.return_value.responses.create
+        create = openai.return_value.responses.create
         create.return_value.output_text = json.dumps({
             "text": "Подача — 800 м.",
             "tts_text": "[спокойно] Подача — восемьсот метров.",
@@ -28,11 +28,12 @@ class AssistantReplyTests(SimpleTestCase):
             "status": "ok",
         })
         output_format = create.call_args.kwargs["text"]["format"]
+        self.assertEqual(create.call_args.kwargs["reasoning"], {"effort": "none"})
         self.assertTrue(output_format["strict"])
         self.assertEqual(output_format["schema"]["required"], ["text", "tts_text"])
 
     def test_invalid_reply_uses_existing_fallback(self, openai):
-        create = openai.return_value.__enter__.return_value.responses.create
+        create = openai.return_value.responses.create
         for output in (
             "Обычная строка",
             '{"text": "Есть ответ"}',
@@ -51,16 +52,19 @@ class AssistantReplyTests(SimpleTestCase):
 class ProgressiveReplyTests(SimpleTestCase):
     def test_partial_json_is_spoken_once_before_final_response(self):
         client = Mock()
+        drained = []
         def events():
             for delta in ('{"tts_text":"Он сказал: \\', '"Привет\\"!', ' В пути.', '","text":"Привет"}'):
                 yield SimpleNamespace(type="response.output_text.delta", delta=delta)
             yield SimpleNamespace(type="response.completed", response="complete")
+            drained.append(True)
         client.responses.create.return_value = nullcontext(events())
         stream = stream_reply(client, {})
         self.assertEqual(next(stream), ("speech", {"text": 'Он сказал: "Привет"!'}))
         with self.assertRaises(StopIteration) as done:
             next(stream)
         self.assertEqual(done.exception.value, "complete")
+        self.assertEqual(drained, [True])
 
     def test_partial_command_arguments_are_never_spoken(self):
         client = Mock()
@@ -71,10 +75,10 @@ class ProgressiveReplyTests(SimpleTestCase):
 
 
 class DemoRideTests(TestCase):
-    @patch("voice.demo_intent.OpenAI")
+    @patch("voice.demo_intent.get_openai_client")
     @patch.dict(os.environ, {"OPENAI_API_KEY": "test", "OPENAI_MODEL": "test"})
     def test_demo_keeps_speech_separate_on_retry(self, openai):
-        create = openai.return_value.__enter__.return_value.responses.create
+        create = openai.return_value.responses.create
         create.return_value.status = "completed"
         create.return_value.output = []
         create.return_value.output_text = json.dumps({"text": "Цена 500 ₽.", "tts_text": "Цена пятьсот рублей."})
@@ -122,9 +126,9 @@ class DemoRideTests(TestCase):
         self.assertEqual(stale["state"]["stage"], "waiting")
 
     @patch.dict(os.environ, {"OPENAI_API_KEY": "test", "OPENAI_MODEL": "test"})
-    @patch("voice.demo_intent.OpenAI")
+    @patch("voice.demo_intent.get_openai_client")
     def test_tool_call_and_idempotent_confirmation(self, openai):
-        response = openai.return_value.__enter__.return_value.responses.create.return_value
+        response = openai.return_value.responses.create.return_value
         response.status = "completed"
         response.output = [SimpleNamespace(type="function_call", name="orders_accept",
                            arguments='{"order":"market"}')]

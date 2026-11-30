@@ -1,7 +1,10 @@
 import json
 import logging
+from concurrent.futures import ThreadPoolExecutor
 from functools import wraps
 from pathlib import Path
+from threading import Lock
+from time import monotonic
 
 from asgiref.sync import sync_to_async
 from django.http import StreamingHttpResponse
@@ -15,10 +18,10 @@ from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
-from .llm_service import AssistantUnavailable, generate_answer, generate_answer_async
 from .demo_api import DemoContext, DemoSnapshot, HistoryMessage, demo_events, run_demo
-from .synthesis import SpeechSynthesisError, SpeechSynthesisUnavailable, synthesize
-from .transcription import TranscriptionError, TranscriptionUnavailable, transcribe, transcribe_async
+from .llm_service import AssistantUnavailable, generate_answer, generate_answer_async, warm_openai
+from .synthesis import SpeechSynthesisError, SpeechSynthesisUnavailable, synthesize, warm_synthesis
+from .transcription import TranscriptionError, TranscriptionUnavailable, transcribe, transcribe_async, warm_transcription
 
 
 MAX_AUDIO_BYTES = 10 * 1024 * 1024
@@ -28,6 +31,25 @@ AUDIO_EXTENSIONS = {".flac", ".m4a", ".mp3", ".mp4", ".mpeg", ".mpga", ".ogg", "
 class VoiceTranscriptionThrottle(AnonRateThrottle):
     scope = "voice_transcription"
     rate = "10/min"
+
+
+_warmup_lock = Lock()
+_last_warmup = float("-inf")
+
+
+@extend_schema(exclude=True)
+@api_view(["POST"])
+def warm_voice(request):
+    global _last_warmup
+    with _warmup_lock:
+        should_warm = monotonic() - _last_warmup >= 60
+        if should_warm:
+            _last_warmup = monotonic()
+    if should_warm:
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            for warm in (warm_transcription, warm_openai, warm_synthesis):
+                pool.submit(warm)
+    return Response(status=status.HTTP_204_NO_CONTENT, headers={"Cache-Control": "no-store"})
 
 
 class VoiceAnswerThrottle(VoiceTranscriptionThrottle):
@@ -54,6 +76,7 @@ class VoiceTiming(serializers.Serializer):
     provider_stt_ms = serializers.IntegerField(min_value=0, required=False)
     answer_ms = serializers.IntegerField(min_value=0, required=False)
     audio_start_ms = serializers.IntegerField(min_value=0, required=False)
+    cue_start_ms = serializers.IntegerField(min_value=0, required=False)
     audio_source = serializers.ChoiceField(choices=["clip", "tts"], required=False)
     elapsed_ms = serializers.IntegerField(min_value=0)
 
@@ -101,6 +124,7 @@ class VoiceAnswerResponse(serializers.Serializer):
     answer = serializers.CharField()
     tts_text = serializers.CharField(required=False)
     audio_url = serializers.CharField(required=False)
+    end_conversation = serializers.BooleanField(required=False)
     status = serializers.ChoiceField(choices=["ok", "partial"])
 
 

@@ -9,7 +9,7 @@ from rest_framework.decorators import api_view, renderer_classes
 from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 
-from voice.views import answer_voice_transcript, stream_voice_assistant, synthesize_voice, transcribe_voice, voice_assistant, voice_timing
+from voice.views import answer_voice_transcript, stream_voice_assistant, synthesize_voice, transcribe_voice, voice_assistant, voice_timing, warm_voice
 from voice.demo_api import demo_command
 
 
@@ -44,6 +44,7 @@ urlpatterns = [
     path("api/demo/command/", demo_command),
     path("api/health/", health),
     path("api/voice/transcribe/", transcribe_voice),
+    path("api/voice/warmup/", warm_voice),
     path("api/voice/timing/", voice_timing),
     path("api/voice/answer/", answer_voice_transcript),
     path("api/voice/synthesize/", synthesize_voice),
