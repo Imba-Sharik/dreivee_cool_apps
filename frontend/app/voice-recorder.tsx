@@ -8,6 +8,7 @@ import { transcribeVoice } from "@/shared/api/generated/clients/transcribeVoice"
 import { DriverChat, type VoiceView, useConversation } from "./driver-chat";
 import { useReplySpeech } from "./use-reply-speech";
 import { useVoiceInput } from "./use-voice-input";
+import { useWakePhrase } from "./use-wake-phrase";
 import { startVoiceTiming } from "./voice-timing";
 import type { VoiceTiming } from "./voice-timing";
 import { endsConversation, farewell, farewellClip, waitForFarewell } from "./conversation-end";
@@ -64,6 +65,10 @@ export function VoiceRecorder({ apiOrigin, replaySession }: { apiOrigin: string;
   const [waitingForEarly, setWaitingForEarly] = useState(false);
   const processing = isPending || waitingForEarly || endingConversation ||
     conversation.turns.some(turn => turn.reply === undefined);
+  const wakePhrase = useWakePhrase(active || processing || speaking, () => {
+    setAssistantOpen(false);
+    startMapVoice();
+  });
   const mode = ride.earnings;
   const stopping = useRef(false);
   const stepPending = useRef(false);
@@ -287,6 +292,28 @@ export function VoiceRecorder({ apiOrigin, replaySession }: { apiOrigin: string;
             recordingError={message || ""} speaking={speaking} voiceStatus={voiceStatus} speechError={speechError} />}
           <div className="demo-device-bottom" aria-hidden="true" />
         </div>
+      </div>
+      <div>
+        {wakePhrase.mode === "off" && <button type="button" disabled={wakePhrase.busy || active} onClick={() => {
+          prepare();
+          void wakePhrase.enable();
+        }}>Включить голосовой вызов</button>}
+        {wakePhrase.mode === "install" && <button type="button" disabled={wakePhrase.busy || active}
+          onClick={() => void wakePhrase.install()}>Установить русский пакет распознавания</button>}
+        {wakePhrase.mode === "offer-online" && <>
+          <p>В онлайн-режиме браузер может отправлять звук своему сервису распознавания.</p>
+          <button type="button" disabled={active} onClick={wakePhrase.enableOnline}>Разрешить онлайн-режим</button>
+          <button type="button" onClick={wakePhrase.disable}>Оставить запуск кнопкой</button>
+        </>}
+        {(wakePhrase.mode === "local" || wakePhrase.mode === "online") && <>
+          <p role="status">{wakePhrase.capturing ? "Слушаю фразу «Привет, Драйви»." : "Голосовой вызов: ожидание микрофона."}</p>
+          {wakePhrase.lastHeard && !active && <p>Распознано: «{wakePhrase.lastHeard}»</p>}
+          {wakePhrase.mode === "local" && !active && <button type="button" onClick={wakePhrase.offerOnline}>
+            Попробовать онлайн-распознавание
+          </button>}
+          <button type="button" onClick={wakePhrase.disable}>Выключить голосовой вызов</button>
+        </>}
+        {wakePhrase.message && <p role="status">{wakePhrase.message}</p>}
       </div>
       {ride.error && <p role="alert">{ride.error}</p>}
     </div>
