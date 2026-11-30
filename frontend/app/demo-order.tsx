@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { drivePosition, driveTo, isDistrict, positionAlong, routeFrom, travelDuration, type DistrictDrive, type EventId } from "./district-navigation";
 import { driverStart, orderRoute, type RidePoint } from "./ride-routes";
 import type { YakutskDistrict } from "./yakutsk-map";
@@ -12,7 +12,9 @@ import shiftStyles from "./shift-insights.module.css";
 import Image, { type StaticImageData } from "next/image";
 import dynamic from "next/dynamic";
 import { MapFallback } from "./map-fallback";
-import { ArrowLeft, AudioLines, CarFront, ChevronLeft, ChevronRight, ClipboardList, MapPinned, MessageCircle, MessageSquareText, Mic, MicOff, Route, SendHorizontal, ShieldCheck, Star, X } from "lucide-react";
+import { ArrowLeft, AudioLines, CarFront, ChevronRight, ClipboardList, MapPinned, MessageCircle, MessageSquareText, Mic, MicOff, Route, SendHorizontal, ShieldCheck, Star, X } from "lucide-react";
+import { BanknoteArrowUp, Pencil } from "lucide-react";
+import { Dialog } from "radix-ui";
 import { Button } from "@/shared/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { applyDemoCommand } from "@/shared/api/generated/clients/applyDemoCommand";
@@ -40,12 +42,12 @@ export const demoOrders = [
     passenger: "Иван", distance: "2,4 км", meeting: "У главного входа в театр", reason: "Высокий спрос у финиша", x: 73, y: 30, dropoff: { x: 23, y: 22 } },
 ] as const;
 type Order = {
-  id: string; photo: StaticImageData; fare: number; suggestedFare: number; minutes: number; tripMinutes: number; tripKm: number;
+  id: string; pausedAt?: number; noticeDeadline?: number; feedDeadline?: number; feedStartedAt?: number; photo: StaticImageData; fare: number; suggestedFare: number; minutes: number; tripMinutes: number; tripKm: number;
   pickup: string; destination: string; passenger: string; distance: string; meeting: string; reason: string;
   x: number; y: number; dropoff: { x: number; y: number };
 };
 type ReplayOrder = {
-  id: string; fare: number; suggested_fare: number; pickup_m: number; pickup_minutes: number; trip_minutes: number;
+  id: string; fare_paused_at_ms?: number; notification_expires_at_ms?: number; feed_expires_at_ms?: number; feed_started_at_ms?: number; fare: number; suggested_fare: number; pickup_m: number; pickup_minutes: number; trip_minutes: number;
   pickup: string; destination: string; passenger: string; meeting: string;
 };
 type ReplaySnapshot = DemoSnapshot & {
@@ -59,12 +61,13 @@ export const replaySessionKey = "drive-case-session";
 export type OrderStage = "offer" | "bidding" | "pickup" | "waiting" | "trip" | "completed";
 export const arrivalCommand = "Сообщить пассажиру, что я на месте";
 export type Ride = ReturnType<typeof useDemoRide>;
+type RideCommand = Pick<DemoCommandRequestRequest, "action" | "order" | "value" | "notification_expires_at_ms" | "expected_fare" | "text" | "district" | "period">;
 
 export function useDemoRide(apiOrigin: string, replaySession?: ReplaySession) {
   const [snapshot, setSnapshot] = useState<ReplaySnapshot & { legStartedAt: number }>(replaySession ? {
     ...replaySession.state, legStartedAt: Date.now(),
   } : {
-    revision: 0, stage: "offer", order: null, legStartedAt: 0, visible: demoOrders.map(item => item.id),
+    revision: 0, stage: "offer", order: null, legStartedAt: 0, visible: [],
     price: 0, ratings: {}, messages: [], draft: null,
     earnings: { enabled: false, configuring: false, min_fare: null, max_pickup: null, offer: null },
   });
@@ -77,10 +80,15 @@ export function useDemoRide(apiOrigin: string, replaySession?: ReplaySession) {
   const [position, setPosition] = useState<RidePoint>(driverStart);
   const [pickupPath, setPickupPath] = useState<RidePoint[] | null>(null);
   const [driveNotice, setDriveNotice] = useState("");
+  useEffect(() => {
+    if (!driveNotice || snapshot.stage !== "offer") return;
+    const timer = window.setTimeout(() => setDriveNotice(""), 4000);
+    return () => window.clearTimeout(timer);
+  }, [driveNotice, snapshot.stage]);
   const [showDemand, setShowDemand] = useState(false);
   const [mapInstruction, setMapInstruction] = useState<DemoSnapshot["demand"]>();
   const mapSelection = useRef<Pick<DemoCommandRequestRequest, "map_district" | "map_period" | "map_event_id">>({});
-  const serverState = useRef<DemoSnapshot>(snapshot);
+  const serverState = useRef<ReplaySnapshot>(snapshot);
 
   function updateDrive(next: DistrictDrive | null) {
     currentDrive.current = next;
@@ -90,11 +98,10 @@ export function useDemoRide(apiOrigin: string, replaySession?: ReplaySession) {
   function startDrive(district: YakutskDistrict, eventId?: EventId) {
     if (serverState.current.stage !== "offer") return;
     setShowDemand(false);
-    const nextOrder = replaySession ? undefined : demoOrders.find(item => serverState.current.visible.includes(item.id));
     setDriveNotice("");
     const now = Date.now();
     const origin = currentDrive.current ? drivePosition(currentDrive.current, now) : position;
-    updateDrive(driveTo(district, origin, now, nextOrder?.id, eventId));
+    updateDrive(driveTo(district, origin, now, undefined, eventId));
   }
 
   function stopDrive(arrived = false) {
@@ -132,7 +139,7 @@ export function useDemoRide(apiOrigin: string, replaySession?: ReplaySession) {
         setPickupPath(routeFrom(origin, orderRoute(state.order).pickup));
         setDriveNotice(serverState.current.earnings?.offer?.order === state.order ? "Пассажир подтвердил поездку" : "");
         updateDrive(null);
-      } else if (replaySession && active && currentDrive.current === active && state.stage === "offer") {
+      } else if (state.replay && active && currentDrive.current === active && state.stage === "offer") {
         const orderId = state.earnings?.offer?.order ?? state.notification_ids?.[0];
         if (orderId !== active.orderId) updateDrive({ ...active, orderId, phase: orderId ? "offered" : "driving" });
       } else if (active && currentDrive.current === active && active.orderId && !state.visible.includes(active.orderId) && active.phase !== "skipped") {
@@ -151,10 +158,26 @@ export function useDemoRide(apiOrigin: string, replaySession?: ReplaySession) {
 
   function context() {
     const route = currentDrive.current;
+    const state = serverState.current;
+    const enrouteOrder = route?.phase === "offered" ? route.orderId : undefined;
+    let feedOrderIds: string[] | undefined;
+    if (state.replay && state.stage === "offer") {
+      const notices = new Set(state.notification_ids);
+      const now = Date.now();
+      const active = state.visible.filter(id => {
+        const item = state.orders?.[id];
+        const deadline = notices.has(id) ? item?.notification_expires_at_ms : item?.feed_expires_at_ms;
+        return item && (item.fare_paused_at_ms !== undefined || deadline === undefined || deadline > now);
+      });
+      const displayed = state.earnings?.offer ? [state.earnings.offer.order] :
+        route ? active.filter(id => id === enrouteOrder) : showDemand ? [] :
+        [...active.filter(id => notices.has(id)), ...active.filter(id => !notices.has(id))];
+      feedOrderIds = displayed.slice(0, 2);
+    }
     return { session: session.current, revision: revision.current, request_id: crypto.randomUUID(),
       ...mapSelection.current, district_drive: Boolean(route),
       driver_position: replaySession ? undefined : route ? drivePosition(route, Date.now()) : position,
-      enroute_order: route?.phase === "offered" ? route.orderId : undefined };
+      feed_order_ids: feedOrderIds, enroute_order: enrouteOrder };
   }
 
   useEffect(() => {
@@ -162,16 +185,16 @@ export function useDemoRide(apiOrigin: string, replaySession?: ReplaySession) {
     const saved = sessionStorage.getItem("drive-demo-ride");
     session.current = saved || crypto.randomUUID();
     sessionStorage.setItem("drive-demo-ride", session.current);
-    if (saved) {
-      resume.current = applyDemoCommand({ ...context(), action: "resume" }, { baseURL: apiOrigin })
-        .then(result => sync(result.state)).catch(() => setError("Не удалось восстановить поездку. Обновите страницу."));
-    }
+    resume.current = fetch(`${apiOrigin}/api/demo/feed/${session.current}/`, { method: "PUT" })
+      .then(async response => {
+        if (!response.ok) throw new Error();
+        sync(((await response.json()) as ReplaySession).state);
+      }).catch(() => setError("Не удалось загрузить демо. Обновите страницу."));
   }, [apiOrigin]);
 
   const syncReplay = useEffectEvent(sync);
   useEffect(() => {
-    if (!replaySession) return;
-    const { session: replaySessionId } = replaySession;
+    const replaySessionId = session.current;
     let alive = true;
     let timer: number | undefined;
     const controller = new AbortController();
@@ -209,25 +232,43 @@ export function useDemoRide(apiOrigin: string, replaySession?: ReplaySession) {
     return () => { live = false; };
   }, []);
 
-  async function command(data: Pick<DemoCommandRequestRequest, "action" | "order" | "value" | "expected_fare" | "text" | "district" | "period">) {
-    await resume.current;
+  function command(data: RideCommand) {
+    // The next click needs the revision returned by the preceding action.
+    const result = Promise.resolve(resume.current).then(() => applyCommand(data));
+    resume.current = result.then(() => {}, () => {});
+    return result;
+  }
+
+  async function applyCommand(data: RideCommand) {
     setError("");
     try {
       const result = await applyDemoCommand({ ...context(), ...data }, { baseURL: apiOrigin });
+      const resolvingOffer = data.action === "earnings_step" && serverState.current.earnings?.offer;
       sync(result.state);
+      if (resolvingOffer && result.state.stage === "offer" && !result.state.earnings?.offer && result.answer) {
+        setDriveNotice(result.answer);
+      } else if (result.state.earnings?.offer) {
+        setDriveNotice("");
+      }
       return result;
     } catch {
       setError("Не удалось получить результат. Проверьте соединение и повторите действие.");
     }
   }
 
-  const availableOrders: Order[] = replaySession ? Object.values(snapshot.orders ?? {}).map(item => ({
-    ...item, suggestedFare: item.suggested_fare, minutes: item.pickup_minutes, tripMinutes: item.trip_minutes,
-    photo: teamPhotos[Number(BigInt(item.id) % BigInt(teamPhotos.length))],
-    distance: `${new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 }).format(item.pickup_m / 1000)} км`,
-    reason: snapshot.notification_ids?.includes(item.id) ? "Смарт-уведомление" : "Лента заказов",
-    tripKm: 0, x: 0, y: 0, dropoff: { x: 0, y: 0 },
-  })) : [...demoOrders];
+  const availableOrders: Order[] = Object.values(snapshot.orders ?? {}).map(item => {
+    const demo = demoOrders.find(order => order.id === item.id);
+    return {
+      ...item, suggestedFare: item.suggested_fare, minutes: item.pickup_minutes, tripMinutes: item.trip_minutes,
+      pausedAt: item.fare_paused_at_ms,
+      photo: demo?.photo ?? teamPhotos[Number(BigInt(item.id) % BigInt(teamPhotos.length))],
+      distance: demo?.distance ?? `${new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 }).format(item.pickup_m / 1000)} км`,
+      noticeDeadline: snapshot.notification_ids?.includes(item.id) ? item.notification_expires_at_ms : undefined,
+      feedDeadline: item.feed_expires_at_ms, feedStartedAt: item.feed_started_at_ms,
+      reason: demo?.reason ?? (snapshot.notification_ids?.includes(item.id) ? "Смарт-уведомление" : "Лента заказов"),
+      tripKm: demo?.tripKm ?? 0, x: demo?.x ?? 0, y: demo?.y ?? 0, dropoff: demo?.dropoff ?? { x: 0, y: 0 },
+    };
+  });
   const order = availableOrders.find(item => item.id === snapshot.order) ?? availableOrders[0] ?? demoOrders[0];
   const { stage, messages, price } = snapshot;
   const arrival = `Здравствуйте! Я на месте. ${order.meeting}.`;
@@ -251,23 +292,38 @@ export function useDemoRide(apiOrigin: string, replaySession?: ReplaySession) {
       mapSelection.current = { map_district: district, map_period: period, map_event_id: eventId };
     },
     earnings: snapshot.earnings, revision: snapshot.revision, command, replay: snapshot.replay, replayEnded: snapshot.replay_ended,
-    notificationId: snapshot.notification_ids?.[0], submittedOrder: availableOrders.find(item => item.id === snapshot.earnings?.offer?.order),
+    submittedOrder: availableOrders.find(item => item.id === snapshot.earnings?.offer?.order),
     drive, driveNotice, position, pickupPath, cancelDrive: () => command({ action: "demand_cancel_route" }),
     context: async () => { await resume.current; return context(); }, sync,
+    setFarePaused: async (item: Order, paused: boolean) => {
+      try {
+        const response = await fetch(`${apiOrigin}/api/demo/replay/${session.current}/`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ order: item.id, deadline: item.noticeDeadline ?? item.feedDeadline, paused, revision: revision.current }),
+        });
+        const data = await response.json();
+        if (data.state) sync(data.state);
+        setError(response.ok ? "" : data.answer ?? "Не удалось изменить таймер.");
+      } catch { setError("Не удалось изменить таймер. Проверьте соединение."); }
+    },
     visibleOrders: snapshot.visible.flatMap(id => availableOrders.filter(item => item.id === id)),
-    respond: (item: Order, counter: boolean) => command({ action: counter ? "bid" : "accept", order: item.id,
-      ...(counter ? { value: item.suggestedFare } : replaySession ? { expected_fare: item.fare } : {}) }),
-    dismiss: (id: Order["id"]) => command({ action: "decline", order: id }),
+    respond: (item: Order, amount?: number) => command({ action: amount === undefined ? "accept" : "bid",
+      order: item.id, notification_expires_at_ms: item.noticeDeadline,
+      ...(amount !== undefined ? { value: amount } : { expected_fare: item.fare }) }),
+    dismiss: (id: Order["id"], deadline?: number) => command({ action: "decline", order: id, notification_expires_at_ms: deadline }),
     advance: () => command({ action: stage === "trip" ? "finish" : stage === "waiting" ? "start" : "arrive", order: order.id }),
     returnToOrders: (stars?: number) => command({ action: stars ? "rate" : "skip_rating", order: order.id, value: stars }),
-    restore: () => command({ action: "restore" }),
+    restartDemo: replaySession ? undefined : () => {
+      sessionStorage.removeItem("drive-demo-ride");
+      window.location.reload();
+    },
     messagePassenger: (text: string) => command({ action: "send_passenger", order: order.id, text }),
     notified: messages.some(message => message.text === arrival) };
 }
 
 function OrderMap({ ride, preview }: { ride: Ride; preview?: Order }) {
   return <><MapFallback fallback={<SchematicOrderMap ride={ride} preview={preview} />}><RideMap ride={ride} preview={preview} /></MapFallback>
-    {ride.replay && (preview || ride.stage !== "offer") && <span className="replay-route-caption">Демонстрационный маршрут</span>}
+    {Boolean(ride.replay?.shift_id) && (preview || ride.stage !== "offer") && <span className="replay-route-caption">Демонстрационный маршрут</span>}
   </>;
 }
 
@@ -464,6 +520,187 @@ function CompletedTrip({ ride, children, onFinish }: { ride: Ride; children: Rea
   </section>;
 }
 
+function FeedCountdown({ deadline, startedAt }: { deadline: number; startedAt: number }) {
+  const [elapsed] = useState(() => Math.max(0, Date.now() - startedAt));
+  return <span aria-hidden="true" className="feed-countdown" style={{
+    animationDuration: `${Math.max(0, deadline - startedAt)}ms`, animationDelay: `-${elapsed}ms`,
+  }} />;
+}
+
+function OfferCard({ item, ride, previewId, onPreview }: {
+  item: Order; ride: Ride; previewId: string | null; onPreview: () => void;
+}) {
+  const waitingForPassenger = Boolean(ride.earnings?.offer);
+  const deadline = item.noticeDeadline ?? item.feedDeadline;
+  const canRespond = () => item.pausedAt !== undefined || deadline === undefined || Date.now() < deadline;
+  const [fareInput, setFareInput] = useState<string | null>(null);
+  const choosingFare = item.pausedAt !== undefined;
+  const fareTrigger = useRef<HTMLButtonElement>(null);
+  const workspace = fareTrigger.current?.closest<HTMLElement>(".ride-workspace");
+  const [sendingFare, setSendingFare] = useState(false);
+  const amount = Number(fareInput);
+  const validFare = Number.isSafeInteger(amount) && amount > 0 && amount <= 100000;
+  async function sendOffer(price?: number) {
+    if (sendingFare || !canRespond()) return;
+    setSendingFare(true);
+    try {
+      await ride.respond(item, price);
+    } finally {
+      setSendingFare(false);
+    }
+  }
+  let sheet: ReactNode = null;
+  if (workspace && choosingFare && !waitingForPassenger) {
+    const first = item.suggestedFare > item.fare ? item.suggestedFare : Math.ceil(item.fare * 1.1 / 10) * 10;
+    const step = Math.max(10, Math.round(item.fare / 100) * 10);
+    const closeSheet = () => { if (!sendingFare) void ride.setFarePaused(item, false); };
+    sheet = <Dialog.Root open onOpenChange={open => { if (!open) closeSheet(); }}><Dialog.Portal container={workspace}>
+      <Dialog.Overlay className="fare-sheet-scrim" />
+      <Dialog.Content asChild aria-describedby={undefined} onCloseAutoFocus={event => {
+        event.preventDefault();
+        fareTrigger.current?.focus({ preventScroll: true });
+      }}><MapSheet className={fareInput === null ? "fare-picker" : "fare-picker fare-manual"}>
+      <Dialog.Title>{fareInput === null ? "Предложить цену" : "Своя цена"}</Dialog.Title>
+      <strong>{item.pickup} → {item.destination}</strong>
+      {fareInput === null ? <>
+        <Button disabled={sendingFare} onClick={() => void sendOffer()}>Принять за {item.fare} ₽</Button>
+        <p className="fare-options-label">Предложите свою цену</p>
+        <div className="fare-options" role="group" aria-label="Предложить свою цену">
+          {[first, first + step, first + 2 * step].filter(price => price <= 100000).map(price =>
+            <button key={price} type="button" disabled={sendingFare} onClick={() => void sendOffer(price)}>{price} ₽</button>)}
+          <button type="button" disabled={sendingFare} aria-label="Ввести свою сумму" onClick={() => setFareInput("")}><Pencil size={16} /></button>
+        </div>
+        <Button type="button" variant="secondary" disabled={sendingFare} onClick={async () => {
+          if (sendingFare) return;
+          setSendingFare(true);
+          try { await ride.dismiss(item.id, item.noticeDeadline); }
+          finally { setSendingFare(false); }
+        }}>Пропустить</Button>
+      </> : <form className="counter-fare-form" onSubmit={event => {
+        event.preventDefault();
+        if (validFare) void sendOffer(amount);
+      }}>
+        <label className="fare-amount"><span className="sr-only">Ваша цена в рублях</span>
+          <input type="text" inputMode="numeric" autoFocus maxLength={6} pattern="[0-9]+" required
+            style={{ width: `${Math.max(1, fareInput.length)}ch` }} value={fareInput} disabled={sendingFare}
+            onChange={event => setFareInput(event.target.value.replace(/\D/g, ""))} />
+          <span aria-hidden="true">₽</span>
+        </label>
+        <small>Рекомендуем {item.suggestedFare} ₽</small>
+        {fareInput === "" ? (
+          <Button type="button" variant="secondary" disabled={sendingFare} onClick={closeSheet}>Закрыть</Button>
+        ) : (
+          <Button type="submit" disabled={!validFare || sendingFare}>Предложить</Button>
+        )}
+      </form>}
+    </MapSheet></Dialog.Content></Dialog.Portal></Dialog.Root>;
+  }
+  return <article className="offer-card" aria-label={`Заказ · ${item.passenger}`}>
+    {sheet}
+    <div className="offer-map-row"><p className="offer-tip"><AudioLines size={13} aria-hidden="true" /><span className="sr-only">Подсказка помощника. </span>{item.reason}</p>
+      {ride.drive ? <strong className="enroute-label">Заявка по пути</strong> : <button type="button" className="offer-preview" aria-label={`Маршрут: ${item.pickup} — ${item.destination}`}
+        aria-pressed={previewId === item.id} onClick={onPreview}><Route size={13} aria-hidden="true" />Маршрут</button>}
+    </div>
+    <div className="offer-person">
+      <Portrait photo={item.photo} />
+      <div>
+        <strong>{item.passenger}</strong>
+        <small><span className="sr-only">Откуда: </span>{item.pickup}</small>
+        <small><span aria-hidden="true"> → </span><span className="sr-only">Куда: </span>{item.destination}</small>
+      </div>
+      <div className="offer-distance"><span className="sr-only">До подачи: </span>{ride.replay?.shift_id ? "≈ " : ""}{item.minutes} мин<small>{item.distance}</small></div>
+    </div>
+    <div className="offer-fare">
+      <strong>{item.fare} ₽</strong>
+    </div>
+    <div className="order-actions">
+      {ride.earnings?.offer?.order === item.id ? (
+        <p className="offer-response" role="status">Отклик {ride.earnings.offer.price} ₽ · ждём пассажира</p>
+      ) : <>
+        <Button variant="secondary" disabled={waitingForPassenger} onClick={() => { if (canRespond()) void ride.dismiss(item.id, item.noticeDeadline); }}>{ride.drive ? "Пропустить" : "Отклонить"}</Button>
+        <Button className={item.noticeDeadline ? "smart-accept" : item.feedDeadline ? "feed-accept" : undefined} disabled={waitingForPassenger}
+          onClick={() => { if (canRespond()) void ride.respond(item); }}>
+          <span>{ride.drive && !item.noticeDeadline ? "Откликнуться" : "Принять"}</span>
+          {item.feedDeadline && item.feedStartedAt && !item.noticeDeadline &&
+            <FeedCountdown key={item.feedDeadline} deadline={item.feedDeadline} startedAt={item.feedStartedAt} />}
+        </Button>
+        <Button ref={fareTrigger} type="button" className="p-0"
+          aria-label="Предложить свою цену" title="Предложить свою цену" aria-haspopup="dialog" aria-expanded={choosingFare}
+          disabled={waitingForPassenger || sendingFare} onClick={() => {
+            if (!canRespond()) return;
+            setFareInput(null);
+            void ride.setFarePaused(item, true);
+          }}><BanknoteArrowUp size={20} aria-hidden="true" /></Button>
+      </>}
+    </div>
+  </article>;
+}
+
+const noticeFadeMs = 220;
+const offerLifetimeMs = 15_000;
+
+function SmartNotifications({ items, renderCard, children }: {
+  items: Order[]; renderCard: (item: Order) => ReactNode; children: ReactNode;
+}) {
+  // Keep expired cards through their fade even if the next feed snapshot arrives first.
+  const [cards, setCards] = useState(items);
+  const stack = useRef<HTMLDivElement>(null);
+  const previousPositions = useRef(new Map<HTMLElement, number>());
+  useEffect(() => {
+    const now = Date.now();
+    setCards(previous => [...items, ...previous.filter(old => old.noticeDeadline && old.noticeDeadline <= now &&
+      now < old.noticeDeadline + noticeFadeMs && !items.some(item => item.id === old.id))]);
+  }, [items]);
+  useLayoutEffect(() => {
+    const rows = Array.from(stack.current?.querySelectorAll<HTMLElement>(":scope > aside, :scope > article, :scope > .timed-feed-offer") ?? []);
+    const positions = new Map(rows.map(row => [row, row.offsetTop]));
+    const previous = previousPositions.current;
+    previousPositions.current = positions;
+    const newNotice = rows.some(row => row.matches(".smart-notification") && !previous.has(row));
+    if (!newNotice || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    for (const [row, top] of positions) {
+      const before = previous.get(row);
+      if (before !== undefined && top > before) {
+        row.animate([{ translate: `0 ${before - top}px` }, { translate: "0 0" }], {
+          duration: 230, easing: "ease-out",
+        });
+      } else if (before === undefined && row.matches(".smart-notification")) {
+        row.animate([{ translate: "0 -24px", opacity: 0 }, { translate: "0 0", opacity: 1 }], {
+          duration: 230, easing: "ease-out",
+        });
+      }
+    }
+  });
+  return <div ref={stack} className="replay-offer-stack">
+    {cards.map(notice => <TimedNotice key={notice.id + ":" + notice.noticeDeadline} deadline={notice.noticeDeadline!} pausedAt={notice.pausedAt}>
+      {renderCard(notice)}
+    </TimedNotice>)}
+    {children}
+  </div>;
+}
+
+function TimedNotice({ deadline, children, feed = false, pausedAt }: { deadline: number; children: ReactNode; feed?: boolean; pausedAt?: number }) {
+  const [mountedAt] = useState(Date.now);
+  const [phase, setPhase] = useState<"active" | "leaving" | "hidden">("active");
+  useEffect(() => {
+    if (pausedAt !== undefined) return;
+    const remaining = deadline - Date.now();
+    const expiry = window.setTimeout(() => setPhase("leaving"), Math.max(0, remaining));
+    const removal = window.setTimeout(() => setPhase("hidden"), Math.max(0, remaining + noticeFadeMs));
+    return () => { clearTimeout(expiry); clearTimeout(removal); };
+  }, [deadline, pausedAt]);
+  if (pausedAt === undefined && (phase === "hidden" || mountedAt >= deadline)) return null;
+  const Element = feed ? "div" : "aside";
+  return <Element className={feed ? "timed-feed-offer" : "smart-notification"}
+    data-fare-paused={pausedAt === undefined ? undefined : true}
+    aria-label={feed ? undefined : "Смарт-уведомление"} inert={pausedAt === undefined && phase === "leaving"}
+    style={{ "--notice-duration": offerLifetimeMs + "ms",
+      "--held-fraction": pausedAt === undefined ? undefined : Math.min(1, Math.max(0, (deadline - pausedAt) / offerLifetimeMs)),
+      "--notice-remaining": (deadline - mountedAt) + "ms", "--notice-fade": noticeFadeMs + "ms" } as CSSProperties}>
+    {children}
+  </Element>;
+}
+
 export function DriverOrders({ ride, mapVoice, startVoice, endVoice, openChat }: MapAssistantProps & { ride: Ride }) {
   const [chat, setChat] = useState(false);
   const [draft, setDraft] = useState("");
@@ -475,10 +712,14 @@ export function DriverOrders({ ride, mapVoice, startVoice, endVoice, openChat }:
   const drive = ride.drive;
   const waitingForPassenger = Boolean(ride.earnings?.offer);
   const offers = drive ? ride.visibleOrders.filter(item => item.id === drive.orderId && (drive.phase === "offered" || waitingForPassenger)) : ride.visibleOrders;
-  const [browsing, setBrowsing] = useState<{ id: string; notification?: string }>();
-  const selectedIndex = Math.max(0, offers.findIndex(item => item.id === browsing?.id && (!ride.notificationId || browsing?.notification === ride.notificationId)));
-  const selected = ride.submittedOrder ?? offers[selectedIndex];
-  const displayed = ride.replay ? (selected ? [selected] : []) : offers;
+  const displayed = ride.replay && ride.submittedOrder ? [ride.submittedOrder] : offers;
+  const smartOrders = offers.filter(item => item.noticeDeadline);
+  const feed = waitingForPassenger ? displayed : displayed.filter(item => !item.noticeDeadline);
+  const renderCard = (item: Order) => <OfferCard key={item.id} item={item} ride={ride} previewId={previewId}
+    onPreview={() => setPreviewId(current => current === item.id ? null : item.id)} />;
+  const renderFeedCard = (item: Order) => item.feedDeadline ? (
+    <TimedNotice key={item.id + ":" + item.feedDeadline} deadline={item.feedDeadline} pausedAt={item.pausedAt} feed>{renderCard(item)}</TimedNotice>
+  ) : renderCard(item);
   const preview = stage === "offer" && !drive ? displayed.find(item => item.id === previewId) : undefined;
   useEffect(() => {
     if (ride.onRide || drive) { setPreviewId(null); }
@@ -536,11 +777,11 @@ export function DriverOrders({ ride, mapVoice, startVoice, endVoice, openChat }:
             onDepart={district => { void ride.command({ action: "demand_depart", district }); }} />
         </section> : <><OrderMap ride={ride} preview={preview} />{assistant}</>}
       </div>
-      {drive && <MapSheet aria-label="Маршрут в район"><div className="district-drive-bar">
-        <div role="status"><strong>{drive.exitName ?? `В район «${drive.district}»`}</strong><small>{waitingForPassenger ? "Ждём подтверждения пассажира…" : "Поиск заказов включён"}</small></div>
+      {drive && <MapSheet className="district-drive-sheet" aria-label="Маршрут в район"><div className="district-drive-bar">
+        <div role="status"><strong>{drive.exitName ?? `В район «${drive.district}»`}</strong><small>{waitingForPassenger ? "Ждём подтверждения пассажира…" : ride.driveNotice || "Поиск заказов включён"}</small></div>
         <Button variant="secondary" onClick={ride.cancelDrive}>Отменить маршрут</Button>
       </div></MapSheet>}
-      {!drive && !ride.onRide && ride.driveNotice && !showDemand && <MapSheet><p role="status">{ride.driveNotice}</p></MapSheet>}
+      {!drive && !ride.onRide && ride.driveNotice && !showDemand && <p className="ride-status-notice" role="status">{ride.driveNotice}</p>}
       {ride.onRide ? <MapSheet className="ride-sheet" aria-label="Демозаказ" toggle={{ expanded, onClick: () => setExpanded(!expanded) }}>
         {ride.driveNotice && <p role="status" className="enroute-label">{ride.driveNotice}</p>}
         <div className="ride-heading">
@@ -565,45 +806,14 @@ export function DriverOrders({ ride, mapVoice, startVoice, endVoice, openChat }:
           setSupportOpen(false);
           setDraft("");
         }}>{trip ? "Завершить поездку" : stage === "waiting" ? "Начать поездку" : "Я на месте"}</Button>
-      </MapSheet> : (!showDemand || drive) && (!drive || displayed.length > 0) && <div className="order-feed" aria-label="Предложения пассажиров">
-        {displayed.map(item => <article className="offer-card" key={item.id} aria-label={`Заказ · ${item.passenger}`}>
-          <div className="offer-map-row"><p className="offer-tip"><AudioLines size={13} aria-hidden="true" /><span className="sr-only">Подсказка помощника. </span>{item.reason}</p>
-            {drive ? <strong className="enroute-label">Заявка по пути</strong> : ride.replay ? offers.length > 1 && !waitingForPassenger && <nav className="offer-pager" aria-label="Лента заказов">
-              <button aria-label="Предыдущий заказ" disabled={selectedIndex === 0} onClick={() => setBrowsing({ id: offers[selectedIndex - 1].id, notification: ride.notificationId })}><ChevronLeft size={16} /></button>
-              <span>{selectedIndex + 1} из {offers.length}</span>
-              <button aria-label="Следующий заказ" disabled={selectedIndex === offers.length - 1} onClick={() => setBrowsing({ id: offers[selectedIndex + 1].id, notification: ride.notificationId })}><ChevronRight size={16} /></button>
-            </nav> : <button type="button" className="offer-preview" aria-label={`Маршрут: ${item.pickup} — ${item.destination}`}
-              aria-pressed={preview?.id === item.id} onClick={() => setPreviewId(current => current === item.id ? null : item.id)}><Route size={13} aria-hidden="true" />Маршрут</button>}
-          </div>
-          <div className="offer-person">
-            <Portrait photo={item.photo} />
-            <div>
-              <strong>{item.passenger}</strong>
-              <small><span className="sr-only">Откуда: </span>{item.pickup}</small>
-              <small><span aria-hidden="true">→ </span><span className="sr-only">Куда: </span>{item.destination}</small>
-              {ride.replay && !drive && <button type="button" className="offer-preview" aria-pressed={preview?.id === item.id}
-                onClick={() => setPreviewId(current => current === item.id ? null : item.id)}><Route size={13} />Маршрут</button>}
-            </div>
-            <div className="offer-distance"><span className="sr-only">До подачи: </span>{ride.replay ? "≈ " : ""}{item.minutes} мин<small>{item.distance}</small></div>
-          </div>
-          <div className="offer-fare">
-            <strong>{item.fare} ₽</strong>
-            <button type="button" className="counter-offer" disabled={waitingForPassenger} onClick={() => ride.respond(item, true)}>
-              Предложить {item.suggestedFare} ₽
-            </button>
-          </div>
-          <div className="order-actions">
-            {ride.earnings?.offer?.order === item.id ? (
-              <p className="offer-response" role="status">Отклик {ride.earnings.offer.price} ₽ · ждём пассажира</p>
-            ) : <>
-              <Button variant="secondary" disabled={waitingForPassenger} onClick={() => ride.dismiss(item.id)}>{drive ? "Пропустить" : "Отклонить"}</Button>
-              <Button disabled={waitingForPassenger} onClick={() => ride.respond(item, false)}>{drive ? "Откликнуться" : "Принять"}</Button>
-            </>}
-          </div>
-        </article>)}
+      </MapSheet> : (!showDemand || drive) && (!drive || displayed.length > 0) && <div className="order-feed" data-replay={ride.replay ? true : undefined}
+        role="region" aria-label="Предложения пассажиров" tabIndex={ride.replay && displayed.length > 2 ? 0 : undefined}>
+        {ride.replay && stage === "offer" && !waitingForPassenger ?
+          <SmartNotifications items={smartOrders} renderCard={renderCard}>{feed.map(renderFeedCard)}</SmartNotifications> :
+          feed.map(renderCard)}
         {!displayed.length && <div className="offer-card empty-offers">
-          <h3>{ride.replayEnded ? "Смена завершена" : "Пока нет заказов"}</h3>
-          {!ride.replay && <Button variant="secondary" onClick={ride.restore}>Повторить демо</Button>}
+          <h3>{!ride.replay && !ride.error ? "Загружаем заказы…" : ride.replayEnded ? "Смена завершена" : "Пока нет заказов"}</h3>
+          {ride.restartDemo && (ride.replay || ride.error) && <Button variant="secondary" onClick={ride.restartDemo}>Повторить демо</Button>}
         </div>}
       </div>}
     </div>

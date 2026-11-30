@@ -159,6 +159,33 @@ class FeedSnapshots:
     def shift(self, shift_id: int, columns: tuple[str, ...] | None = None):
         yield from self._by_id("shift_group", "shift_id", int(shift_id), None, columns)
 
+    def shift_window(self, shift_id: int, start: datetime, end: datetime):
+        columns = ("shift_id", "ts", "order_ids", "pickup_m")
+        days = self._days_covering(start, end)
+        if not days:
+            return
+        candidates = self._candidate_groups("shift_group", "shift_id", shift_id, days)
+        touched = set()
+        read = 0
+        for day in days:
+            groups = {group for name, group in candidates if name == day}
+            if not groups:
+                continue
+            handle = self.files.get(self.data_dir / f"{day}.parquet")
+            hits = sorted(groups.intersection(self._groups_overlapping(handle, start, end)))
+            if not hits:
+                continue
+            touched.add(day)
+            read += len(hits)
+            for batch in handle.iter_batches(batch_size=8192, row_groups=hits, columns=list(columns), use_threads=False):
+                timestamps = batch.column("ts")
+                in_window = self.pc.and_(self.pc.greater_equal(timestamps, start), self.pc.less(timestamps, end))
+                selected = batch.filter(self.pc.and_(in_window, self.pc.equal(batch.column("shift_id"), shift_id)))
+                if selected.num_rows:
+                    yield selected
+                del selected, timestamps, in_window, batch
+        self._finish("shift_window", len(candidates), read, touched)
+
     def between(self, start: datetime, end: datetime, columns: tuple[str, ...] | None = None):
         yield from self._time(start, end, columns)
 

@@ -1,7 +1,9 @@
 import json
 import re
-from datetime import timedelta, timezone
+from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 from math import log1p
+from pathlib import Path
 
 from django.db.models import Q
 from django.utils import timezone as django_timezone
@@ -11,6 +13,21 @@ from .models import Event
 
 
 YAKUTSK_TIME = timezone(timedelta(hours=9))
+
+
+@lru_cache(maxsize=1)
+def _festival_program():
+    source = Path(__file__).parent / "rag/fixtures/winter_yakutia_2026_verified.json"
+    return json.loads(source.read_text(encoding="utf-8"))
+
+
+def festival_on(day):
+    entries = []
+    for event in _festival_program():
+        start = datetime.fromisoformat(event["starts_at"]).astimezone(YAKUTSK_TIME)
+        if start.date() == day and event["status"] == "scheduled":
+            entries.append((start, f'{start:%H:%M} — {event["title"]}, {event["venue"]}'))
+    return [label for _, label in sorted(entries)[:3]]
 
 
 def matches_question(phrase):

@@ -23,7 +23,7 @@ class RetrievalRepository:
         if filters.get("district"):
             query = query.filter(district=filters["district"])
         if filters.get("starts_before"):
-            query = query.filter(starts_at__lte=filters["starts_before"])
+            query = query.filter(starts_at__lt=filters["starts_before"])
         if filters.get("starts_after"):
             query = query.filter(starts_at__gte=filters["starts_after"])
         if filters.get("ends_after"):

@@ -95,10 +95,12 @@ export function VoiceRecorder({ apiOrigin, replaySession }: { apiOrigin: string;
   const hasMode = Boolean(mode?.enabled || mode?.configuring);
   const panelOpen = active || assistantOpen;
   const offeredOnWay = ride.drive?.phase === "offered" ? ride.drive.orderId : undefined;
+  const resolvingReplayOffer = Boolean(ride.replay && mode?.offer);
+  const stepBlocked = stopPending || (processing && !resolvingReplayOffer);
   const canAdvance = ride.stage === "offer" && Boolean(mode?.offer ||
     (panelOpen && mode?.enabled && !stopRequested && ride.visibleOrders.length && (!ride.drive || offeredOnWay)));
   const runStep = useEffectEvent(async () => {
-    if (!canAdvance || processing || stopping.current || stepPending.current) return;
+    if (!canAdvance || stepBlocked || stopping.current || stepPending.current) return;
     stepPending.current = true;
     const id = session.current;
     try {
@@ -110,10 +112,11 @@ export function VoiceRecorder({ apiOrigin, replaySession }: { apiOrigin: string;
     }
   });
   useEffect(() => {
-    if (!canAdvance || processing || stopPending) return;
-    const timer = window.setTimeout(() => void runStep(), ride.error ? 5000 : mode?.offer ? 2200 : 650);
+    if (!canAdvance || stepBlocked) return;
+    const delay = ride.error ? 5000 : resolvingReplayOffer ? 900 : mode?.offer ? 2200 : 650;
+    const timer = window.setTimeout(() => void runStep(), delay);
     return () => window.clearTimeout(timer);
-  }, [canAdvance, ride.revision, offeredOnWay, processing, stopPending, retry, mode?.offer?.order, mode?.offer?.price, ride.error]);
+  }, [canAdvance, offeredOnWay, stepBlocked, retry, mode?.offer?.order, mode?.offer?.price, resolvingReplayOffer, ride.error]);
 
   async function disableMode(announce: boolean) {
     if (stopping.current) return;
@@ -271,7 +274,7 @@ export function VoiceRecorder({ apiOrigin, replaySession }: { apiOrigin: string;
         <div className="demo-device-screen">
           <div className="demo-device-top" aria-hidden="true"><span className="demo-device-island" /></div>
           <div className="orders-screen" hidden={assistantOpen}>
-            <DriverOrders key={ride.stage === "offer" ? (ride.visibleOrders.length ? "offers" : "empty") : ride.order.id}
+            <DriverOrders key={ride.stage === "offer" ? (ride.replay || ride.visibleOrders.length ? "offers" : "empty") : ride.order.id}
               ride={ride} startVoice={startMapVoice} endVoice={() => changeView("chat")}
               mapVoice={active && !assistantOpen ? {
                 status: message || speechError || (conversation.turns.at(-1)?.failed && !processing ? "Не удалось получить ответ" :

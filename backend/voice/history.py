@@ -581,6 +581,21 @@ def feed_shift(shift_id, cap=DETAIL_LIMIT):
     return _pack("feed_shift", _with_reader(read), query_count())
 
 
+def replay_frames(shift_id, start, end):
+    def read(reader):
+        frames = []
+        for batch in reader.shift_window(shift_id, start, end):
+            for row in batch.to_pylist():
+                pairs = tuple((str(key), distance) for key, distance in zip(row["order_ids"], row["pickup_m"], strict=True))
+                frames.append(((row["ts"] - start).total_seconds(), pairs))
+        return {"available": True, "frames": sorted(frames, key=lambda frame: frame[0])}
+
+    result = _with_reader(read)
+    if not result["available"]:
+        raise HistoryUnavailable(result["reason"])
+    return result["frames"]
+
+
 def feed_between(start, end, cap=DETAIL_LIMIT):
     start, end = _bounds(start, end)
 

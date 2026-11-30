@@ -21,7 +21,7 @@ type Turn = {
 
 const clock = new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit" });
 const date = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric" });
-const betweenOrders = ["Включи режим заработка", "Какой заказ лучше?", "Где выше спрос?", "Сколько я заработал?"];
+const betweenOrders = ["Включи режим заработка", "Какой заказ лучше?", "Где выше спрос?", "Сколько я заработал?", "Какие события сегодня?"];
 const pickupQuestion = "Куда подавать машину?";
 
 function ChatMessage({ driver = false, text, time }: { driver?: boolean; text: string; time?: number }) {
