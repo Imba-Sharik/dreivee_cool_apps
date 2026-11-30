@@ -648,7 +648,10 @@ test("360px order flow changes shortcuts and requires confirmation before a demo
   await offer.getByText("500 ₽", { exact: true }).waitFor();
   await offer.getByText("1,2 км").waitFor();
   await enterAssistant(page);
-  assert.deepEqual(await suggestions.getByRole("button").allTextContents(), ["Включи режим заработка", "Какой заказ лучше?", "Где выше спрос?", "Сколько я заработал?"]);
+  assert.deepEqual(await suggestions.getByRole("button").allTextContents(), [
+    "Включи режим заработка", "Какой заказ лучше?", "Где выше спрос?",
+    "Сколько я заработал?", "Какие события сегодня?",
+  ]);
   assert.equal(await card.count(), 0);
   await page.getByRole("button", { name: "К карте заказов" }).click();
   await proposeFare(page, "Анна", 550);
