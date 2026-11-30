@@ -1,5 +1,7 @@
 from django.db import models
 
+from .rag.models import DriverShiftContext, RagDocument, RagEmbedding, RagSource, RagSourceRun, RagSourceVersion
+
 
 class DemoRide(models.Model):
     id = models.UUIDField(primary_key=True)

@@ -13,6 +13,7 @@ from .driver_tools import ACTIONS
 from .llm_service import AssistantUnavailable
 from .models import DemoRide
 from .prepared_speech import select_clip
+from .rag import service as rag_service
 
 
 class DemoContext(serializers.Serializer):
@@ -137,6 +138,11 @@ def demo_events(context, cmd=None, transcript=None, history=(), *, streaming=Tru
         if historical is not None:
             yield "answer", commit_demo(ride, context, None, historical["text"], None)
             return
+        if rag_service.enabled() and rag_service.is_rag_question(transcript):
+            rag_reply = rag_service.answer(rag_service.retrieve(transcript, session_id=context["session"]))
+            if rag_reply is not None:
+                yield "answer", result(ride, rag_reply["text"], speech=rag_reply.get("tts_text"))
+                return
         try:
             turn_state = {**ride.state, "district_drive": context.get("district_drive", False),
                           "driver_position": context.get("driver_position", work_area.DRIVER_START),
