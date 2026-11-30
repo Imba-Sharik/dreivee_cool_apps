@@ -169,6 +169,30 @@ class HarnessTests(TestCase):
             self.context["revision"] = result["state"]["revision"]
         openai.assert_not_called()
 
+    def test_recommendation_and_combined_bid_do_not_call_model(self, openai):
+        events = list(demo_events(self.context, transcript="Найди выгодный заказ"))
+        self.assertEqual([name for name, _ in events], ["answer"])
+        recommendation = events[0][1]
+        self.assertEqual(recommendation["status"], "ok")
+        self.assertIn("Туймаада", recommendation["answer"])
+
+        self.context.update(revision=recommendation["state"]["revision"], request_id=uuid4())
+        command = "Возьми заказ и ставь 500"
+        bid = run_demo(self.context, transcript=command)
+        self.assertEqual(bid["status"], "ok")
+        self.assertEqual((bid["state"]["order"], bid["state"]["price"]), ("market", 500))
+        self.assertEqual(run_demo(self.context, transcript=command), bid)
+        openai.assert_not_called()
+
+    def test_combined_bid_clarifies_order_without_calling_model(self, openai):
+        first = run_demo(self.context, transcript="Возми заказ и поставь пятьсот рублей")
+        self.assertIn("Какой заказ", first["answer"])
+        self.assertEqual(first["state"]["stage"], "offer")
+        self.context.update(revision=first["state"]["revision"], request_id=uuid4())
+        bid = run_demo(self.context, transcript="У театра")
+        self.assertEqual((bid["state"]["order"], bid["state"]["price"]), ("theatre", 500))
+        openai.assert_not_called()
+
     def test_model_cannot_start_with_invalid_limit(self, openai):
         create = openai.return_value.responses.create
         create.return_value = tool_call("earnings_configure", '{"min_fare":-500,"max_pickup":null,"work_area":null,"home_direction":null}')

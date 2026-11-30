@@ -87,7 +87,12 @@ def local_intent(text, state):
         if not label or label in ("его", "этот") or named_order(label):
             return {"action": "decline" if match[1] in ("отклони", "пропусти") else "accept",
                     "order": named_order(label)}
-    match = re.fullmatch(r"(?:ставь|поставь|предложи) (?:ставку )?(?:(ивану|анне) )?(\d{1,6}|пятьсот|шестьсот)(?: руб(?:лей|ля)?)?", phrase)
+    match = re.fullmatch(
+        r"(?:(?:бери|возьми|возми|прими) (?:этот )?заказ и )?"
+        r"(?:ставь|поставь|предложи) (?:ставку )?(?:(ивану|анне) )?"
+        r"(\d{1,6}|пятьсот|шестьсот)(?: руб(?:лей|ля)?)?",
+        phrase,
+    )
     if match:
         return {"action": "bid", "order": {"ивану": "theatre", "анне": "market"}.get(match[1]),
                 "value": int(match[2]) if match[2].isdigit() else NUMBERS[match[2]]}

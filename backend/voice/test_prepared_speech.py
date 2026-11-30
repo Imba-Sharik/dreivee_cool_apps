@@ -12,6 +12,27 @@ from .prepared_speech import CATALOG, clip_url
 
 @patch.dict("os.environ", {"FISH_AUDIO_MODEL": CATALOG["model"], "FISH_AUDIO_REFERENCE_ID": CATALOG["reference_id"]})
 class PreparedSpeechTests(TestCase):
+    @patch.dict("os.environ", {"OPENAI_API_KEY": "", "FISH_AUDIO_API_KEY": ""})
+    def test_local_bid_results_return_prepared_audio_without_provider_keys(self):
+        context = dict(session=uuid4(), request_id=uuid4(), revision=0)
+        command = "Возьми заказ и ставь 500"
+        clarification = run_demo(context, transcript=command)
+        self.assertIn("Какой заказ", clarification["answer"])
+        self.assertEqual(clarification["audio_url"], clip_url(clarification["tts_text"]))
+
+        context.update(request_id=uuid4(), revision=clarification["state"]["revision"])
+        accepted = run_demo(context, transcript="У театра")
+        self.assertEqual((accepted["state"]["order"], accepted["state"]["price"]), ("theatre", 500))
+        self.assertEqual(accepted["audio_url"], clip_url(accepted["tts_text"]))
+        self.assertEqual(run_demo(context, transcript="У театра"), accepted)
+
+        context = dict(session=uuid4(), request_id=uuid4(), revision=0)
+        declined = run_demo(context, transcript="Пропусти Ивана")
+        context.update(request_id=uuid4(), revision=declined["state"]["revision"])
+        unavailable = run_demo(context, transcript="Поставь Ивану 500")
+        self.assertEqual(unavailable["answer"], "Этот заказ уже недоступен.")
+        self.assertEqual(unavailable["audio_url"], clip_url(unavailable["tts_text"]))
+
     async def test_voice_stream_and_json_retry_return_same_committed_clip(self):
         payload = {"transcript": "Включи режим заработка",
                    "demo": {"session": str(uuid4()), "request_id": str(uuid4()), "revision": 0}}

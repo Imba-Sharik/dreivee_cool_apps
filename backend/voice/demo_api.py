@@ -139,7 +139,10 @@ def demo_events(context, cmd=None, transcript=None, history=(), *, streaming=Tru
             if model_reply:
                 reply, speech = model_reply["text"], model_reply["tts_text"]
         except AssistantUnavailable:
-            yield "answer", result(ride, "Не разобрала фразу. Попробуй ещё раз.", "partial")
+            yield "answer", result(
+                ride, "Не разобрала фразу. Дай короткую команду, например «Найди выгодный заказ» или «Ставь 500».",
+                "partial",
+            )
             return
     yield "answer", commit_demo(ride, context, cmd, reply, speech, transcript)
 
