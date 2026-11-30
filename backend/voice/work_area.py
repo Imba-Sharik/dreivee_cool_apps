@@ -1,0 +1,45 @@
+"""Geographic preferences for the two demo orders in Yakutsk."""
+import json
+import math
+import re
+
+from .demand import DATA_DIR
+
+
+DISTRICTS = json.loads((DATA_DIR / "yakutsk-districts.json").read_text(encoding="utf-8"))
+DRIVER_START = (129.742408, 62.033173)
+MAX_DETOUR_KM = 1.2
+LOCAL_NAMES = {
+    "Центр": "Центре", "Сайсары": "Сайсарах", "Аэропорт": "Аэропорту",
+    "Строительный": "Строительном", "Октябрьский": "Октябрьском",
+    "Промышленный": "Промышленном", "Губинский": "Губинском", "Автодорожный": "Автодорожном",
+}
+NAMES = {form.lower(): name for name, local in LOCAL_NAMES.items() for form in (name, local)}
+WITHIN = re.compile(r"(?:работаю|работаем|бери заказы) только в (\w+)\b")
+TOWARD = re.compile(r"еду (?:домой )?в (\w+) бери (?:заказы )?по пути\b")
+
+
+def describe(mode):
+    if mode.get("work_area"):
+        return f'Подача и высадка только в {LOCAL_NAMES[mode["work_area"]]}.'
+    if mode.get("home_direction"):
+        return f'Беру заказы по пути в {mode["home_direction"]}.'
+    return ""
+
+
+def distance_km(a, b):
+    # Local equirectangular approximation at the latitude of Yakutsk.
+    return math.hypot((a[0] - b[0]) * 52.2, (a[1] - b[1]) * 111.2)
+
+
+def matches(mode, item, origin):
+    if mode.get("work_area"):
+        return item["pickup_area"] == item["dropoff_area"] == mode["work_area"]
+    if not mode.get("home_direction"):
+        return True
+    home = DISTRICTS[mode["home_direction"]]["anchor"]
+    pickup, dropoff = item["pickup_point"], item["dropoff_point"]
+    direct = distance_km(origin, home)
+    remaining = distance_km(dropoff, home)
+    via_order = distance_km(origin, pickup) + distance_km(pickup, dropoff) + remaining
+    return remaining < min(direct, distance_km(pickup, home)) and via_order - direct <= MAX_DETOUR_KM

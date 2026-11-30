@@ -8,7 +8,7 @@ import styles from "./shift-insights.module.css";
 import { DemandHotspots } from "./demand-hotspots";
 import type { DemoEvent } from "./shift/demo-events";
 
-import yakutskAreas from "./shift/yakutsk-districts.json";
+import yakutskAreas from "./shift/data/yakutsk-districts.json";
 
 export type YakutskDistrict = keyof typeof yakutskAreas;
 

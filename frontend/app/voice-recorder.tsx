@@ -54,8 +54,8 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
   const [retry, setRetry] = useState(0);
   const [stopPending, setStopPending] = useState(false);
   const [stopRequested, setStopRequested] = useState(false);
-  const [announcements, setAnnouncements] = useState<string[]>([]);
-  const sayNext = useEffectEvent((text: string) => { void play(text); });
+  const [announcements, setAnnouncements] = useState<{text: string; url?: string}[]>([]);
+  const sayNext = useEffectEvent(({ text, url }: typeof announcements[number]) => { void play(text, undefined, undefined, url); });
   useEffect(() => {
     if (active && !speaking && !processing && announcements.length) {
       sayNext(announcements[0]);
@@ -68,9 +68,10 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
       setStopRequested(false);
     }
   }, [mode?.enabled]);
-  function report(text: string) {
-    conversation.announce(text);
-    if (active) setAnnouncements(previous => [...previous, text]);
+  function report(result: {answer: string; tts_text?: string; audio_url?: string}) {
+    const text = result.tts_text || result.answer;
+    conversation.announce(result.answer, text, result.audio_url);
+    if (active) setAnnouncements(previous => [...previous, { text, url: result.audio_url }]);
   }
   const hasMode = Boolean(mode?.enabled || mode?.configuring);
   const panelOpen = active || assistantOpen;
@@ -83,7 +84,7 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
     const id = session.current;
     try {
       const result = await ride.command({ action: "earnings_step", order: offeredOnWay });
-      if (result?.answer && id === session.current && !stopping.current && panelOpen) report(result.answer);
+      if (result?.answer && id === session.current && !stopping.current && panelOpen) report(result);
     } finally {
       stepPending.current = false;
       setRetry(value => value + 1);
@@ -105,8 +106,9 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
       const result = await ride.command({ action: "earnings_stop" });
       if (result) setStopRequested(false);
       if (announce && result && id === session.current) {
-        conversation.announce(result.answer);
-        if (active) void play(result.answer);
+        const text = result.tts_text || result.answer;
+        conversation.announce(result.answer, text, result.audio_url);
+        if (active) void play(text, undefined, undefined, result.audio_url);
       }
     } finally {
       stopping.current = false;
@@ -208,7 +210,7 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
           } : null}
           openChat={() => { changeView(active ? "transcript" : "chat"); setAssistantOpen(true); }} />
       </div>
-      {assistantOpen && <DriverChat {...conversation} earningsControl={earningsControl} play={text => { prepare(); void play(text); }} avatarState={avatarState} view={view} changeView={changeView} muted={muted} toggleMic={toggleMic}
+      {assistantOpen && <DriverChat {...conversation} earningsControl={earningsControl} play={(text, url) => { prepare(); void play(text, undefined, undefined, url); }} avatarState={avatarState} view={view} changeView={changeView} muted={muted} toggleMic={toggleMic}
         backToOrders={() => {
           changeView("chat");
           setAssistantOpen(false);

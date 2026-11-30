@@ -15,6 +15,7 @@ type Turn = {
   failed?: boolean;
   reply?: string;
   speech?: string;
+  clipUrl?: string;
   repliedAt?: number;
 };
 
@@ -31,7 +32,7 @@ function ChatMessage({ driver = false, text, time }: { driver?: boolean; text: s
 }
 
 export function useConversation(ride: Ride, apiOrigin: string, session: { current: number },
-  active: boolean, play: (text: string, remainder?: Promise<string>, timing?: VoiceTiming) => void, stop: () => void) {
+  active: boolean, play: (text: string, remainder?: Promise<string>, timing?: VoiceTiming, clipUrl?: string) => void, stop: () => void) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const pending = useRef(false);
   async function send(text: string, capturedContext = ride.context(), timing?: VoiceTiming) {
@@ -47,6 +48,7 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
     setTurns(previous => [...previous, { question, sentAt }]);
     let reply = "Не удалось получить ответ помощника. Попробуйте ещё раз.";
     let speech: string | undefined;
+    let clipUrl: string | undefined;
     let prefix = "";
     let finishSpeech: ((text: string) => void) | undefined;
     const voiceActive = () => active && session.current === voiceSession;
@@ -65,6 +67,7 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
       if (result.status === "ok" && result.answer.trim()) {
         reply = result.answer;
         speech = result.tts_text?.trim() || reply;
+        clipUrl = result.audio_url;
       }
     } catch {
       // Keep the question visible if the backend is unavailable.
@@ -72,18 +75,18 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
       pending.current = false;
     }
     setTurns(previous => previous.map(turn => turn.reply === undefined && turn.sentAt === sentAt
-      ? { ...turn, reply, speech, failed: !speech, repliedAt: Date.now() } : turn));
+      ? { ...turn, reply, speech, clipUrl, failed: !speech, repliedAt: Date.now() } : turn));
     const matches = speech?.startsWith(prefix);
     finishSpeech?.(matches ? speech!.slice(prefix.length).trim() : "");
     if (voiceActive()) {
       if (prefix && !matches) stop();
-      if (speech && (!prefix || !matches)) play(speech, undefined, timing);
+      if (speech && (!prefix || !matches)) play(speech, undefined, timing, clipUrl);
     }
     if (!voiceActive() || !speech) timing?.finish(voiceActive() ? "answer_error" : "cancelled");
   }
-  function announce(text: string) {
+  function announce(text: string, speech = text, clipUrl?: string) {
     const now = Date.now();
-    setTurns(previous => [...previous, { question: "", sentAt: now, reply: text, speech: text, repliedAt: now }]);
+    setTurns(previous => [...previous, { question: "", sentAt: now, reply: text, speech, clipUrl, repliedAt: now }]);
   }
   return { turns, send, announce, stage: ride.stage, notified: ride.notified, draftMessage: ride.draft };
 }
@@ -92,7 +95,7 @@ export type VoiceView = "voice" | "transcript" | "chat";
 
 type Conversation = ReturnType<typeof useConversation>;
 type DriverChatProps = Pick<Conversation, "turns" | "send" | "stage" | "notified" | "draftMessage"> & {
-  play: (text: string) => void;
+  play: (text: string, clipUrl?: string) => void;
   backToOrders: () => void;
   avatarState: AvatarState;
   view: VoiceView;
@@ -188,12 +191,12 @@ export function DriverChat({ turns, send, play, stage, notified, draftMessage, b
       {showChat ? <>
       <div ref={history} className="phone-history" role="log" aria-label="История диалога" tabIndex={0}>
         {turns.length === 0 && <p className="passenger-empty">Спросите о смене или включите голосовой режим.</p>}
-        {turns.map(({ question, sentAt, reply, speech, repliedAt, notice }, index) => <div className="phone-turn" key={index}>
+        {turns.map(({ question, sentAt, reply, speech, clipUrl, repliedAt, notice }, index) => <div className="phone-turn" key={index}>
           {(index === 0 || date.format(sentAt) !== date.format(turns[index - 1].sentAt)) &&
             <p className="phone-date">{date.format(sentAt)}</p>}
           {question && <ChatMessage driver text={question} time={sentAt} />}
           <ChatMessage text={reply ?? "Готовлю ответ…"} time={repliedAt} />
-          {speech && <button type="button" className="text-xs underline" onClick={() => play(speech)}>Прослушать ответ</button>}
+          {speech && <button type="button" className="text-xs underline" onClick={() => play(speech, clipUrl)}>Прослушать ответ</button>}
           {notice && <p className="phone-notice" role="status">{notice}</p>}
         </div>)}
         {recordingError && <p className="phone-notice" role="alert">{recordingError}</p>}

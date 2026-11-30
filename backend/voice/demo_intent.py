@@ -5,8 +5,8 @@ import re
 
 from openai import APIError, OpenAI
 
-from . import demand, earnings, harness
-from .demo_ride import ORDERS
+from . import demand, earnings, harness, work_area
+from .demo_ride import ORDERS, recommendation_options
 from .llm_service import AssistantUnavailable, REPLY_FORMAT, system_instructions
 
 
@@ -45,6 +45,8 @@ def local_intent(text, state):
     map_command = demand.local_intent(phrase, state)
     if map_command:
         return map_command
+    if re.match(r"(?:(?:найди|подбери|посоветуй|порекомендуй)(?: мне)? (?:самый )?(?:выгодный |лучший )?(?:заказ|заявку)|какой заказ (?:выгоднее|лучше))\b", phrase):
+        return {"action": "recommend"}
     if "?" not in text or earnings.START.match(phrase) or earnings.STOP.fullmatch(phrase) or earnings.STATUS.fullmatch(phrase):
         mode_command = earnings.earnings_intent(phrase, state)
         if mode_command:
@@ -138,10 +140,11 @@ def stream_reply(client, options):
 def interpret(text, state, history, streaming, request_id):
     cmd = local_intent(text, state)
     logging.getLogger("voice.timing").info("voice_route request_id=%s path=%s", request_id, cmd["action"] if cmd else "openai")
-    if cmd:
+    if cmd and cmd["action"] != "recommend":
         return cmd, None
     model = os.getenv("OPENAI_MODEL")
-    if not model or not os.getenv("OPENAI_API_KEY"):
+    available = model and os.getenv("OPENAI_API_KEY")
+    if not available and not cmd:
         raise AssistantUnavailable()
     context = harness.shift_context(state)
     instructions = system_instructions() + (
@@ -151,6 +154,8 @@ def interpret(text, state, history, streaming, request_id):
         "В этом симуляторе есть режим заработка: помощница сама откликается, торгуется и пропускает заказы. "
         "Просьбу запустить его, в том числе вежливую или косвенную, исполняй через earnings_configure; "
         "остановку — через earnings_stop. При неподдерживаемом условии используй earnings_clarify. "
+        "Ограничения для заказов передавай в earnings_configure: work_area для работы внутри района, "
+        "home_direction для заказов по пути в названный район. При этом маршрут оставь прежним. "
         "Вопрос о наличии или состоянии режима — earnings_status, без включения. "
         "Для спроса сейчас или через полчаса используй demand_forecast, для показа района demand_show. "
         "Для вопросов о скором окончании мероприятий и заказах у выхода вызови demand_events. "
@@ -161,27 +166,66 @@ def interpret(text, state, history, streaming, request_id):
         "Команду отменить маршрут в район выполняй через demand_cancel_route. Заявка по пути — enroute_order; "
         "для пропуска, отклика и ставки используй обычные инструменты заказов. "
         "Не приписывай водителю выбор первого заказа. Его/этот относится к focus. "
-        "Для вопроса о лучшем заказе используй orders_recommend. Не подтверждай действие самостоятельно. "
+        "Для подбора заказа запусти сценарий orders_recommend. Не подтверждай действие самостоятельно. "
         "Состояние демо и справочник: " + json.dumps([context, ORDERS], ensure_ascii=False)
     )
+    selecting = False
+    def request(messages, tools):
+        options = dict(model=model, instructions=instructions, input=messages, tools=tools,
+                       parallel_tool_calls=False, max_output_tokens=650 if streaming else 300, store=False)
+        if selecting:
+            if tools:
+                options["tool_choice"] = "required"
+            else:
+                options["text"] = {"format": {"type": "json_schema", "name": "order_selection", "strict": True,
+                    "schema": {"type": "object", "properties": {"order": {"type": "string", "enum": list(candidates)}},
+                               "required": ["order"], "additionalProperties": False}}}
+        else:
+            options["text"] = {"format": SPEECH_FIRST_FORMAT if streaming else REPLY_FORMAT}
+        if selecting or harness.OBSERVATION_TOOLS:
+            options["include"] = ["reasoning.encrypted_content"]
+        if streaming and not selecting and (not harness.OBSERVATION_TOOLS or not tools):
+            return (yield from stream_reply(client, options))
+        return client.responses.create(**options)
+
     try:
         if streaming:
             instructions += "\nДля голосового режима заполни сначала tts_text, затем text."
+        messages = harness.dialogue_input(history, text)
+        if not cmd:
+            with OpenAI(timeout=10, max_retries=0) as client:
+                cmd, reply = yield from harness.run_turn(request, messages, context, harness.OBSERVATION_TOOLS)
+            if not cmd or cmd["action"] != "recommend":
+                return cmd, reply
+        if state["stage"] != "offer":
+            return cmd, None
+        phrase = normalize(text)
+        if "по пути" in phrase or "домой" in phrase:
+            cmd["needs_direction"] = True
+            cmd["home_requested"] = "домой" in phrase
+            named = re.search(r"\bв (\w+)", phrase)
+            if named:
+                cmd["direction"] = work_area.NAMES.get(named[1])
+                if not cmd["direction"]:
+                    return {"action": "recommend", "unknown_direction": True}, None
+        origin = state.get("driver_position", work_area.DRIVER_START)
+        candidates, _ = recommendation_options(state, cmd, origin, state.get("district_drive"), state.get("enroute_order"))
+        if not candidates or not available:
+            return cmd, None
+        preferences = {key: (state.get("earnings") or {}).get(key)
+                       for key in ("min_fare", "max_pickup", "home_direction", "work_area")}
+        if cmd.get("direction"):
+            preferences["requested_direction"] = cmd["direction"]
+        selecting = True
+        instructions = ("Подбери заказ по просьбе водителя. Узнай доступные заявки и условия водителя через инструменты. "
+                        "Из подходящих выбери лучший по рублям за час с учётом подачи, если водитель не указал иной приоритет.")
         with OpenAI(timeout=10, max_retries=0) as client:
-            def request(messages, tools):
-                options = dict(model=model, instructions=instructions, input=messages, tools=tools,
-                    text={"format": SPEECH_FIRST_FORMAT if streaming else REPLY_FORMAT},
-                    parallel_tool_calls=False, max_output_tokens=650 if streaming else 300, store=False)
-                if harness.OBSERVATION_TOOLS:
-                    options["include"] = ["reasoning.encrypted_content"]
-                # Intermediate observation turns may contain text before a tool call.
-                if streaming and (not harness.OBSERVATION_TOOLS or not tools):
-                    return (yield from stream_reply(client, options))
-                return client.responses.create(**options)
-
-            return (yield from harness.run_turn(
-                request, harness.dialogue_input(history, text), context,
-                harness.OBSERVATION_TOOLS,
-            ))
-    except (APIError, OSError, ValueError) as exc:
+            choice, _ = yield from harness.run_turn(request, messages, {"candidates": candidates, "preferences": preferences},
+                                                     harness.RECOMMENDATION_TOOLS, select_order=True)
+        cmd.update(choice)
+        return cmd, None
+    except (APIError, OSError, ValueError, AssistantUnavailable) as exc:
+        if selecting:
+            logging.getLogger("voice.timing").info("voice_recommendation request_id=%s fallback=local", request_id)
+            return cmd, None
         raise AssistantUnavailable() from exc

@@ -53,7 +53,7 @@ async function setup(t, options = {}) {
           return;
         }
         if (!this.unlocked) throw new DOMException("Tap to enable playback", "NotAllowedError");
-        if (!this.src.startsWith("blob:")) throw new Error("Expected server audio");
+        if (!this.src.startsWith("blob:") && !this.src.startsWith("/voice/")) throw new Error("Expected server audio");
         const source = this.src;
         window.playback = this;
         if (!holdSpeech) setTimeout(() => { if (window.playback === this && this.src === source) this.onended(); }, 30);

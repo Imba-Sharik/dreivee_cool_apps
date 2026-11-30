@@ -29,8 +29,12 @@ class ObservationTool:
         }
 
 
-# New agent tools stay private until the team selects a demo scenario.
+# General dialogue currently uses command tools only.
 OBSERVATION_TOOLS: tuple[ObservationTool, ...] = ()
+RECOMMENDATION_TOOLS = (
+    ObservationTool("get_available_orders", "Получить подходящие заявки и доход за час с учётом подачи.", ("candidates",)),
+    ObservationTool("get_driver_preferences", "Узнать ограничения водителя для этой рекомендации.", ("preferences",)),
+)
 
 
 def shift_context(state):
@@ -42,7 +46,7 @@ def dialogue_input(history, text):
     return [*history, {"role": "user", "content": text}]
 
 
-def run_turn(request, messages, context, observations):
+def run_turn(request, messages, context, observations, *, select_order=False):
     """Return an answer or hand a named driver action back to Django for execution.
 
     request is a generator so the voice path can forward speech events immediately.
@@ -53,19 +57,29 @@ def run_turn(request, messages, context, observations):
     inputs = list(messages)
     for step in range(MAX_OBSERVATIONS + 1):
         schemas = read_schemas if step < MAX_OBSERVATIONS else []
-        if step == 0:
+        if select_order:
+            schemas = [reader.schema() for reader in readers.values()]
+        elif step == 0:
             schemas = [*COMMAND_SCHEMAS, *schemas]
         response = yield from request(inputs, schemas)
         if response.status != "completed":
             raise AssistantUnavailable("Incomplete model response")
         calls = [item for item in response.output if item.type == "function_call"]
         if not calls:
+            if select_order:
+                if readers:
+                    raise AssistantUnavailable("Order recommendation missing observations")
+                selection = json.loads(response.output_text)
+                order = selection.get("order") if isinstance(selection, dict) else None
+                if not isinstance(order, str) or order not in context["candidates"]:
+                    raise AssistantUnavailable("Invalid recommendation")
+                return {"action": "recommend", "selected_order": order}, None
             logger.debug("Assistant reply step=%d", step + 1)
             return None, parse_reply(response.output_text)
         if len(calls) != 1:
             raise AssistantUnavailable("Expected a single tool call")
         call = calls[0]
-        if step == 0 and call.name in TOOLS_BY_NAME:
+        if not select_order and step == 0 and call.name in TOOLS_BY_NAME:
             command = command_from_tool(TOOLS_BY_NAME[call.name], json.loads(call.arguments))
             logger.debug("Assistant proposed tool=%s", call.name)
             return command, None
@@ -73,6 +87,8 @@ def run_turn(request, messages, context, observations):
         if reader is None or step >= MAX_OBSERVATIONS or json.loads(call.arguments) != {}:
             raise AssistantUnavailable("Observation not permitted")
         observation = {field: context[field] for field in reader.fields}
+        if select_order:
+            del readers[call.name]
         logger.debug("Assistant observation tool=%s step=%d", reader.name, step + 1)
         inputs = [*inputs, *response.output, {
             "type": "function_call_output", "call_id": call.call_id,

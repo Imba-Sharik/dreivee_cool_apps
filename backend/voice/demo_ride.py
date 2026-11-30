@@ -1,11 +1,13 @@
 """Transitions for the two demo orders. All input channels use apply_command."""
 import time
-from . import earnings
+from . import earnings, work_area
 
 ORDERS = {
     "market": dict(passenger="Анна", pickup="ТЦ «Туймаада»", destination="Площадь Ленина",
+                   pickup_area="Центр", dropoff_area="Центр", pickup_point=(129.728788, 62.029408), dropoff_point=(129.731495, 62.027614),
                    fare=500, counter_limit=550, pickup_minutes=4, trip_minutes=9, meeting="У главного входа в ТЦ «Туймаада»"),
     "theatre": dict(passenger="Иван", pickup="Театр оперы и балета", destination="Автовокзал",
+                   pickup_area="Октябрьский", dropoff_area="Октябрьский", pickup_point=(129.719122, 62.023015), dropoff_point=(129.716624, 62.029094),
                     fare=620, counter_limit=650, pickup_minutes=6, trip_minutes=14, meeting="У главного входа в театр"),
 }
 ACTIVE = ("pickup", "waiting", "trip")
@@ -21,7 +23,33 @@ def message(text):
     return {"text": text, "time": time.time_ns() // 1_000_000}
 
 
-def apply_command(state, cmd, *, on_district_route=False, enroute_order=None):
+def recommendation_options(state, cmd, origin, on_route, enroute_order):
+    mode = state.get("earnings") or {}
+    direction = cmd.get("direction") or mode.get("home_direction")
+    if cmd.get("unknown_direction"):
+        return {}, "Не нашла этот район на карте демо. Назови район Якутска."
+    if cmd.get("needs_direction") and not direction and not (on_route and not cmd.get("home_requested")):
+        return {}, "Назови район, например «Найди заказ по пути в Сайсары»."
+    choices = {}
+    for key in state["visible"]:
+        item = ORDERS[key]
+        if on_route and key != enroute_order:
+            continue
+        if not work_area.matches({"work_area": mode.get("work_area")}, item, origin):
+            continue
+        if direction and not work_area.matches({"home_direction": direction}, item, origin):
+            continue
+        bid = max(item["fare"], mode.get("min_fare") or 0)
+        if bid > item["counter_limit"] or (mode.get("max_pickup") and item["pickup_minutes"] > mode["max_pickup"]):
+            continue
+        minutes = item["pickup_minutes"] + item["trip_minutes"]
+        choices[key] = dict(pickup=item["pickup"], destination=item["destination"], fare=item["fare"],
+                            bid=bid, pickup_minutes=item["pickup_minutes"], minutes=minutes,
+                            rubles_per_hour=round(bid * 60 / minutes, 2))
+    return choices, "Подходящих заказов пока нет."
+
+
+def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, origin=work_area.DRIVER_START):
     action = cmd["action"]
     stage = state["stage"]
     visible = state["visible"]
@@ -31,30 +59,35 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None):
     mode = state.setdefault("earnings", earnings.initial_mode())
     if action == "earnings_status":
         if mode["enabled"]:
-            return "Режим заработка включён. Я отслеживаю подходящие заказы."
+            return "Режим заработка включён. " + (work_area.describe(mode) or "Я отслеживаю подходящие заказы.")
         if mode.get("suggested_fare") and mode["configuring"]:
             return f'Жду ваш минимум. Подойдёт {mode["suggested_fare"]} рублей?'
         if mode["configuring"]:
             return "Автоотклики на паузе. Назовите минимальную цену или время подачи."
         return "Режим заработка доступен. Чтобы запустить его, скажите «Включи режим заработка»."
     if action == "earnings_step":
-        return earnings.advance(state, ORDERS, cmd.get("order"))
+        return earnings.advance(state, ORDERS, cmd.get("order"), origin)
     if action in ("earnings_configure", "earnings_clarify", "earnings_stop"):
-        return earnings.configure(mode, cmd, (ORDERS[key] for key in visible if key != current))
+        return earnings.configure(mode, cmd, (ORDERS[key] for key in visible if key != current), origin)
     if mode["offer"] and action in ("accept", "bid", "decline"):
         return "Отклик уже отправлен. Ждём пассажира."
     if action == "restore" and stage == "offer" and not visible:
         state.update(initial_state(), earnings=mode)
         return "Демозаказы снова доступны."
     if action == "recommend" and stage == "offer":
-        if not visible:
-            return "Пока нет доступных заказов."
-        target = max(visible, key=lambda key: ORDERS[key]["fare"] / (
-            ORDERS[key]["pickup_minutes"] + ORDERS[key]["trip_minutes"]))
+        choices, empty_reply = recommendation_options(state, cmd, origin, on_district_route, enroute_order)
+        if not choices:
+            state.update(focus=None, pending=None)
+            return empty_reply
+        target = cmd.get("selected_order")
+        if target not in choices:
+            target = max(choices, key=lambda key: choices[key]["rubles_per_hour"])
         state.update(focus=target, pending=None)
-        item = ORDERS[target]
-        minutes = item["pickup_minutes"] + item["trip_minutes"]
-        return f'Советую заказ у {item["pickup"]}. {item["fare"]} рублей за {minutes} минут с подачей.'
+        item = choices[target]
+        pickup = item["pickup"]
+        if item["bid"] > item["fare"]:
+            return f'{pickup}. Предложи {item["bid"]} рублей, всего {item["minutes"]} минут с подачей.'
+        return f'{pickup}. {item["fare"]} рублей за {item["minutes"]} минут с подачей.'
     if action in ("accept", "decline", "bid") and stage == "offer":
         if on_district_route:
             if not enroute_order or enroute_order not in visible:
