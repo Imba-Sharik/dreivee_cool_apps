@@ -1,0 +1,4 @@
+# Runtime dependencies of data/feed_snapshots_reader.py.
+# Requires Python 3.11 or newer. sqlite3 comes from the standard library.
+# Verified with pyarrow 26.0.1. Polars and NumPy are not required.
+pyarrow==26.0.1
