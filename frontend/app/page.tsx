@@ -1,4 +1,5 @@
-import { AudioLines, BookOpen } from "lucide-react";
+import { AudioLines, BookOpen, List } from "lucide-react";
+import Link from "next/link";
 import { BackendStatus } from "./backend-status";
 import { VoiceRecorder } from "./voice-recorder";
 
@@ -13,6 +14,7 @@ export default function Home() {
       <main><VoiceRecorder apiOrigin={apiOrigin} /></main>
       <footer className="drive-footer">
         <BackendStatus />
+        <Link className="docs-link" href="/logs"><List size={16} aria-hidden="true" /> Логи ответов</Link>
         <a className="docs-link" href={`${apiOrigin}/api/docs/`}>
           <BookOpen size={16} aria-hidden="true" /> Документация API
         </a>

@@ -85,7 +85,17 @@ COMMAND_SCHEMAS = [
 ]
 
 
-def command_from_tool(tool, arguments):
+def schemas_for_orders(schemas, orders):
+    return [
+        {**schema, "parameters": {**schema["parameters"], "properties": {
+            **schema["parameters"]["properties"], "order": {**PARAMETERS["order"], "enum": [*orders, None]},
+        }}}
+        if "order" in schema["parameters"]["properties"] else schema
+        for schema in schemas
+    ]
+
+
+def command_from_tool(tool, arguments, orders=ORDERS):
     if not isinstance(arguments, dict) or arguments.keys() != set(tool.fields):
         raise AssistantUnavailable("Invalid driver tool arguments")
     if "period" in arguments and (type(arguments["period"]) is not int or arguments["period"] not in (0, 30)):
@@ -98,7 +108,7 @@ def command_from_tool(tool, arguments):
     if district is not None and (not isinstance(district, str) or district not in DISTRICTS):
         raise AssistantUnavailable("Unknown district")
     order = arguments.get("order")
-    if order is not None and (not isinstance(order, str) or order not in ORDERS):
+    if order is not None and (not isinstance(order, str) or order not in orders):
         raise AssistantUnavailable("Invalid order ID")
     if "value" in arguments and type(arguments["value"]) is not int:
         raise AssistantUnavailable("Invalid numeric argument")

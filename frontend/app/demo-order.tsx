@@ -2,7 +2,7 @@
 
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 import { drivePosition, driveTo, isDistrict, positionAlong, routeFrom, travelDuration, type DistrictDrive, type EventId } from "./district-navigation";
-import { driverStart, rideRoutes, type RidePoint } from "./ride-routes";
+import { driverStart, orderRoute, type RidePoint } from "./ride-routes";
 import type { YakutskDistrict } from "./yakutsk-map";
 import { CityMapBackground } from "./city-map-background";
 import { DemandView } from "./shift-maps";
@@ -12,7 +12,7 @@ import shiftStyles from "./shift-insights.module.css";
 import Image, { type StaticImageData } from "next/image";
 import dynamic from "next/dynamic";
 import { MapFallback } from "./map-fallback";
-import { ArrowLeft, AudioLines, CarFront, ChevronRight, ClipboardList, MapPinned, MessageCircle, MessageSquareText, Mic, MicOff, Route, SendHorizontal, ShieldCheck, Star, X } from "lucide-react";
+import { ArrowLeft, AudioLines, CarFront, ChevronLeft, ChevronRight, ClipboardList, MapPinned, MessageCircle, MessageSquareText, Mic, MicOff, Route, SendHorizontal, ShieldCheck, Star, X } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { applyDemoCommand } from "@/shared/api/generated/clients/applyDemoCommand";
@@ -24,6 +24,8 @@ import marketPassengerPhoto from "./portraits/market-passenger.jpg";
 import theatrePassengerPhoto from "./portraits/theatre-passenger.jpg";
 import supportPhotoOne from "./portraits/support-1.jpg";
 import supportPhotoTwo from "./portraits/support-2.jpg";
+
+const teamPhotos = [marketPassengerPhoto, theatrePassengerPhoto, supportPhotoOne, supportPhotoTwo, driverPhoto];
 
 const RideMap = dynamic(() => import("./ride-map").then(module => module.RideMap), { ssr: false });
 
@@ -37,20 +39,38 @@ export const demoOrders = [
   { id: "theatre", photo: theatrePassengerPhoto, fare: 620, suggestedFare: 650, minutes: 6, tripMinutes: 14, tripKm: 5.4, pickup: "Театр оперы и балета", destination: "Автовокзал",
     passenger: "Иван", distance: "2,4 км", meeting: "У главного входа в театр", reason: "Высокий спрос у финиша", x: 73, y: 30, dropoff: { x: 23, y: 22 } },
 ] as const;
-type Order = (typeof demoOrders)[number];
+type Order = {
+  id: string; photo: StaticImageData; fare: number; suggestedFare: number; minutes: number; tripMinutes: number; tripKm: number;
+  pickup: string; destination: string; passenger: string; distance: string; meeting: string; reason: string;
+  x: number; y: number; dropoff: { x: number; y: number };
+};
+type ReplayOrder = {
+  id: string; fare: number; suggested_fare: number; pickup_m: number; pickup_minutes: number; trip_minutes: number;
+  pickup: string; destination: string; passenger: string; meeting: string;
+};
+type ReplaySnapshot = DemoSnapshot & {
+  orders?: Record<string, ReplayOrder>;
+  notification_ids?: string[];
+  replay?: { shift_id: number; start: string; end: string; started_at: number };
+  replay_ended?: boolean;
+};
+export type ReplaySession = { session: string; state: ReplaySnapshot };
+export const replaySessionKey = "drive-case-session";
 export type OrderStage = "offer" | "bidding" | "pickup" | "waiting" | "trip" | "completed";
 export const arrivalCommand = "Сообщить пассажиру, что я на месте";
 export type Ride = ReturnType<typeof useDemoRide>;
 
-export function useDemoRide(apiOrigin: string) {
-  const [snapshot, setSnapshot] = useState<DemoSnapshot & { legStartedAt: number }>({
+export function useDemoRide(apiOrigin: string, replaySession?: ReplaySession) {
+  const [snapshot, setSnapshot] = useState<ReplaySnapshot & { legStartedAt: number }>(replaySession ? {
+    ...replaySession.state, legStartedAt: Date.now(),
+  } : {
     revision: 0, stage: "offer", order: null, legStartedAt: 0, visible: demoOrders.map(item => item.id),
     price: 0, ratings: {}, messages: [], draft: null,
     earnings: { enabled: false, configuring: false, min_fare: null, max_pickup: null, offer: null },
   });
   const [error, setError] = useState("");
-  const revision = useRef(0);
-  const session = useRef("");
+  const revision = useRef(snapshot.revision);
+  const session = useRef(replaySession?.session ?? "");
   const resume = useRef<Promise<void> | null>(null);
   const [drive, setDrive] = useState<DistrictDrive | null>(null);
   const currentDrive = useRef<DistrictDrive | null>(null);
@@ -70,7 +90,7 @@ export function useDemoRide(apiOrigin: string) {
   function startDrive(district: YakutskDistrict, eventId?: EventId) {
     if (serverState.current.stage !== "offer") return;
     setShowDemand(false);
-    const nextOrder = demoOrders.find(item => serverState.current.visible.includes(item.id));
+    const nextOrder = replaySession ? undefined : demoOrders.find(item => serverState.current.visible.includes(item.id));
     setDriveNotice("");
     const now = Date.now();
     const origin = currentDrive.current ? drivePosition(currentDrive.current, now) : position;
@@ -85,7 +105,7 @@ export function useDemoRide(apiOrigin: string) {
     updateDrive(null);
   }
 
-  function sync(state: DemoSnapshot) {
+  function sync(state: ReplaySnapshot) {
     if (state.revision >= revision.current) {
       revision.current = state.revision;
       const observedAt = Date.now();
@@ -109,14 +129,17 @@ export function useDemoRide(apiOrigin: string) {
       }
       if (state.stage === "pickup" && state.order && (serverState.current.stage !== "pickup" || serverState.current.order !== state.order)) {
         const origin = active ? drivePosition(active, observedAt) : position;
-        setPickupPath(routeFrom(origin, rideRoutes[state.order as Order["id"]].pickup));
+        setPickupPath(routeFrom(origin, orderRoute(state.order).pickup));
         setDriveNotice(serverState.current.earnings?.offer?.order === state.order ? "Пассажир подтвердил поездку" : "");
         updateDrive(null);
+      } else if (replaySession && active && currentDrive.current === active && state.stage === "offer") {
+        const orderId = state.earnings?.offer?.order ?? state.notification_ids?.[0];
+        if (orderId !== active.orderId) updateDrive({ ...active, orderId, phase: orderId ? "offered" : "driving" });
       } else if (active && currentDrive.current === active && active.orderId && !state.visible.includes(active.orderId) && active.phase !== "skipped") {
         updateDrive({ ...active, phase: "skipped" });
       }
       if (state.stage === "completed" && state.order) {
-        const trip = rideRoutes[state.order as Order["id"]].trip;
+        const trip = orderRoute(state.order).trip;
         setPosition(trip[trip.length - 1]);
       }
       if (state.stage !== "pickup" && serverState.current.stage === "pickup") setDriveNotice("");
@@ -130,7 +153,7 @@ export function useDemoRide(apiOrigin: string) {
     const route = currentDrive.current;
     return { session: session.current, revision: revision.current, request_id: crypto.randomUUID(),
       ...mapSelection.current, district_drive: Boolean(route),
-      driver_position: route ? drivePosition(route, Date.now()) : position,
+      driver_position: replaySession ? undefined : route ? drivePosition(route, Date.now()) : position,
       enroute_order: route?.phase === "offered" ? route.orderId : undefined };
   }
 
@@ -144,6 +167,32 @@ export function useDemoRide(apiOrigin: string) {
         .then(result => sync(result.state)).catch(() => setError("Не удалось восстановить поездку. Обновите страницу."));
     }
   }, [apiOrigin]);
+
+  const syncReplay = useEffectEvent(sync);
+  useEffect(() => {
+    if (!replaySession) return;
+    const { session: replaySessionId } = replaySession;
+    let alive = true;
+    let timer: number | undefined;
+    const controller = new AbortController();
+    async function poll() {
+      try {
+        const response = await fetch(`${apiOrigin}/api/demo/replay/${replaySessionId}/`, {
+          cache: "no-store", signal: controller.signal,
+        });
+        if (!response.ok) throw new Error();
+        const result: ReplaySession = await response.json();
+        if (!alive) return;
+        syncReplay(result.state);
+        if (result.state.replay_ended) return;
+      } catch {
+        if (!alive) return;
+      }
+      timer = window.setTimeout(poll, 1000);
+    }
+    timer = window.setTimeout(poll, 1000);
+    return () => { alive = false; controller.abort(); window.clearTimeout(timer); };
+  }, [apiOrigin, replaySession]);
 
   const openLinkedDrive = useEffectEvent((district: YakutskDistrict) => void command({ action: "demand_depart", district }));
   useEffect(() => {
@@ -160,7 +209,7 @@ export function useDemoRide(apiOrigin: string) {
     return () => { live = false; };
   }, []);
 
-  async function command(data: Pick<DemoCommandRequestRequest, "action" | "order" | "value" | "text" | "district" | "period">) {
+  async function command(data: Pick<DemoCommandRequestRequest, "action" | "order" | "value" | "expected_fare" | "text" | "district" | "period">) {
     await resume.current;
     setError("");
     try {
@@ -172,7 +221,14 @@ export function useDemoRide(apiOrigin: string) {
     }
   }
 
-  const order = demoOrders.find(item => item.id === snapshot.order) ?? demoOrders[0];
+  const availableOrders: Order[] = replaySession ? Object.values(snapshot.orders ?? {}).map(item => ({
+    ...item, suggestedFare: item.suggested_fare, minutes: item.pickup_minutes, tripMinutes: item.trip_minutes,
+    photo: teamPhotos[Number(BigInt(item.id) % BigInt(teamPhotos.length))],
+    distance: `${new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 }).format(item.pickup_m / 1000)} км`,
+    reason: snapshot.notification_ids?.includes(item.id) ? "Смарт-уведомление" : "Лента заказов",
+    tripKm: 0, x: 0, y: 0, dropoff: { x: 0, y: 0 },
+  })) : [...demoOrders];
+  const order = availableOrders.find(item => item.id === snapshot.order) ?? availableOrders[0] ?? demoOrders[0];
   const { stage, messages, price } = snapshot;
   const arrival = `Здравствуйте! Я на месте. ${order.meeting}.`;
   const onRide = stage === "pickup" || stage === "waiting" || stage === "trip";
@@ -194,12 +250,13 @@ export function useDemoRide(apiOrigin: string) {
     rememberDistrict: (district: YakutskDistrict, period: 0 | 30, eventId: EventId | null) => {
       mapSelection.current = { map_district: district, map_period: period, map_event_id: eventId };
     },
-    earnings: snapshot.earnings, revision: snapshot.revision, command,
+    earnings: snapshot.earnings, revision: snapshot.revision, command, replay: snapshot.replay, replayEnded: snapshot.replay_ended,
+    notificationId: snapshot.notification_ids?.[0], submittedOrder: availableOrders.find(item => item.id === snapshot.earnings?.offer?.order),
     drive, driveNotice, position, pickupPath, cancelDrive: () => command({ action: "demand_cancel_route" }),
     context: async () => { await resume.current; return context(); }, sync,
-    visibleOrders: demoOrders.filter(item => snapshot.visible.includes(item.id)),
+    visibleOrders: snapshot.visible.flatMap(id => availableOrders.filter(item => item.id === id)),
     respond: (item: Order, counter: boolean) => command({ action: counter ? "bid" : "accept", order: item.id,
-      ...(counter ? { value: item.suggestedFare } : {}) }),
+      ...(counter ? { value: item.suggestedFare } : replaySession ? { expected_fare: item.fare } : {}) }),
     dismiss: (id: Order["id"]) => command({ action: "decline", order: id }),
     advance: () => command({ action: stage === "trip" ? "finish" : stage === "waiting" ? "start" : "arrive", order: order.id }),
     returnToOrders: (stars?: number) => command({ action: stars ? "rate" : "skip_rating", order: order.id, value: stars }),
@@ -209,29 +266,38 @@ export function useDemoRide(apiOrigin: string) {
 }
 
 function OrderMap({ ride, preview }: { ride: Ride; preview?: Order }) {
-  return <MapFallback fallback={<SchematicOrderMap ride={ride} preview={preview} />}><RideMap ride={ride} preview={preview} /></MapFallback>;
+  return <><MapFallback fallback={<SchematicOrderMap ride={ride} preview={preview} />}><RideMap ride={ride} preview={preview} /></MapFallback>
+    {ride.replay && (preview || ride.stage !== "offer") && <span className="replay-route-caption">Демонстрационный маршрут</span>}
+  </>;
 }
 
-function NavigationSketch({ coordinates, startedAt, duration, label }: {
+function NavigationSketch({ coordinates, startedAt, duration, label, fixedProgress, pickup, dropoff }: {
   coordinates: RidePoint[]; startedAt: number; duration: number; label: string;
+  fixedProgress?: number; pickup?: RidePoint; dropoff?: RidePoint;
 }) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
+    if (fixedProgress !== undefined || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = window.setInterval(() => setNow(Date.now()), 400);
     return () => window.clearInterval(timer);
-  }, []);
-  const lngs = coordinates.map(p => p[0]), lats = coordinates.map(p => p[1]);
+  }, [fixedProgress]);
+  const points = [...coordinates, ...(pickup ? [pickup] : []), ...(dropoff ? [dropoff] : [])];
+  const lngs = points.map(p => p[0]), lats = points.map(p => p[1]);
   const west = Math.min(...lngs), north = Math.max(...lats);
   const width = Math.max(.0001, Math.max(...lngs) - west), height = Math.max(.0001, north - Math.min(...lats));
   const project = ([lng, lat]: RidePoint) => [12 + 58 * (lng - west) / width, 16 + 65 * (north - lat) / height];
-  const car = project(positionAlong(coordinates, (now - startedAt) / duration));
+  const car = project(positionAlong(coordinates, fixedProgress ?? (now - startedAt) / duration));
   const end = project(coordinates[coordinates.length - 1]);
   return <div className="order-map" role="group" aria-label={label}>
     <CityMapBackground />
     <svg className="map-streets" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
       <polyline points={coordinates.map(point => project(point).join(",")).join(" ")} fill="none" stroke="#197233" strokeWidth="4" vectorEffect="non-scaling-stroke" />
     </svg>
-    <span className="ride-place-icon scheme-place" style={{ left: end[0] + "%", top: end[1] + "%" }} aria-label={label}><MapPinned size={16} /></span>
+    {pickup && dropoff ? [pickup, dropoff].map((point, i) => {
+      const [x, y] = project(point);
+      return <span key={i} className="ride-place-icon scheme-place" data-destination={i === 1}
+        style={{ left: x + "%", top: y + "%" }}>{i === 0 ? "А" : "Б"}</span>;
+    }) : <span className="ride-place-icon scheme-place" style={{ left: end[0] + "%", top: end[1] + "%" }} aria-label={label}><MapPinned size={16} /></span>}
     <span className="map-driver" style={{ left: car[0] + "%", top: car[1] + "%" }} role="img" aria-label="Ваш автомобиль"><CarFront size={17} /></span>
   </div>;
 }
@@ -239,13 +305,21 @@ function NavigationSketch({ coordinates, startedAt, duration, label }: {
 function SchematicOrderMap({ ride, preview }: { ride: Ride; preview?: Order }) {
   const { stage } = ride;
   if (ride.drive) return <NavigationSketch {...ride.drive} duration={travelDuration} label={ride.drive.exitName ?? `Маршрут в район «${ride.drive.district}»`} />;
+  if (ride.replay && (preview || stage !== "offer")) {
+    const legs = orderRoute((preview ?? ride.order).id);
+    const approach = stage === "pickup" && ride.pickupPath ? ride.pickupPath : routeFrom(ride.position, legs.pickup);
+    const path = preview ? [...approach, ...legs.trip.slice(1)] : stage === "pickup" ? approach : legs.trip;
+    return <NavigationSketch coordinates={path} pickup={legs.trip[0]} dropoff={legs.trip[legs.trip.length - 1]}
+      label="Карта маршрута" startedAt={ride.legStartedAt} duration={stage === "pickup" ? 16000 : 26000}
+      fixedProgress={preview || stage === "waiting" ? 0 : stage === "completed" ? 1 : undefined} />;
+  }
   if (stage === "pickup" && ride.pickupPath) return <NavigationSketch coordinates={ride.pickupPath}
     startedAt={ride.legStartedAt} duration={16000} label={`Подача: ${ride.order.pickup}`} />;
   const order = preview ?? ride.order;
   const completed = stage === "completed";
   const showJourney = stage === "trip" || completed;
-  const car = completed ? order.dropoff : stage === "waiting" || stage === "trip" ? order : { x: 54.4, y: 75.8 };
-  if (ride.onRide || completed || preview) {
+  const car = ride.replay ? { x: 50, y: 60 } : completed ? order.dropoff : stage === "waiting" || stage === "trip" ? order : { x: 54.4, y: 75.8 };
+  if (!ride.replay && (ride.onRide || completed || preview)) {
     // Street intersections on the local demo map, in viewBox units.
     const approach = order.id === "market" ? "196,197 190,180 138,188 130,146" : "196,197 190,180 225,175 213,86 263,78";
     const journey = order.id === "market" ? "130,146 125,120 219,105 223,104" : "263,78 213,86 208,48 83,57";
@@ -399,9 +473,13 @@ export function DriverOrders({ ride, mapVoice, startVoice, endVoice, openChat }:
   const { showDemand } = ride;
   const [previewId, setPreviewId] = useState<Order["id"] | null>(null);
   const drive = ride.drive;
-  const preview = stage === "offer" && !drive ? ride.visibleOrders.find(item => item.id === previewId) : undefined;
   const waitingForPassenger = Boolean(ride.earnings?.offer);
   const offers = drive ? ride.visibleOrders.filter(item => item.id === drive.orderId && (drive.phase === "offered" || waitingForPassenger)) : ride.visibleOrders;
+  const [browsing, setBrowsing] = useState<{ id: string; notification?: string }>();
+  const selectedIndex = Math.max(0, offers.findIndex(item => item.id === browsing?.id && (!ride.notificationId || browsing?.notification === ride.notificationId)));
+  const selected = ride.submittedOrder ?? offers[selectedIndex];
+  const displayed = ride.replay ? (selected ? [selected] : []) : offers;
+  const preview = stage === "offer" && !drive ? displayed.find(item => item.id === previewId) : undefined;
   useEffect(() => {
     if (ride.onRide || drive) { setPreviewId(null); }
   }, [ride.onRide, drive?.startedAt]);
@@ -487,10 +565,14 @@ export function DriverOrders({ ride, mapVoice, startVoice, endVoice, openChat }:
           setSupportOpen(false);
           setDraft("");
         }}>{trip ? "Завершить поездку" : stage === "waiting" ? "Начать поездку" : "Я на месте"}</Button>
-      </MapSheet> : (!showDemand || drive) && (!drive || offers.length > 0) && <div className="order-feed" aria-label="Предложения пассажиров">
-        {offers.map(item => <article className="offer-card" key={item.id} aria-label={`Заказ · ${item.passenger}`}>
+      </MapSheet> : (!showDemand || drive) && (!drive || displayed.length > 0) && <div className="order-feed" aria-label="Предложения пассажиров">
+        {displayed.map(item => <article className="offer-card" key={item.id} aria-label={`Заказ · ${item.passenger}`}>
           <div className="offer-map-row"><p className="offer-tip"><AudioLines size={13} aria-hidden="true" /><span className="sr-only">Подсказка помощника. </span>{item.reason}</p>
-            {drive ? <strong className="enroute-label">Заявка по пути</strong> : <button type="button" className="offer-preview" aria-label={`Маршрут: ${item.pickup} — ${item.destination}`}
+            {drive ? <strong className="enroute-label">Заявка по пути</strong> : ride.replay ? offers.length > 1 && !waitingForPassenger && <nav className="offer-pager" aria-label="Лента заказов">
+              <button aria-label="Предыдущий заказ" disabled={selectedIndex === 0} onClick={() => setBrowsing({ id: offers[selectedIndex - 1].id, notification: ride.notificationId })}><ChevronLeft size={16} /></button>
+              <span>{selectedIndex + 1} из {offers.length}</span>
+              <button aria-label="Следующий заказ" disabled={selectedIndex === offers.length - 1} onClick={() => setBrowsing({ id: offers[selectedIndex + 1].id, notification: ride.notificationId })}><ChevronRight size={16} /></button>
+            </nav> : <button type="button" className="offer-preview" aria-label={`Маршрут: ${item.pickup} — ${item.destination}`}
               aria-pressed={preview?.id === item.id} onClick={() => setPreviewId(current => current === item.id ? null : item.id)}><Route size={13} aria-hidden="true" />Маршрут</button>}
           </div>
           <div className="offer-person">
@@ -499,8 +581,10 @@ export function DriverOrders({ ride, mapVoice, startVoice, endVoice, openChat }:
               <strong>{item.passenger}</strong>
               <small><span className="sr-only">Откуда: </span>{item.pickup}</small>
               <small><span aria-hidden="true">→ </span><span className="sr-only">Куда: </span>{item.destination}</small>
+              {ride.replay && !drive && <button type="button" className="offer-preview" aria-pressed={preview?.id === item.id}
+                onClick={() => setPreviewId(current => current === item.id ? null : item.id)}><Route size={13} />Маршрут</button>}
             </div>
-            <div className="offer-distance"><span className="sr-only">До подачи: </span>{item.minutes} мин<small>{item.distance}</small></div>
+            <div className="offer-distance"><span className="sr-only">До подачи: </span>{ride.replay ? "≈ " : ""}{item.minutes} мин<small>{item.distance}</small></div>
           </div>
           <div className="offer-fare">
             <strong>{item.fare} ₽</strong>
@@ -517,7 +601,10 @@ export function DriverOrders({ ride, mapVoice, startVoice, endVoice, openChat }:
             </>}
           </div>
         </article>)}
-        {!ride.visibleOrders.length && <div className="offer-card empty-offers"><h3>Пока нет заказов</h3><Button variant="secondary" onClick={ride.restore}>Повторить демо</Button></div>}
+        {!displayed.length && <div className="offer-card empty-offers">
+          <h3>{ride.replayEnded ? "Смена завершена" : "Пока нет заказов"}</h3>
+          {!ride.replay && <Button variant="secondary" onClick={ride.restore}>Повторить демо</Button>}
+        </div>}
       </div>}
     </div>
   </section>;

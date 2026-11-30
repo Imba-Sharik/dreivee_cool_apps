@@ -2,7 +2,7 @@
 
 import { type RefObject, useEffect, useEffectEvent, useRef, useState } from "react";
 import type { VoiceTranscript } from "@/shared/api/generated/types";
-import { createEarlyTranscription, earlySilenceMs, finalSilenceMs } from "./early-transcription";
+import { createEarlyTranscription, earlySilenceMs } from "./early-transcription";
 import { withWebmDuration } from "./webm-duration";
 
 const formats = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"];
@@ -177,7 +177,8 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
           if (requestedEarly) early.cancel();
         }
         const silence = now - lastVoice;
-        if (hasSpeech ? silence >= finalSilenceMs || now - started >= 45000 : now - started >= 30000) {
+        if (hasSpeech ? silence >= early.silenceMs(result => result.reply.fast_end === true) ||
+          now - started >= 45000 : now - started >= 30000) {
           recorder.stop();
         } else if (useEarly && hasSpeech && !requestedEarly && silence >= earlySilenceMs) {
           requestedEarly = true;

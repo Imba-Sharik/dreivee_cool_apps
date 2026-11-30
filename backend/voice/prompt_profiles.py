@@ -1,7 +1,7 @@
 """Fixed tool lists and compact instructions for requests with a clear intent."""
 import re
 
-from .demo_ride import ORDERS
+from .demo_ride import order_book
 from .driver_tools import COMMAND_SCHEMAS
 
 
@@ -44,7 +44,7 @@ def select_profile(phrase, state):
     if GENERAL_ADVICE.fullmatch(phrase):
         return CHAT_ONLY
     if (state["stage"] == "offer" and not state.get("district_drive")
-            and state.get("focus") in state["visible"] and state["focus"] in ORDERS
+            and state.get("focus") in state["visible"] and state["focus"] in order_book(state)
             and not state.get("draft") and BID_AMOUNT.fullmatch(phrase)):
         return ORDER_BIDDING
     return FULL_FALLBACK
@@ -52,7 +52,7 @@ def select_profile(phrase, state):
 
 def bid_context(state):
     focus = state["focus"]
-    order = ORDERS[focus]
+    order = order_book(state)[focus]
     return {"focus": focus, "stage": state["stage"],
             "order": {key: order[key] for key in ("pickup", "destination", "fare", "pickup_minutes")},
             "pending_offer": bool((state.get("earnings") or {}).get("offer"))}

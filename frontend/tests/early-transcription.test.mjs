@@ -31,3 +31,20 @@ test("an undecodable prefix falls back to recognition of the full recording", as
   early.start(async () => { throw new Error("Invalid WebM prefix"); });
   assert.equal(await early.take(), undefined);
 });
+
+test("the shorter silence applies only to a recognized lookup and resets when speech resumes", async () => {
+  const isLookup = result => result.fast_end === true;
+  const pending = Promise.withResolvers();
+  const early = createEarlyTranscription();
+  early.start(() => pending.promise);
+  assert.equal(early.silenceMs(isLookup), 1000);
+  pending.resolve({ fast_end: true });
+  await Promise.resolve();
+  assert.equal(early.silenceMs(isLookup), 700);
+  early.cancel();
+  assert.equal(early.silenceMs(isLookup), 1000);
+  early.start(async () => ({ fast_end: false }));
+  await Promise.resolve();
+  assert.equal(early.silenceMs(isLookup), 1000);
+  await early.take();
+});

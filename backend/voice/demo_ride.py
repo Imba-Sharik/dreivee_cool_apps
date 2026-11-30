@@ -1,4 +1,4 @@
-"""Transitions for the two demo orders. All input channels use apply_command."""
+"""Trip transitions shared by the demo and replay."""
 import time
 from . import earnings, work_area
 
@@ -12,6 +12,10 @@ ORDERS = {
 }
 ACTIVE = ("pickup", "waiting", "trip")
 ORDER_IDS = tuple(ORDERS)
+
+
+def order_book(state):
+    return state.get("orders", ORDERS)
 
 
 def initial_state():
@@ -31,8 +35,9 @@ def recommendation_options(state, cmd, origin, on_route, enroute_order):
     if cmd.get("needs_direction") and not direction and not (on_route and not cmd.get("home_requested")):
         return {}, "Назови район, например «Найди заказ по пути в Сайсары»."
     choices = {}
+    orders = order_book(state)
     for key in state["visible"]:
-        item = ORDERS[key]
+        item = orders[key]
         if on_route and key != enroute_order:
             continue
         if not work_area.matches({"work_area": mode.get("work_area")}, item, origin):
@@ -69,9 +74,14 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, or
     stage = state["stage"]
     visible = state["visible"]
     current = state["order"]
-    order = ORDERS.get(current, {})
+    orders = order_book(state)
+    order = orders.get(current, {})
     value = cmd.get("value")
     mode = state.setdefault("earnings", earnings.initial_mode())
+    if action == "clarify_bid":
+        return "Какую итоговую сумму предложить?"
+    if action == "clarify_finish":
+        return "Если приехали, скажи «Заверши поездку»."
     if action == "earnings_status":
         if mode["enabled"]:
             return "Режим заработка включён. " + (work_area.describe(mode) or "Я отслеживаю подходящие заказы.")
@@ -81,15 +91,15 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, or
             return "Автоотклики на паузе. Назовите минимальную цену или время подачи."
         return "Режим заработка доступен. Чтобы запустить его, скажите «Включи режим заработка»."
     if action == "earnings_step":
-        return earnings.advance(state, ORDERS, cmd.get("order"), origin)
+        return earnings.advance(state, orders, cmd.get("order"), origin)
     if action in ("earnings_configure", "earnings_clarify", "earnings_stop"):
-        return earnings.configure(mode, cmd, (ORDERS[key] for key in visible if key != current), origin)
+        return earnings.configure(mode, cmd, (orders[key] for key in visible if key != current), origin)
     previous_bid = existing_bid_reply(state, cmd, enroute_order)
     if previous_bid:
         return previous_bid
     if mode["offer"] and action in ("accept", "decline"):
         return "Отклик уже отправлен. Ждём пассажира."
-    if action == "restore" and stage == "offer" and not visible:
+    if action == "restore" and stage == "offer" and not visible and "replay" not in state:
         state.update(initial_state(), earnings=mode)
         return "Демозаказы снова доступны."
     if action == "recommend" and stage == "offer":
@@ -108,7 +118,7 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, or
             target = max(choices, key=lambda key: choices[key]["rubles_per_hour"])
         state.update(focus=target, pending=None)
         item = choices[target]
-        pickup = item["pickup"]
+        pickup = f'Заказ {target}, подача — {item["pickup"]}' if "replay" in state else item["pickup"]
         if item["bid"] > item["fare"]:
             return f'{pickup}. Предложи {item["bid"]} рублей, всего {item["minutes"]} минут с подачей.'
         return f'{pickup}. {item["fare"]} рублей за {item["minutes"]} минут с подачей.'
@@ -119,13 +129,26 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, or
             if cmd.get("order") and cmd["order"] != enroute_order:
                 return "По пути показана другая заявка."
         target = cmd.get("order") or (enroute_order if on_district_route else state["focus"])
+        notices = state.get("notification_ids", ())
+        if not target and len(notices) == 1:
+            target = notices[0]
         if not visible:
             return "Пока нет доступных заказов."
-        if not target and len(visible) == 1:
+        expected_fare = cmd.get("expected_fare")
+        if action == "accept" and expected_fare is not None:
+            if target and (on_district_route or cmd.get("order")):
+                candidates = [key for key in visible if key == target and orders[key]["fare"] == expected_fare]
+            else:
+                candidates = [key for key in visible if orders[key]["fare"] == expected_fare]
+            if not candidates:
+                return "Нет доступного заказа за эту цену."
+            if target not in candidates:
+                target = candidates[0] if len(candidates) == 1 else None
+        elif not target and len(visible) == 1:
             target = visible[0]
         if not target:
             state["pending"] = cmd
-            return "Какой заказ: у Туймаады или у театра?"
+            return "Назови номер заказа." if "replay" in state else "Какой заказ: у Туймаады или у театра?"
         if target not in visible:
             return "Этот заказ уже недоступен."
         state["pending"] = None
@@ -135,7 +158,7 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, or
             return "Заявка пропущена. Едем дальше в район." if on_district_route else "Заказ отклонён."
         if action == "bid" and (type(value) is not int or not 1 <= value <= 100000):
             return "Назови ставку от 1 до 100000 рублей."
-        item = ORDERS[target]
+        item = orders[target]
         price = value if action == "bid" else item["fare"]
         if on_district_route:
             mode["offer"] = {"order": target, "price": price}
@@ -152,7 +175,8 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, or
         return f'Поездка началась. Едем: {order["destination"]}.'
     if action == "finish" and stage == "trip":
         state.update(stage="completed", draft=None)
-        visible.remove(current)
+        if current in visible:
+            visible.remove(current)
         return "Поездка завершена. Сколько звёзд поставить пассажиру?"
     if action in ("rate", "skip_rating") and stage == "completed":
         if action == "rate":

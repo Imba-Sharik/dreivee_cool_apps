@@ -42,7 +42,7 @@ def dialogue_input(history, text):
     return [*history, {"role": "user", "content": text}]
 
 
-def run_turn(request, messages, context, observations, command_schemas=COMMAND_SCHEMAS):
+def run_turn(request, messages, context, observations, command_schemas=COMMAND_SCHEMAS, *, orders=None):
     """Return an answer or hand a named driver action back to Django for execution.
 
     request is a generator so the voice path can forward speech events immediately.
@@ -67,7 +67,8 @@ def run_turn(request, messages, context, observations, command_schemas=COMMAND_S
             raise AssistantUnavailable("Expected a single tool call")
         call = calls[0]
         if step == 0 and call.name in allowed_commands:
-            command = command_from_tool(TOOLS_BY_NAME[call.name], json.loads(call.arguments))
+            args = (TOOLS_BY_NAME[call.name], json.loads(call.arguments))
+            command = command_from_tool(*args) if orders is None else command_from_tool(*args, orders)
             logger.debug("Assistant proposed tool=%s", call.name)
             return command, None
         reader = readers.get(call.name)

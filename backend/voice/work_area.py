@@ -39,6 +39,8 @@ def matches(mode, item, origin):
         return True
     home = DISTRICTS[mode["home_direction"]]["anchor"]
     pickup, dropoff = item["pickup_point"], item["dropoff_point"]
+    if not pickup or not dropoff:
+        return False
     direct = distance_km(origin, home)
     remaining = distance_km(dropoff, home)
     via_order = distance_km(origin, pickup) + distance_km(pickup, dropoff) + remaining
