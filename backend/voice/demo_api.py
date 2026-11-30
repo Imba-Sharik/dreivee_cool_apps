@@ -5,16 +5,19 @@ from rest_framework.decorators import api_view, throttle_classes
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
-from . import demand, earnings
+from . import agenda, demand, earnings, work_area
 from .demo_intent import interpret, normalize
 from .demo_ride import ORDERS, apply_command, initial_state
 from .history import reply_for_driver
 from .driver_tools import ACTIONS
 from .llm_service import AssistantUnavailable
 from .models import DemoRide
+from .prepared_speech import select_clip
 
 
 class DemoContext(serializers.Serializer):
+    driver_position = serializers.ListField(child=serializers.FloatField(min_value=-180, max_value=180),
+                                           min_length=2, max_length=2, required=False)
     session = serializers.UUIDField()
     request_id = serializers.UUIDField()
     revision = serializers.IntegerField(min_value=0)
@@ -47,6 +50,8 @@ class SubmittedOffer(serializers.Serializer):
 
 
 class EarningsMode(serializers.Serializer):
+    work_area = serializers.CharField(required=False, allow_null=True)
+    home_direction = serializers.CharField(required=False, allow_null=True)
     enabled = serializers.BooleanField()
     configuring = serializers.BooleanField()
     suggested_fare = serializers.IntegerField(allow_null=True, required=False)
@@ -80,6 +85,8 @@ class DemoSnapshot(serializers.Serializer):
 
 class DemoReply(serializers.Serializer):
     answer = serializers.CharField()
+    tts_text = serializers.CharField(required=False)
+    audio_url = serializers.CharField(required=False)
     state = DemoSnapshot()
 
 
@@ -99,11 +106,13 @@ class DemoThrottle(AnonRateThrottle):
     rate = "120/min"
 
 
-def result(ride, answer, status="ok", speech=None):
+def result(ride, answer, status="ok", speech=None, audio_url=None):
     snapshot = DemoSnapshot({**ride.state, "revision": ride.revision}).data
     payload = {"answer": answer, "state": snapshot, "status": status}
     if speech:
         payload["tts_text"] = speech
+    if audio_url:
+        payload["audio_url"] = audio_url
     return payload
 
 
@@ -113,6 +122,10 @@ def run_demo(context, cmd=None, transcript=None, history=()):
 
 def demo_events(context, cmd=None, transcript=None, history=(), *, streaming=True):
     ride, _ = DemoRide.objects.get_or_create(pk=context["session"], defaults={"state": initial_state()})
+    if transcript and agenda.matches_question(normalize(transcript)):
+        answer = agenda.answer_question(transcript)
+        yield "answer", result(ride, answer["text"], speech=answer["tts_text"])
+        return
     reply = ""
     speech = None
     if transcript and earnings.STOP.fullmatch(normalize(transcript)):
@@ -126,6 +139,7 @@ def demo_events(context, cmd=None, transcript=None, history=(), *, streaming=Tru
             return
         try:
             turn_state = {**ride.state, "district_drive": context.get("district_drive", False),
+                          "driver_position": context.get("driver_position", work_area.DRIVER_START),
                           "enroute_order": context.get("enroute_order")}
             cmd, model_reply = yield from interpret(transcript, turn_state, history, streaming, context["request_id"])
             if model_reply:
@@ -140,7 +154,8 @@ def commit_demo(ride, context, cmd, reply, speech):
     with transaction.atomic():
         ride = DemoRide.objects.select_for_update().get(pk=ride.pk)
         if ride.last_request == context["request_id"]:
-            return result(ride, ride.last_reply, speech=ride.state.get("last_speech"))
+            return result(ride, ride.last_reply, speech=ride.state.get("last_speech"),
+                          audio_url=ride.state.get("last_audio_url"))
         if cmd and cmd["action"] == "resume":
             ride.state.pop("demand", None)
             ride.state.update(focus=None, pending=None, draft=None)
@@ -156,15 +171,20 @@ def commit_demo(ride, context, cmd, reply, speech):
             reply = demand.apply(ride.state, cmd, context)
         elif cmd:
             reply = apply_command(ride.state, cmd, on_district_route=context.get("district_drive", False),
-                                  enroute_order=context.get("enroute_order"))
+                                  enroute_order=context.get("enroute_order"),
+                                  origin=context.get("driver_position", work_area.DRIVER_START))
             if ride.state["stage"] != "offer":
                 ride.state.pop("demand", None)
         ride.revision += 1
         ride.last_request = context["request_id"]
         ride.last_reply = reply
+        audio_url = None
+        if cmd and reply and not speech:
+            speech, audio_url = select_clip(reply, ride.state)
         ride.state["last_speech"] = speech
+        ride.state["last_audio_url"] = audio_url
         ride.save()
-        return result(ride, reply, speech=speech)
+        return result(ride, reply, speech=speech, audio_url=audio_url)
 
 
 @extend_schema(operation_id="applyDemoCommand", request=DemoCommandRequest, responses={200: DemoReply})

@@ -95,6 +95,7 @@ class DemoRideTests(TestCase):
         self.revision = result["state"]["revision"]
         return result["state"]
 
+    @patch.dict(os.environ, {"OPENAI_API_KEY": ""})
     def test_recommendation_arrival_rating_and_explicit_second_order(self):
         self.turn("Какой заказ лучше?")
         self.assertEqual(self.turn("Бери его")["order"], "market")

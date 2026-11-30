@@ -14,7 +14,7 @@ export function startVoiceTiming(apiOrigin: string, speechEnd: number, endSource
       provider = Math.round(providerMs);
     },
     answerReady() { answer ??= performance.now(); },
-    finish(outcome: Outcome) {
+    finish(outcome: Outcome, audioSource?: "clip" | "tts") {
       if (done) return;
       done = true;
       const end = performance.now();
@@ -26,6 +26,7 @@ export function startVoiceTiming(apiOrigin: string, speechEnd: number, endSource
         provider_stt_ms: provider,
         answer_ms: answer === undefined || transcript === undefined ? undefined : Math.round(answer - transcript),
         audio_start_ms: outcome === "playing" && answer !== undefined ? Math.round(end - answer) : undefined,
+        audio_source: audioSource,
         elapsed_ms: Math.round(end - speechEnd),
       };
       console.info("voice_timing", record);

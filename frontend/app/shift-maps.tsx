@@ -10,7 +10,7 @@ import type { MapRef } from "@/shared/ui/map";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/shared/ui/tooltip";
 import type { YakutskDistrict } from "./yakutsk-map";
-import boundaries from "./shift/yakutsk-districts.json";
+import boundaries from "./shift/data/yakutsk-districts.json";
 import historyData from "./shift/data/earnings-history.json";
 import { CityMapBackground } from "./city-map-background";
 import { MapFallback } from "./map-fallback";

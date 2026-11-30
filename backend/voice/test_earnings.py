@@ -65,6 +65,38 @@ class EarningsDemoTests(TestCase):
         self.assertEqual(mode["min_fare"], 610)
         self.assertIsNone(mode["max_pickup"])
 
+    def test_within_district_applies_before_price_and_counter(self):
+        configured = self.turn("Работаю только в Центре")
+        self.assertIn("Подача и высадка", configured["answer"])
+        self.assertFalse(configured["state"]["earnings"]["enabled"])
+        self.turn("Да")
+        skip = self.turn(action="earnings_step", order="theatre")
+        self.assertEqual(skip["answer"], "")
+        self.assertEqual(skip["state"]["visible"], ["market"])
+        self.assertEqual(self.turn(action="earnings_step")["state"]["earnings"]["offer"],
+                         {"order": "market", "price": 550})
+
+    def test_toward_home_replaces_area_and_preserves_price(self):
+        self.turn("Включи режим заработка, работаю только в Центре и ставка от 630")
+        mode = self.turn("Еду домой в Сайсары, бери по пути")["state"]["earnings"]
+        self.assertEqual(mode["home_direction"], "Сайсары")
+        self.assertIsNone(mode["work_area"])
+        self.assertEqual(self.turn(action="earnings_step")["answer"], "")
+        self.assertEqual(self.turn(action="earnings_step")["state"]["earnings"]["offer"],
+                         {"order": "theatre", "price": 630})
+
+    def test_home_uses_current_position_and_can_be_cleared(self):
+        self.turn("Еду домой в Сайсары, бери по пути")
+        self.turn("От 500")
+        context = dict(session=self.session, request_id=uuid4(), revision=self.revision, driver_position=[129.677, 62.023])
+        skipped = run_demo(context, {"action": "earnings_step", "order": "theatre"})
+        self.revision = skipped["state"]["revision"]
+        self.assertEqual(skipped["answer"], "")
+        self.assertIsNone(skipped["state"]["earnings"]["offer"])
+        self.assertIsNone(self.turn("Сними ограничение по району")["state"]["earnings"]["home_direction"])
+        self.assertEqual(self.turn(action="earnings_step")["state"]["earnings"]["offer"],
+                         {"order": "market", "price": 500})
+
     def test_skips_low_fare_then_replies_at_asking_price(self):
         self.turn("Запусти режим заработка, заказы от 600 рублей")
         skipped = self.turn(action="earnings_step")
