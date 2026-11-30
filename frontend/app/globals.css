@@ -137,6 +137,37 @@
 .drive-brand svg { background: var(--primary); color: var(--primary-foreground); border-radius: 9px; padding: 5px; width: 32px; height: 32px; }
 .docs-link { gap: 8px; font-size: .85rem; font-weight: 500; padding: 8px 12px; border: 1px solid var(--border); border-radius: 20px; }
 .docs-link:hover { background: var(--muted); }
+.demo-footer {
+  justify-content: flex-end;
+  gap: 0 8px;
+  padding-block: 6px;
+  border-color: var(--muted);
+  color: color-mix(in srgb, var(--smoky-gray) 80%, var(--surface));
+}
+.demo-footer > section { margin-inline-end: auto; }
+.demo-footer h2, .demo-footer .docs-link, .demo-footer .status-trigger {
+  font-size: .8125rem;
+  font-weight: 400;
+}
+.demo-footer .docs-link {
+  min-height: 44px;
+  padding-inline: 8px;
+  border: 0;
+  border-radius: 6px;
+}
+.demo-footer .docs-link:hover {
+  background: transparent;
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.demo-footer .status-trigger.bg-accent { background: transparent; color: inherit; }
+.demo-footer .status-trigger.bg-accent > .bg-current { background: var(--dark-green); }
+.demo-footer :is(a, button):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+@media (min-width: 881px) and (max-width: 1120px) {
+  .demo-footer { justify-content: flex-start; }
+  .demo-footer > section { flex-basis: 100%; }
+}
 .case-mobile-logs { display: none; }
 .drive-panel { border-radius: 24px; border: 1px solid var(--border); background: var(--surface); box-shadow: 0 18px 48px -32px rgb(30 30 30 / 22%); }
 .drive-hero { background: var(--smoky-gray); color: var(--white); border-radius: inherit; min-height: clamp(208px, 32svh, 296px); position: relative; overflow: hidden; isolation: isolate; display: flex; align-items: center; padding: 24px clamp(24px, 4vw, 48px); }
@@ -561,7 +592,7 @@
   .case-clock { font-size: .75rem; }
   .case-replay > .demo-workspace { height: auto; min-height: 0; }
   .drive-header, .drive-footer, .drive-panel { display: none; }
-  .demo-footer { display: flex; justify-content: center; margin: 0; padding: 3px 8px; }
+  .demo-footer { display: flex; justify-content: center; margin: 0; padding: 0 8px; }
   .demo-footer > :not(.shift-picker-link, .architecture-link) { display: none; }
   .case-playbar .case-actions { gap: 4px; }
   .demo-workspace { height: 100%; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: 0; }
