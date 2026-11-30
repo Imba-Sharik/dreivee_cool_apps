@@ -1,5 +1,6 @@
 import json
 import logging
+from functools import wraps
 from pathlib import Path
 
 from asgiref.sync import sync_to_async
@@ -14,10 +15,10 @@ from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
-from .llm_service import AssistantUnavailable, generate_answer
+from .llm_service import AssistantUnavailable, generate_answer, generate_answer_async
 from .demo_api import DemoContext, DemoSnapshot, HistoryMessage, demo_events, run_demo
 from .synthesis import SpeechSynthesisError, SpeechSynthesisUnavailable, synthesize
-from .transcription import TranscriptionError, TranscriptionUnavailable, transcribe
+from .transcription import TranscriptionError, TranscriptionUnavailable, transcribe, transcribe_async
 
 
 MAX_AUDIO_BYTES = 10 * 1024 * 1024
@@ -118,7 +119,7 @@ class VoiceUpstreamError(APIException):
     default_detail = "The audio could not be transcribed."
 
 
-def transcribe_upload(request):
+def validate_audio_upload(request):
     upload = VoiceUpload(data=request.data)
     if not upload.is_valid():
         raise ValidationError({"detail": str(upload.errors["audio"][0])})
@@ -128,6 +129,11 @@ def transcribe_upload(request):
         raise AudioTooLarge()
     if Path(audio.name).suffix.lower() not in AUDIO_EXTENSIONS:
         raise UnsupportedMediaType(audio.content_type, detail="Unsupported audio format.")
+    return audio
+
+
+def transcribe_upload(request):
+    audio = validate_audio_upload(request)
     try:
         return transcribe(audio, audio.name)
     except TranscriptionUnavailable:
@@ -149,8 +155,38 @@ def transcribe_upload(request):
 @parser_classes([MultiPartParser])
 @renderer_classes([JSONRenderer])
 @throttle_classes([VoiceTranscriptionThrottle])
-def transcribe_voice(request):
-    return Response(transcribe_upload(request))
+def prepare_transcription(request):
+    return prepare_audio_upload(request)
+
+
+def prepare_audio_upload(request):
+    response = Response()
+    response.voice_upload = validate_audio_upload(request)
+    return response
+
+
+async def transcribe_prepared_upload(prepared):
+    audio = getattr(prepared, "voice_upload", None)
+    if audio is None:
+        return prepared
+    try:
+        return await transcribe_async(audio, audio.name)
+    except TranscriptionUnavailable:
+        error = VoiceUnavailable()
+    except TranscriptionError:
+        error = VoiceUpstreamError()
+    prepared.data = {"detail": error.detail}
+    prepared.status_code = error.status_code
+    return prepared
+
+
+@wraps(prepare_transcription)
+async def transcribe_voice(request):
+    prepared = await sync_to_async(prepare_transcription)(request)
+    result = await transcribe_prepared_upload(prepared)
+    if isinstance(result, dict):
+        prepared.data = result
+    return prepared
 
 
 @extend_schema(
@@ -175,6 +211,12 @@ def assistant_answer(transcript):
     try:
         reply = generate_answer(transcript)
     except AssistantUnavailable:
+        reply = None
+    return assistant_result(reply)
+
+
+def assistant_result(reply):
+    if reply is None:
         return {"answer": "Сейчас не могу ответить. Попробуй ещё раз.", "status": "partial"}
     return {"answer": reply["text"], "tts_text": reply["tts_text"], "status": "ok"}
 
@@ -262,8 +304,11 @@ async def stream_demo_events(events):
 
 async def assistant_events(result):
     yield sse_event("transcript", result)
-    answer = await sync_to_async(assistant_answer, thread_sensitive=False)(result["transcript"])
-    yield sse_event("answer", answer)
+    try:
+        reply = await generate_answer_async(result["transcript"])
+    except AssistantUnavailable:
+        reply = None
+    yield sse_event("answer", assistant_result(reply))
 
 
 @extend_schema(
@@ -280,10 +325,18 @@ async def assistant_events(result):
 @parser_classes([MultiPartParser])
 @renderer_classes([JSONRenderer])
 @throttle_classes([VoiceTranscriptionThrottle])
-def stream_voice_assistant(request):
-    result = transcribe_upload(request)
+def prepare_voice_stream(request):
+    return prepare_audio_upload(request)
+
+
+@wraps(prepare_voice_stream)
+async def stream_voice_assistant(request):
+    prepared = await sync_to_async(prepare_voice_stream)(request)
+    result = await transcribe_prepared_upload(prepared)
+    if not isinstance(result, dict):
+        return result
     return StreamingHttpResponse(
         assistant_events(result),
         content_type="text/event-stream; charset=utf-8",
-        headers={"Cache-Control": "no-store"},
+        headers={"Cache-Control": "no-store", "Allow": prepared["Allow"]},
     )
