@@ -195,7 +195,6 @@ export function VoiceRecorder({ apiOrigin }: { apiOrigin: string }) {
     if (next === "chat") {
       session.current++;
       setEndingConversation(false);
-      setWakeText(null);
       setAnnouncements([]);
       if (hasMode || processing) void disableMode(false);
       stop();
