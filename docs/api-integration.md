@@ -85,6 +85,12 @@ docker compose cp backend:/tmp/groq-stt-result.json ./groq-stt-result.json
 
 Для локального Compose задай `FISH_AUDIO_API_KEY` в корневом `.env`. Production получает ключ из GitHub Actions Secrets. Значения по умолчанию для `FISH_AUDIO_MODEL`, `FISH_AUDIO_REFERENCE_ID` и `FISH_AUDIO_API_URL` заданы в Compose.
 
+## Импорт афиши Якутска
+
+Команда `python -m django import_events events.json --source organizer` принимает JSON-массив. Обязательные поля события — `source_event_id`, `source_url`, `title`, `venue` и `starts_at`. Для `starts_at` и известного `ends_at` указывай ISO 8601 со смещением, например `2026-11-30T18:00:00+09:00`. Для оценки масштаба передавай `expected_attendance` или `venue_capacity`. Отмену передавай как `status: "cancelled"`. Каждый объект задаёт полное состояние события, обновление выполняется по паре источника и ID.
+
+Голосовой вопрос «Что в актуальной афише?» использует события с известным окончанием в ближайший час. Оценка сочетает масштаб и близость к окончанию. Вместимость считается косвенным признаком. Сценарий не изменяет состояние поездки.
+
 ## Документация
 
 ### Команды демопоездки

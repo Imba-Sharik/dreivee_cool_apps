@@ -5,7 +5,7 @@ from rest_framework.decorators import api_view, throttle_classes
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
-from . import demand, earnings, work_area
+from . import agenda, demand, earnings, work_area
 from .demo_intent import interpret, normalize
 from .demo_ride import ORDERS, apply_command, initial_state
 from .driver_tools import ACTIONS
@@ -120,6 +120,10 @@ def run_demo(context, cmd=None, transcript=None, history=()):
 
 def demo_events(context, cmd=None, transcript=None, history=(), *, streaming=True):
     ride, _ = DemoRide.objects.get_or_create(pk=context["session"], defaults={"state": initial_state()})
+    if transcript and agenda.matches_question(normalize(transcript)):
+        answer = agenda.answer_question(transcript)
+        yield "answer", result(ride, answer["text"], speech=answer["tts_text"])
+        return
     reply = ""
     speech = None
     if transcript and earnings.STOP.fullmatch(normalize(transcript)):

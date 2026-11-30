@@ -29,7 +29,7 @@ def system_instructions():
     return Path(__file__).with_name("prompts").joinpath("system.md").read_text(encoding="utf-8")
 
 
-def generate_answer(transcript):
+def generate_answer(transcript, *, instructions=None):
     api_key = os.getenv("OPENAI_API_KEY", "").strip()
     model = os.getenv("OPENAI_MODEL", "").strip()
     if not api_key or not model:
@@ -39,7 +39,7 @@ def generate_answer(transcript):
         with OpenAI(api_key=api_key, timeout=10.0, max_retries=0) as client:
             response = client.responses.create(
                 model=model,
-                instructions=system_instructions(),
+                instructions=system_instructions() if instructions is None else instructions,
                 input=transcript,
                 text={"format": REPLY_FORMAT},
                 max_output_tokens=300,
