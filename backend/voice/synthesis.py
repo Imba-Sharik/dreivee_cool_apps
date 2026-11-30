@@ -7,8 +7,19 @@ from asgiref.sync import sync_to_async
 
 # One thread-safe connection pool per ASGI worker.
 client = httpx.Client(timeout=httpx.Timeout(20, connect=5),
-                      limits=httpx.Limits(max_keepalive_connections=10, keepalive_expiry=60))
+                      limits=httpx.Limits(max_keepalive_connections=10, keepalive_expiry=150))
 atexit.register(client.close)
+
+DEFAULT_URL = "https://api.fish.audio/v1/tts"
+
+
+def warm_synthesis():
+    if not os.getenv("FISH_AUDIO_API_KEY", "").strip():
+        return
+    try:
+        client.head(os.getenv("FISH_AUDIO_API_URL", DEFAULT_URL), timeout=4)
+    except httpx.HTTPError:
+        pass
 
 
 class SpeechSynthesisError(Exception):
@@ -46,7 +57,7 @@ def synthesize(text):
     key = os.environ.get("FISH_AUDIO_API_KEY", "").strip()
     if not key:
         raise SpeechSynthesisUnavailable("Fish Audio is not configured.")
-    url = os.environ.get("FISH_AUDIO_API_URL", "https://api.fish.audio/v1/tts")
+    url = os.environ.get("FISH_AUDIO_API_URL", DEFAULT_URL)
     model = os.environ.get("FISH_AUDIO_MODEL", "s2.1-pro-free")
     reference_id = os.environ.get("FISH_AUDIO_REFERENCE_ID", "31774829874b4205ba61ea38d6e7f965")
     try:

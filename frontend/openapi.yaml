@@ -771,6 +771,8 @@ components:
           type: string
         audio_url:
           type: string
+        end_conversation:
+          type: boolean
         status:
           $ref: '#/components/schemas/VoiceAssistantResponseStatusEnum'
       required:

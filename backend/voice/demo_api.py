@@ -6,8 +6,8 @@ from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
 from . import agenda, demand, earnings, work_area
-from .demo_intent import interpret, normalize
-from .demo_ride import ORDERS, apply_command, initial_state
+from .demo_intent import interpret, local_intent, normalize
+from .demo_ride import ORDERS, apply_command, existing_bid_reply, initial_state
 from .driver_tools import ACTIONS
 from .llm_service import AssistantUnavailable
 from .models import DemoRide
@@ -104,13 +104,15 @@ class DemoThrottle(AnonRateThrottle):
     rate = "120/min"
 
 
-def result(ride, answer, status="ok", speech=None, audio_url=None):
+def result(ride, answer, status="ok", speech=None, audio_url=None, *, end_conversation=False):
     snapshot = DemoSnapshot({**ride.state, "revision": ride.revision}).data
     payload = {"answer": answer, "state": snapshot, "status": status}
     if speech:
         payload["tts_text"] = speech
     if audio_url:
         payload["audio_url"] = audio_url
+    if end_conversation:
+        payload["end_conversation"] = True
     return payload
 
 
@@ -139,15 +141,22 @@ def demo_events(context, cmd=None, transcript=None, history=(), *, streaming=Tru
         except AssistantUnavailable:
             yield "answer", result(ride, "Не разобрала фразу. Попробуй ещё раз.", "partial")
             return
-    yield "answer", commit_demo(ride, context, cmd, reply, speech)
+    yield "answer", commit_demo(ride, context, cmd, reply, speech, transcript)
 
 
-def commit_demo(ride, context, cmd, reply, speech):
+def commit_demo(ride, context, cmd, reply, speech, transcript=None):
     with transaction.atomic():
         ride = DemoRide.objects.select_for_update().get(pk=ride.pk)
         if ride.last_request == context["request_id"]:
             return result(ride, ride.last_reply, speech=ride.state.get("last_speech"),
-                          audio_url=ride.state.get("last_audio_url"))
+                          audio_url=ride.state.get("last_audio_url"),
+                          end_conversation=ride.state.get("last_end_conversation", False))
+        request_id = str(context["request_id"])
+        receipts = ride.state.get("offer_receipts", [])
+        for receipt in reversed(receipts):
+            if receipt["request_id"] == request_id:
+                return result(ride, receipt["answer"], speech=receipt["speech"], audio_url=receipt["audio_url"])
+        end_conversation = bool(cmd and cmd["action"] == "conversation_end")
         if cmd and cmd["action"] == "resume":
             ride.state.pop("demand", None)
             ride.state.update(focus=None, pending=None, draft=None)
@@ -158,7 +167,14 @@ def commit_demo(ride, context, cmd, reply, speech):
         elif ride.revision != context["revision"]:
             if cmd and cmd["action"] == "earnings_step":
                 return result(ride, "")
+            stale_cmd = cmd or (local_intent(transcript, ride.state) if transcript else None)
+            previous_bid = stale_cmd and existing_bid_reply(ride.state, stale_cmd, context.get("enroute_order"))
+            if previous_bid:
+                speech, audio_url = select_clip(previous_bid, {})
+                return result(ride, previous_bid, speech=speech, audio_url=audio_url)
             return result(ride, "Состояние поездки изменилось. Повтори команду.")
+        elif end_conversation:
+            reply = "Буду молчать."
         elif cmd and cmd["action"].startswith("demand_"):
             reply = demand.apply(ride.state, cmd, context)
         elif cmd:
@@ -171,12 +187,16 @@ def commit_demo(ride, context, cmd, reply, speech):
         ride.last_request = context["request_id"]
         ride.last_reply = reply
         audio_url = None
-        if cmd and reply and not speech:
+        if cmd and reply and not speech and not end_conversation:
             speech, audio_url = select_clip(reply, ride.state)
         ride.state["last_speech"] = speech
         ride.state["last_audio_url"] = audio_url
+        ride.state["last_end_conversation"] = end_conversation
+        if cmd and cmd["action"] in ("bid", "accept"):
+            receipt = {"request_id": request_id, "answer": reply, "speech": speech, "audio_url": audio_url}
+            ride.state["offer_receipts"] = [*receipts[-31:], receipt]
         ride.save()
-        return result(ride, reply, speech=speech, audio_url=audio_url)
+        return result(ride, reply, speech=speech, audio_url=audio_url, end_conversation=end_conversation)
 
 
 @extend_schema(operation_id="applyDemoCommand", request=DemoCommandRequest, responses={200: DemoReply})
