@@ -490,6 +490,8 @@ function MapControlTooltip({ label, children }: { label: string; children: React
 function MapAssistant({ mapVoice, startVoice, endVoice, openChat, wakePhrase, children }: MapAssistantProps & { children?: ReactNode }) {
   const assistantExpanded = Boolean(mapVoice);
   const assistantToggle = useRef<HTMLButtonElement>(null);
+  const wakeOn = wakePhrase.status === "listening" || wakePhrase.status === "starting";
+  const micOn = mapVoice ? !mapVoice.muted : wakeOn;
   useMobileAssistantIntro(assistantToggle, assistantExpanded);
   return <div className="map-controls" data-expanded={assistantExpanded} data-voice={Boolean(mapVoice)} onKeyDown={event => {
     if (event.key === "Escape" && assistantExpanded) {
@@ -498,15 +500,17 @@ function MapAssistant({ mapVoice, startVoice, endVoice, openChat, wakePhrase, ch
     }
   }}>
     {mapVoice && <span className="map-assistant-orb"><AssistantAvatar state={mapVoice.avatarState} /></span>}
-    {!assistantExpanded && wakePhrase.available && <div className="map-wake-control">
-      <button type="button" aria-pressed={wakePhrase.status === "listening" || wakePhrase.status === "starting"} onClick={wakePhrase.toggle}>
-        {wakePhrase.status === "starting" ? "Отменить запуск" :
-          wakePhrase.status === "listening" ? "Выключить активацию" : "Включить активацию голосом"}
-      </button>
-      {wakePhrase.status === "listening" && <span role="status">Скажите «Привет, Драйви»</span>}
-      {wakePhrase.status === "error" && <span role="status">Разрешите микрофон и включите активацию</span>}
-    </div>}
     <TooltipProvider delayDuration={250}>
+      {(mapVoice || wakePhrase.available) && <>
+        <MapControlTooltip label={!mapVoice && wakePhrase.status === "error" ? "Разрешите доступ к микрофону" :
+          micOn ? "Выключить микрофон" : "Включить микрофон"}>
+          <button type="button" className="map-wake-toggle" aria-label="Микрофон"
+            aria-pressed={micOn} onClick={mapVoice ? mapVoice.toggleMic : wakePhrase.toggle}>
+            {micOn ? <Mic size={19} aria-hidden="true" /> : <MicOff size={19} aria-hidden="true" />}
+          </button>
+        </MapControlTooltip>
+        {wakePhrase.status === "listening" && <span className="map-wake-hint" role="status">Скажите «Привет, Драйви»</span>}
+      </>}
       <MapControlTooltip label={assistantExpanded ? "Завершить разговор" : "Говорить с помощником"}>
         <button ref={assistantToggle} type="button" className="assistant-entry" aria-expanded={assistantExpanded}
           aria-label={assistantExpanded ? "Завершить голосовой разговор" : "Начать голосовой разговор на карте"}
@@ -518,13 +522,7 @@ function MapAssistant({ mapVoice, startVoice, endVoice, openChat, wakePhrase, ch
     </TooltipProvider>
     {mapVoice?.modeChoice}
     <div id="map-assistant-actions" className="map-assistant-actions" hidden={!assistantExpanded}>
-      {mapVoice && <>
-        <span className="map-voice-status" role="status">{mapVoice.status}</span>
-        <button type="button" aria-label={mapVoice.muted ? "Включить микрофон" : "Выключить микрофон"}
-          aria-pressed={!mapVoice.muted} onClick={mapVoice.toggleMic}>
-          {mapVoice.muted ? <MicOff size={18} /> : <Mic size={18} />}
-        </button>
-      </>}
+      {mapVoice && <span className="map-voice-status" role="status">{mapVoice.status}</span>}
       <button type="button" aria-label="Открыть чат" onClick={openChat}>
         <MessageCircle size={16} />
       </button>

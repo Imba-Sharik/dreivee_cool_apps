@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 const tokenEndpoint = "/api/voice/wake-token/";
+const localOrigins = new Set(["http://localhost", "http://localhost:3000"]);
 
 async function detect(frames: Int16Array[], signal: AbortSignal, csrfToken: string | null) {
   const response = await fetch(tokenEndpoint, {
@@ -61,12 +62,13 @@ async function detect(frames: Int16Array[], signal: AbortSignal, csrfToken: stri
 export function useWakePhrase(blocked: boolean, onWake: () => void) {
   const [status, setStatus] = useState<"off" | "starting" | "listening" | "error">("off");
   const [available, setAvailable] = useState(false);
+  const enabled = useRef(true);
   const release = useRef<(() => void) | null>(null);
   const csrfToken = useRef<string | null>(null);
   const wake = useRef(onWake);
   useEffect(() => { wake.current = onWake; }, [onWake]);
-  const startOnOpen = useEffectEvent(() => {
-    if (!document.hidden && !release.current) void toggle();
+  const resume = useEffectEvent(() => {
+    if (available && enabled.current && !document.hidden && !release.current) void start();
   });
 
   function stop() {
@@ -75,10 +77,9 @@ export function useWakePhrase(blocked: boolean, onWake: () => void) {
   }
 
   useEffect(() => {
-    const local = location.origin === "http://localhost";
+    const local = localOrigins.has(location.origin);
     const request = new AbortController();
     setAvailable(local);
-    const timer = local ? window.setTimeout(startOnOpen, 0) : undefined;
     if (location.origin === "https://drive-assist.ru") {
       void fetch(tokenEndpoint, { cache: "no-store", signal: request.signal })
         .then(response => response.ok ? response.json() : null)
@@ -86,29 +87,39 @@ export function useWakePhrase(blocked: boolean, onWake: () => void) {
           if (!request.signal.aborted && typeof config?.csrf_token === "string") {
             csrfToken.current = config.csrf_token;
             setAvailable(true);
-            startOnOpen();
           }
         })
         .catch(() => undefined);
     }
-    const hide = () => { if (document.hidden) stop(); };
-    document.addEventListener("visibilitychange", hide);
+    const onVisibility = () => {
+      if (document.hidden) stop();
+      else resume();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
-      document.removeEventListener("visibilitychange", hide);
+      document.removeEventListener("visibilitychange", onVisibility);
       request.abort();
-      window.clearTimeout(timer);
       release.current?.();
     };
   }, []);
 
-  useEffect(() => { if (blocked) stop(); }, [blocked]);
+  useEffect(() => {
+    if (blocked) stop();
+    else resume();
+  }, [available, blocked]);
 
   async function toggle() {
     if (release.current) {
+      enabled.current = false;
       stop();
       return;
     }
-    if (blocked || (location.origin !== "http://localhost" && !csrfToken.current)) return;
+    enabled.current = true;
+    await start();
+  }
+
+  async function start() {
+    if (blocked || (!localOrigins.has(location.origin) && !csrfToken.current)) return;
     const controller = new AbortController();
     let context: AudioContext | undefined;
     let stream: MediaStream | undefined;

@@ -16,7 +16,7 @@ from redis import Redis, RedisError
 from django.conf import settings
 
 
-LOCAL_ORIGIN = "http://localhost"
+LOCAL_ORIGINS = {"localhost": "http://localhost", "localhost:3000": "http://localhost:3000"}
 WS_URL = "ws://127.0.0.1:8000/ws/wake/v1"
 PUBLIC_ORIGIN = "https://drive-assist.ru"
 PUBLIC_WS_URL = "wss://wake.drive-assist.ru:8443/ws/wake/v1"
@@ -91,9 +91,12 @@ def wake_token(request):
         or len(secret.encode()) < 32
     ):
         return JsonResponse({"error": "wake_unavailable"}, status=404)
+    host = request.get_host()
+    # The local Next.js rewrite forwards the original host separately.
+    if host == "backend:8000" and request.headers.get("X-Forwarded-Host") == "localhost:3000":
+        host = "localhost:3000"
     if (
-        request.get_host() != "localhost"
-        or request.headers.get("Origin") != LOCAL_ORIGIN
+        request.headers.get("Origin") != LOCAL_ORIGINS.get(host, "")
         or request.headers.get("Sec-Fetch-Site") != "same-origin"
     ):
         return JsonResponse({"error": "origin_denied"}, status=403)
