@@ -371,6 +371,7 @@ type MapAssistantProps = {
   startVoice: () => void;
   endVoice: () => void;
   openChat: () => void;
+  wakePhrase: { available: boolean; status: "off" | "starting" | "listening" | "error"; toggle: () => void };
 };
 
 function MapControlTooltip({ label, children }: { label: string; children: ReactNode }) {
@@ -386,7 +387,7 @@ function MapControlTooltip({ label, children }: { label: string; children: React
   </Tooltip>;
 }
 
-function MapAssistant({ mapVoice, startVoice, endVoice, openChat, showOrb, children }: MapAssistantProps & { showOrb: boolean; children?: ReactNode }) {
+function MapAssistant({ mapVoice, startVoice, endVoice, openChat, wakePhrase, showOrb, children }: MapAssistantProps & { showOrb: boolean; children?: ReactNode }) {
   const assistantExpanded = Boolean(mapVoice);
   const assistantToggle = useRef<HTMLButtonElement>(null);
   const showIntroHint = useMobileAssistantIntro(assistantToggle, assistantExpanded);
@@ -397,6 +398,14 @@ function MapAssistant({ mapVoice, startVoice, endVoice, openChat, showOrb, child
     }
   }}>
     {mapVoice && <span className="map-assistant-orb"><AssistantAvatar state={mapVoice.avatarState} /></span>}
+    {!assistantExpanded && wakePhrase.available && <div className="map-wake-control">
+      <button type="button" aria-pressed={wakePhrase.status === "listening" || wakePhrase.status === "starting"} onClick={wakePhrase.toggle}>
+        {wakePhrase.status === "starting" ? "Отменить запуск" :
+          wakePhrase.status === "listening" ? "Выключить активацию" : "Включить активацию голосом"}
+      </button>
+      {wakePhrase.status === "listening" && <span role="status">Скажите «Привет, Драйви»</span>}
+      {wakePhrase.status === "error" && <span role="status">Разрешите микрофон и включите активацию</span>}
+    </div>}
     <TooltipProvider delayDuration={250}>
       <MapControlTooltip label={assistantExpanded ? "Завершить разговор" : "Говорить с помощником"}>
         <button ref={assistantToggle} type="button" className="assistant-entry" aria-expanded={assistantExpanded}
@@ -464,7 +473,7 @@ function CompletedTrip({ ride, children, onFinish }: { ride: Ride; children: Rea
   </section>;
 }
 
-export function DriverOrders({ ride, mapVoice, startVoice, endVoice, openChat }: MapAssistantProps & { ride: Ride }) {
+export function DriverOrders({ ride, mapVoice, startVoice, endVoice, openChat, wakePhrase }: MapAssistantProps & { ride: Ride }) {
   const [chat, setChat] = useState(false);
   const [draft, setDraft] = useState("");
   const { order, stage, price, messages } = ride;
@@ -484,7 +493,7 @@ export function DriverOrders({ ride, mapVoice, startVoice, endVoice, openChat }:
     if (ride.onRide || drive) { setPreviewId(null); }
   }, [ride.onRide, drive?.startedAt]);
   const switchLabel = showDemand ? "Показать заказы" : "Показать спрос";
-  const assistant = <MapAssistant mapVoice={mapVoice} startVoice={startVoice} endVoice={endVoice} openChat={openChat}
+  const assistant = <MapAssistant mapVoice={mapVoice} startVoice={startVoice} endVoice={endVoice} openChat={openChat} wakePhrase={wakePhrase}
     showOrb={stage === "completed"}>
     {!ride.onRide && !drive && stage !== "completed" && <MapControlTooltip label={switchLabel}>
       <button type="button" className="map-view-switch" aria-label={switchLabel} onClick={ride.toggleDemand}>

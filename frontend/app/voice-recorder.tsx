@@ -9,6 +9,7 @@ import { DriverChat, type VoiceView, useConversation } from "./driver-chat";
 import { useReplySpeech } from "./use-reply-speech";
 import { useVoiceInput } from "./use-voice-input";
 import { useWakePhrase } from "./use-wake-phrase";
+import { useWakePhrase as useVoskWakePhrase } from "./use-vosk-wake-phrase";
 import { startVoiceTiming } from "./voice-timing";
 import type { VoiceTiming } from "./voice-timing";
 import { endsConversation, farewell, farewellClip, waitForFarewell } from "./conversation-end";
@@ -239,6 +240,8 @@ export function VoiceRecorder({ apiOrigin, replaySession }: { apiOrigin: string;
     void play(greeting.text, undefined, undefined, greeting.url, 2500);
   }
 
+  const voskWake = useVoskWakePhrase(active || assistantOpen || speaking || processing, startMapVoice);
+
   async function finishVoiceConversation(timing?: VoiceTiming) {
     const id = session.current;
     setEndingConversation(true);
@@ -277,7 +280,7 @@ export function VoiceRecorder({ apiOrigin, replaySession }: { apiOrigin: string;
           <div className="demo-device-top" aria-hidden="true"><span className="demo-device-island" /></div>
           <div className="orders-screen" hidden={assistantOpen}>
             <DriverOrders key={ride.stage === "offer" ? (ride.visibleOrders.length ? "offers" : "empty") : ride.order.id}
-              ride={ride} startVoice={startMapVoice} endVoice={() => changeView("chat")}
+              ride={ride} startVoice={startMapVoice} endVoice={() => changeView("chat")} wakePhrase={voskWake}
               mapVoice={active && !assistantOpen ? {
                 status: message || speechError || (conversation.turns.at(-1)?.failed && !processing ? "Не удалось получить ответ" :
                   mode?.enabled ? `Режим заработка включён · ${voiceStatus}` : mode?.suggested_fare ? `От какой суммы? Советую ${mode.suggested_fare} ₽` :
@@ -294,6 +297,7 @@ export function VoiceRecorder({ apiOrigin, replaySession }: { apiOrigin: string;
         </div>
       </div>
       <div>
+        {!voskWake.available && <>
         {wakePhrase.mode === "off" && <button type="button" disabled={wakePhrase.busy || active} onClick={() => {
           prepare();
           void wakePhrase.enable();
@@ -314,6 +318,7 @@ export function VoiceRecorder({ apiOrigin, replaySession }: { apiOrigin: string;
           <button type="button" onClick={wakePhrase.disable}>Выключить голосовой вызов</button>
         </>}
         {wakePhrase.message && <p role="status">{wakePhrase.message}</p>}
+        </>}
       </div>
       {ride.error && <p role="alert">{ride.error}</p>}
     </div>

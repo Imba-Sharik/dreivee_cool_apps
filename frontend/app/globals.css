@@ -258,6 +258,10 @@
 .ride-map-area { position: relative; flex: 1; min-height: var(--map-controls-space); }
 .map-controls { position: absolute; right: 12px; bottom: 16px; width: min(248px, calc(100% - 24px)); height: 100px; border-radius: 20px; pointer-events: none; }
 .map-controls[data-expanded="true"] { background: var(--surface); box-shadow: 0 4px 18px #252a2524; pointer-events: auto; }
+.map-wake-control { position: absolute; top: 8px; right: 68px; display: grid; justify-items: end; gap: 4px; text-align: right; }
+.map-wake-control button, .map-wake-control span { border-radius: 12px; background: var(--surface); color: var(--dark-green); padding: 6px 9px; font-size: .75rem; }
+.map-wake-control button { border: 1px solid var(--border); min-height: 36px; pointer-events: auto; cursor: pointer; }
+.map-wake-control button[aria-pressed="true"] { background: var(--accent); color: var(--accent-foreground); }
 .driver-avatar-button { position: absolute; right: 8px; bottom: -4px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; pointer-events: auto; cursor: pointer; }
 .driver-avatar-button img { border: 2px solid var(--surface); box-shadow: 0 2px 7px #252a2530; }
 .driver-avatar-button:focus-visible { outline: 2px solid var(--ring); }

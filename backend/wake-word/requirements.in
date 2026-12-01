@@ -1,0 +1,5 @@
+fastapi
+uvicorn
+websockets
+PyJWT
+vosk==0.3.45
