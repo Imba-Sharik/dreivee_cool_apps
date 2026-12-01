@@ -79,7 +79,7 @@ function RideCamera({ coordinates, accountForFeed }: { coordinates: RidePoint[];
 export function RideMap({ ride, preview, embedded = false }: { ride: Ride; preview?: Ride["order"]; embedded?: boolean }) {
   const { stage } = ride;
   const order = preview ?? ride.order;
-  const legs = orderRoute(order.id);
+  const legs = orderRoute(order.id, ride.replay?.shift_id === 0);
   const pickup = legs.trip[0];
   const dropoff = legs.trip[legs.trip.length - 1];
   const journey = stage === "trip" || stage === "completed";

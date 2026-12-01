@@ -10,8 +10,8 @@ from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
-from . import agenda, demand, earnings, final_replay, order_scoring, replay, work_area
-from .demo_intent import asks_shift_income, interpret, local_intent, normalize
+from . import agenda, demand, earnings, final_replay, order_scoring, replay, shift_summary, work_area
+from .demo_intent import asks_shift_income, asks_shift_summary, interpret, local_intent, normalize
 from .demo_ride import apply_command, existing_bid_reply, initial_state, order_book
 from .driver_tools import ACTIONS
 from .llm_service import AssistantUnavailable
@@ -116,6 +116,7 @@ class DemoSnapshot(serializers.Serializer):
     feed_ids = serializers.ListField(child=serializers.CharField(), required=False)
     replay = ReplayShift(required=False)
     replay_ended = serializers.BooleanField(required=False)
+    work_state = serializers.ChoiceField(choices=["paused", "ended"], required=False)
 
 
 class DemoLogDetails(serializers.Serializer):
@@ -134,7 +135,10 @@ class DemoReply(serializers.Serializer):
 
 
 class DemoCommandRequest(DemoContext):
-    action = serializers.ChoiceField(choices=[*ACTIONS, "restore", "send_passenger", "resume", "earnings_step", "earnings_stop"])
+    action = serializers.ChoiceField(choices=[
+        *ACTIONS, "restore", "send_passenger", "resume", "earnings_step", "earnings_stop",
+        "smart_enable", "smart_disable",
+    ])
     order = serializers.RegexField(r"^(?:market|theatre|[0-9]+)$", max_length=24, required=False)
     value = serializers.IntegerField(required=False)
     expected_fare = serializers.IntegerField(min_value=1, required=False)
@@ -190,7 +194,8 @@ def demo_events(context, cmd=None, transcript=None, history=(), *, streaming=Tru
         cmd = {"action": "earnings_stop"}
     elif transcript and ride.revision == context["revision"] and ride.last_request != context["request_id"]:
         historical = None
-        if context.get("driver_id") is not None and not (ride.state.get("replay") and asks_shift_income(transcript)):
+        if (context.get("driver_id") is not None and not asks_shift_summary(transcript)
+                and not (ride.state.get("replay") and asks_shift_income(transcript))):
             historical = reply_for_driver(transcript, int(context["driver_id"]))
         if historical is not None:
             yield "answer", commit_demo(ride, context, None, historical["text"], None, transcript)
@@ -328,7 +333,8 @@ def proactive_recommendation(request):
             return Response(status=204)
         replay.refresh(state)
         mode = state["earnings"]
-        if ride.revision != context["revision"] or state["stage"] != "offer" or mode["enabled"] or mode["configuring"] or mode["offer"]:
+        if (ride.revision != context["revision"] or state["stage"] != "offer" or state.get("work_state")
+                or mode["enabled"] or mode["configuring"] or mode["offer"]):
             return Response(status=204)
         if context.get("district_drive") and not context.get("enroute_order"):
             return Response(status=204)
@@ -356,6 +362,24 @@ def proactive_recommendation(request):
         return Response({"order": key, "bid": price, "answer": f"{subject}. Ставь {price} рублей. {reason}."})
 
 
+def report_shift(state, now):
+    shift = state.get("replay", {})
+    metadata = idle = None
+    if shift.get("shift_id") and not shift.get("final_session"):
+        try:
+            with transaction.atomic():
+                metadata = replay.archive_shift(shift["shift_id"])
+        except replay.ArchiveUnavailable:
+            pass
+        if metadata:
+            try:
+                with transaction.atomic():
+                    idle = shift_summary.archived_idle(metadata)
+            except replay.ArchiveUnavailable:
+                pass
+    return shift_summary.answer(state, now, metadata, idle)
+
+
 def commit_demo(ride, context, cmd, reply, speech, transcript=None):
     with transaction.atomic():
         ride = DemoRide.objects.select_for_update().get(pk=ride.pk)
@@ -374,6 +398,8 @@ def commit_demo(ride, context, cmd, reply, speech, transcript=None):
                               log_details=receipt.get("log_details"))
         end_conversation = bool(cmd and cmd["action"] == "conversation_end")
         smart_enabled = None
+        now = time.time()
+        shift_summary.track(ride.state, now)
         if cmd and cmd["action"] in ("proactive_bid", "proactive_accept", "proactive_skip"):
             pending = ride.state.get("proactive_offer")
             origin = context.get("driver_position", work_area.DRIVER_START)
@@ -412,7 +438,13 @@ def commit_demo(ride, context, cmd, reply, speech, transcript=None):
             reply = "Буду молчать."
         elif cmd and cmd["action"] in ("smart_enable", "smart_disable"):
             smart_enabled = cmd["action"] == "smart_enable"
-            reply = "Уведомления о новых заказах " + ("включены." if smart_enabled else "отключены.")
+            if smart_enabled and ride.state.get("work_state") == "ended":
+                smart_enabled = False
+                reply = "Смена завершена. Начни заново."
+            else:
+                if smart_enabled:
+                    ride.state.pop("work_state", None)
+                reply = "Уведомления о новых заказах " + ("включены." if smart_enabled else "отключены.")
         elif cmd and cmd["action"] == "feed_refresh":
             replay.advance_manual_feed(ride.state, time.time())
             reply = "Заказы обновлены."
@@ -427,6 +459,26 @@ def commit_demo(ride, context, cmd, reply, speech, transcript=None):
             if deadline:
                 ride.state.setdefault("dismissed_notices", {})[key] = deadline
             reply = "Пропустила рекомендацию."
+        elif cmd and cmd["action"] == "shift_summary":
+            reply = report_shift(ride.state, now)
+        elif cmd and cmd["action"] in ("shift_pause", "shift_close"):
+            state = ride.state
+            if state["stage"] not in ("offer", "completed") or state["earnings"]["offer"]:
+                reply = "Сначала заверши активный заказ."
+            elif state.get("work_state") == "ended":
+                reply = "Смена уже завершена."
+            else:
+                smart_enabled = False
+                state.pop("proactive_offer", None)
+                if cmd["action"] == "shift_pause":
+                    state["work_state"] = "paused"
+                    reply = "Пауза. Условия автоотклика сохранены."
+                else:
+                    earnings.configure(state["earnings"], {"action": "earnings_stop"}, (), work_area.DRIVER_START)
+                    state["work_state"] = "ended"
+                    state["shift_ended_at"] = now
+                    shift_summary.track(state, now)
+                    reply = "Смена завершена. " + report_shift(state, now)
         elif cmd and cmd["action"] == "shift_income" and ride.state.get("replay", {}).get("shift_id"):
             shift = ride.state["replay"]
             if "earnings" not in shift and not shift.get("final_session"):
@@ -482,6 +534,7 @@ def commit_demo(ride, context, cmd, reply, speech, transcript=None):
                 ]
             if ride.state["stage"] != "offer":
                 ride.state.pop("demand", None)
+        shift_summary.track(ride.state, now)
         ride.revision += 1
         ride.last_request = context["request_id"]
         ride.last_reply = reply

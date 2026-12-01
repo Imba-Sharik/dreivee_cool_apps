@@ -52,10 +52,16 @@ SHIFT_INCOME = re.compile(
     r"(?:сколько (?:я |мы )?заработал[аи]?|(?:какой |покажи )?(?:мой )?(?:доход|заработок))"
     r"(?: за (?:эту |текущую |выбранную )?смену| (?:в|на) (?:этой|выбранной) смене| сегодня)?"
 )
+# STT can miss the first consonant of «подведи».
+SHIFT_SUMMARY = re.compile(r"(?:(?:подведи|отведи|покажи|скажи|расскажи) )?итоги (?:этой |текущей )?смены")
 
 
 def asks_shift_income(text):
     return SHIFT_INCOME.fullmatch(REQUEST_PREFIX.sub("", normalize(text))) is not None
+
+
+def asks_shift_summary(text):
+    return SHIFT_SUMMARY.fullmatch(REQUEST_PREFIX.sub("", normalize(text))) is not None
 AMOUNT = r"(?:[0-9]{1,6}|четыреста|пятьсот(?: пятьдесят)?|шестьсот(?: двадцать| пятьдесят)?)"
 PRICE = rf"{AMOUNT}(?: руб(?:лей|ля)?)?"
 BID_HEAD = (
@@ -86,6 +92,8 @@ def can_confirm_early(text):
     phrase = normalize(text)
     if RECOMMEND.fullmatch(phrase) or phrase in PHRASES["recommend"]:
         return True
+    if asks_shift_summary(text):
+        return True
     command = demand.local_intent(phrase, {"stage": "offer"})
     return command is not None and command["action"] in {"demand_forecast", "demand_plan", "demand_events", "demand_show"}
 
@@ -103,6 +111,11 @@ def local_intent(text, state):
     stage = state["stage"]
     request = REQUEST_PREFIX.sub("", phrase)
     if "?" not in text:
+        if request in {"пауза в смене", "поставь смену на паузу", "поставить смену на паузу"}:
+            return {"action": "shift_pause"}
+        if request in {"закончить смену", "закончи смену", "заканчиваем смену", "заканчиваю смену",
+                       "завершить смену", "заверши смену", "смена закончена"}:
+            return {"action": "shift_close"}
         if request in {"обнови ленту", "обнови ленту заказов", "обнови заказы", "обновить ленту"}:
             return {"action": "feed_refresh"}
         if request in {"занят", "я занят", "поставь занят", "статус занят", "выключи смарт уведомления", "отключи уведомления о новых заказах"}:
@@ -118,6 +131,8 @@ def local_intent(text, state):
         mode_command = earnings.earnings_intent(phrase, state)
         if mode_command:
             return mode_command
+    if SHIFT_SUMMARY.fullmatch(request):
+        return {"action": "shift_summary"}
     if SHIFT_INCOME.fullmatch(request):
         return {"action": "shift_income"}
     if not state["draft"]:
@@ -422,7 +437,7 @@ def full_instructions():
         "даже если говорит «Давай на этом закончим, дальше я сам». "
         "Просьбы закончить поездку, отключить автоотклики или отменить маршрут относятся к своим инструментам. "
         "Не завершай диалог по одной благодарности, вопросу о функции или цитате. "
-        "В этом симуляторе есть режим заработка: помощница сама откликается, торгуется и пропускает заказы. "
+        "В этом симуляторе есть автоотклик: помощница сама откликается, торгуется и пропускает заказы. "
         "Просьбу запустить его, в том числе вежливую или косвенную, исполняй через earnings_configure; "
         "остановку — через earnings_stop. При неподдерживаемом условии используй earnings_clarify. "
         "Ограничения для заказов передавай в earnings_configure: work_area для работы внутри района, "

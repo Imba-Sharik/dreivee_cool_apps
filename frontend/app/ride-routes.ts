@@ -1,4 +1,6 @@
 // Driving geometry from OSRM / OpenStreetMap, stored locally for the simulator.
+import demoGeography from "./shift/data/yakutsk-demo-routes.json";
+
 export type RidePoint = [longitude: number, latitude: number];
 type Legs = { pickup: RidePoint[]; trip: RidePoint[] };
 export const rideRouteColors = { pickup: "#298fda", trip: "#79c522" };
@@ -87,8 +89,23 @@ function earlierPickup(legs: Legs): Legs {
 }
 
 const replayRoutes = [rideRoutes.market, rideRoutes.theatre, earlierPickup(rideRoutes.market), earlierPickup(rideRoutes.theatre)];
+const places: Record<string, { point: number[] }> = demoGeography.places;
+const demoLegs = demoGeography.routes.map(([from, to]) => {
+  const pickup = places[from].point as RidePoint;
+  const dropoff = places[to].point as RidePoint;
+  return {
+    forward: { pickup: [driverStart, pickup], trip: [pickup, dropoff] },
+    reverse: { pickup: [driverStart, dropoff], trip: [dropoff, pickup] },
+  };
+});
 
-export function orderRoute(id: string): Legs {
+export function orderRoute(id: string, homeDemo = false): Legs {
   if (id === "market" || id === "theatre") return rideRoutes[id];
+  if (homeDemo) {
+    const number = Number(id);
+    if (number >= 201) return demoLegs[(number - 201) % demoLegs.length].reverse;
+    const initial = demoLegs[number - 104];
+    if (initial) return initial.forward;
+  }
   return replayRoutes[Number(BigInt(id) % BigInt(replayRoutes.length))];
 }

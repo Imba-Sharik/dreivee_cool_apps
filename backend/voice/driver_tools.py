@@ -42,9 +42,9 @@ TOOL_GROUPS = {
     ),
     "earnings": (
         DriverTool("earnings_configure", "Настроить автоотклики. work_area — подача и высадка внутри района, home_direction — поездки по пути в район. Неназванные условия передать как null.", ("min_fare", "max_pickup", "max_pickup_m", "work_area", "home_direction")),
-        DriverTool("earnings_stop", "Выключить режим заработка по просьбе водителя."),
+        DriverTool("earnings_stop", "Выключить автоотклик по просьбе водителя."),
         DriverTool("earnings_clarify", "Приостановить автоотклики и уточнить непонятное или неподдерживаемое условие водителя."),
-        DriverTool("earnings_status", "Сообщить, доступен ли режим заработка, включён ли он и как его включить."),
+        DriverTool("earnings_status", "Сообщить, доступен ли автоотклик, включён ли он и как его включить."),
     ),
     # Анализ заработка: будущая группа для чтения статистики смены.
     "demand": (

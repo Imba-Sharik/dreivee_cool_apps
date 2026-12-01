@@ -21,7 +21,7 @@ type Turn = {
 
 const clock = new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit" });
 const date = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric" });
-const betweenOrders = ["Включи режим заработка", "Какой заказ лучше?", "Где выше спрос?", "Сколько я заработал?", "Какие события сегодня?"];
+const betweenOrders = ["Включи автоотклик", "Какой заказ лучше?", "Где выше спрос?", "Сколько я заработал?", "Подведи итоги смены", "Какие события сегодня?"];
 const pickupQuestion = "Куда подавать машину?";
 
 function ChatMessage({ driver = false, text, time }: { driver?: boolean; text: string; time?: number }) {
@@ -35,7 +35,7 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
   active: boolean, play: (text: string, remainder?: Promise<string>, timing?: VoiceTiming, clipUrl?: string) => void,
   stop: () => void, waitingCue: (timing?: VoiceTiming) => (() => void) | undefined,
   endConversation: (timing?: VoiceTiming) => Promise<void>,
-  setSmartStatus: (enabled: boolean) => void) {
+  setSmartStatus: (enabled: boolean, state?: { work_state?: Ride["workState"]; stage: Ride["stage"] }, answer?: string) => void) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const pending = useRef(false);
   async function send(text: string, capturedContext = ride.context(), timing?: VoiceTiming) {
@@ -72,7 +72,9 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
       }, voiceActive) : await answerVoiceTranscript(payload, { baseURL: apiOrigin });
       timing?.answerReady();
       if (result.state) ride.sync(result.state);
-      if (session.current === voiceSession && result.smart_enabled !== undefined) setSmartStatus(result.smart_enabled);
+      if (session.current === voiceSession && result.smart_enabled !== undefined) {
+        setSmartStatus(result.smart_enabled, result.state, result.answer);
+      }
       if (result.log_details) timing?.log.details(result.log_details);
       if (result.status === "ok" && result.answer.trim()) {
         reply = result.answer;

@@ -13,6 +13,7 @@ from django.db import connection, DatabaseError
 from rest_framework.exceptions import APIException
 
 from .history import HistoryUnavailable, replay_frames
+from .demand import DATA_DIR
 from .demo_ride import ORDERS
 from . import order_scoring, work_area
 
@@ -156,44 +157,40 @@ def final_slice(session):
     return metadata, orders, frames, [stamp for stamp, _ in frames], notices
 
 
-# Additional passengers reuse local routes from the demo map.
-DEMO_FEED_ORDERS = {
-    "104": dict(passenger="Марина", pickup="ТЦ «Туймаада», боковой вход", destination="Площадь Ленина",
-                pickup_area="Центр", dropoff_area="Центр", pickup_point=ORDERS["market"]["pickup_point"],
-                dropoff_point=ORDERS["market"]["dropoff_point"], pickup_m=1300, pickup_minutes=5,
-                trip_minutes=10, fare=410, counter_limit=460, meeting="У бокового входа в торговый центр"),
-    "105": dict(passenger="Алексей", pickup="Театральная касса", destination="Автовокзал, главный вход",
-                pickup_area="Октябрьский", dropoff_area="Октябрьский", pickup_point=ORDERS["theatre"]["pickup_point"],
-                dropoff_point=ORDERS["theatre"]["dropoff_point"], pickup_m=2300, pickup_minutes=6,
-                trip_minutes=16, fare=580, counter_limit=640, meeting="У театральной кассы"),
-    "106": dict(passenger="Саша", pickup="Остановка в центре", destination="Площадь Ленина",
-                pickup_area="Центр", dropoff_area="Центр", pickup_point=(129.736975, 62.032084),
-                dropoff_point=ORDERS["market"]["dropoff_point"], pickup_m=750, pickup_minutes=3,
-                trip_minutes=11, fare=390, counter_limit=440, meeting="У остановочного павильона"),
-    "107": dict(passenger="Виктор", pickup="Перекрёсток на проспекте", destination="Автовокзал",
-                pickup_area="Центр", dropoff_area="Октябрьский", pickup_point=(129.732908, 62.028211),
-                dropoff_point=ORDERS["theatre"]["dropoff_point"], pickup_m=1100, pickup_minutes=4,
-                trip_minutes=15, fare=540, counter_limit=590, meeting="У перехода на углу проспекта"),
-}
+DEMO_GEOGRAPHY = json.loads((DATA_DIR / "yakutsk-demo-routes.json").read_text(encoding="utf-8"))
+DEMO_FEED_ORDERS = {}
 
-for order_id, passenger, route, pickup_m, pickup_minutes, trip_minutes, fare, counter_limit in (
-    ("108", "Елена", "market", 2800, 8, 12, 420, 470),
-    ("109", "Дмитрий", "theatre", 3100, 9, 18, 490, 550),
-    ("110", "Ольга", "market", 3300, 9, 12, 450, 500),
-    ("111", "Павел", "theatre", 3600, 10, 17, 510, 570),
-    ("112", "Наталья", "market", 2900, 8, 11, 430, 480),
-    ("113", "Сергей", "theatre", 3800, 11, 19, 520, 580),
-    ("114", "Ирина", "market", 2600, 7, 12, 410, 460),
-    ("115", "Максим", "theatre", 3500, 10, 18, 500, 560),
-    ("116", "Татьяна", "market", 3400, 10, 13, 460, 510),
-    ("117", "Артём", "theatre", 4000, 12, 20, 530, 590),
-    ("118", "Юлия", "market", 3000, 8, 12, 440, 490),
-    ("119", "Роман", "theatre", 3200, 9, 17, 480, 540),
-    ("120", "Дарья", "market", 2700, 8, 11, 415, 465),
-    ("121", "Никита", "theatre", 3700, 11, 18, 505, 565),
-):
-    DEMO_FEED_ORDERS[order_id] = dict(
-        ORDERS[route], passenger=passenger, pickup_m=pickup_m, pickup_minutes=pickup_minutes,
+
+def demo_places(route):
+    pickup, dropoff = (DEMO_GEOGRAPHY["places"][key] for key in route)
+    pickup_m = max(100, round(work_area.distance_km(work_area.DRIVER_START, pickup["point"]) * 20) * 50)
+    return dict(pickup=pickup["name"], destination=dropoff["name"], meeting=pickup["meeting"],
+                pickup_area=pickup["area"], dropoff_area=dropoff["area"], pickup_m=pickup_m,
+                pickup_point=pickup["point"], dropoff_point=dropoff["point"])
+
+
+for index, (passenger, pickup_minutes, trip_minutes, fare, counter_limit) in enumerate((
+    ("Марина", 5, 10, 410, 460),
+    ("Алексей", 6, 16, 580, 640),
+    ("Саша", 3, 11, 390, 440),
+    ("Виктор", 4, 15, 540, 590),
+    ("Елена", 8, 12, 420, 470),
+    ("Дмитрий", 9, 25, 640, 710),
+    ("Ольга", 9, 12, 450, 500),
+    ("Павел", 10, 17, 510, 570),
+    ("Наталья", 8, 11, 430, 480),
+    ("Сергей", 11, 19, 520, 580),
+    ("Ирина", 7, 12, 410, 460),
+    ("Максим", 10, 18, 500, 560),
+    ("Татьяна", 10, 13, 460, 510),
+    ("Артём", 12, 20, 530, 590),
+    ("Юлия", 8, 12, 440, 490),
+    ("Роман", 9, 17, 480, 540),
+    ("Дарья", 8, 11, 415, 465),
+    ("Никита", 11, 23, 655, 720),
+)):
+    DEMO_FEED_ORDERS[str(104 + index)] = dict(
+        **demo_places(DEMO_GEOGRAPHY["routes"][index]), passenger=passenger, pickup_minutes=pickup_minutes,
         trip_minutes=trip_minutes, fare=fare, counter_limit=counter_limit,
     )
 
@@ -211,9 +208,12 @@ def demo_timeline(replay, elapsed):
     arrivals = []
     for sequence in range(tick, max(0, tick - 4), -1):
         key = str(200 + sequence)
-        template = DEMO_FEED_ORDERS[str(104 + (sequence - 1) % len(DEMO_FEED_ORDERS))]
+        route_index = (sequence - 1) % len(DEMO_FEED_ORDERS)
+        template = DEMO_FEED_ORDERS[str(104 + route_index)]
+        stops = demo_places(reversed(DEMO_GEOGRAPHY["routes"][route_index]))
         fare = template["fare"] + 30
-        order = {**template, "id": key, "passenger": DEMO_ARRIVAL_NAMES[(sequence - 1) % len(DEMO_ARRIVAL_NAMES)],
+        order = {**template, **stops, "id": key, "passenger": DEMO_ARRIVAL_NAMES[(sequence - 1) % len(DEMO_ARRIVAL_NAMES)],
+                 "pickup_minutes": max(2, ceil(stops["pickup_m"] / 333)),
                  "fare": fare, "suggested_fare": template["counter_limit"] + 30,
                  "counter_limit": template["counter_limit"] + 30}
         orders[key] = (sequence * 20, order)

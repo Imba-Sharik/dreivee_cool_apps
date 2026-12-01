@@ -943,7 +943,7 @@
   .case-replay > .demo-workspace { height: auto; min-height: 0; }
   .drive-header, .drive-footer, .drive-panel { display: none; }
   .demo-footer { display: flex; justify-content: center; margin: 0; padding: 0 8px; }
-  .demo-footer > :not(.shift-picker-link, .architecture-link, .home-demo-restart) { display: none; }
+  .demo-footer > :not(.shift-picker-link, .scenarios-link, .architecture-link, .home-demo-restart) { display: none; }
   .demo-footer .home-demo-restart[data-mobile="true"] { display: flex; }
   .case-playbar .case-actions { gap: 4px; }
   .demo-workspace { height: 100%; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: 0; }
