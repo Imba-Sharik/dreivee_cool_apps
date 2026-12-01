@@ -11,6 +11,11 @@ class DemoRide(models.Model):
     last_reply = models.TextField(blank=True)
 
 
+class FinalReplay(models.Model):
+    ride = models.OneToOneField(DemoRide, on_delete=models.CASCADE, primary_key=True)
+    timeline = models.JSONField()
+
+
 class Event(models.Model):
     class Status(models.TextChoices):
         SCHEDULED = "scheduled", "Scheduled"

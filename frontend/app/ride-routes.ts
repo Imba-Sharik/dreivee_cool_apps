@@ -1,6 +1,7 @@
 // Driving geometry from OSRM / OpenStreetMap, stored locally for the simulator.
 export type RidePoint = [longitude: number, latitude: number];
 type Legs = { pickup: RidePoint[]; trip: RidePoint[] };
+export const rideRouteColors = { pickup: "#298fda", trip: "#79c522" };
 
 export const rideRoutes: Record<"market" | "theatre", Legs> = {
   market: {

@@ -1,6 +1,13 @@
-export const earlySilenceMs = 300;
+const defaultEarlySilenceMs = 200;
 export const finalSilenceMs = 1000;
 export const lookupSilenceMs = 700;
+
+export function earlyPauseMs(mimeType: string, search: string) {
+  const params = new URLSearchParams(search);
+  if (!mimeType.startsWith("audio/webm") || params.get("early_stt") === "0") return undefined;
+  const override = params.get("early_ms");
+  return override === "140" || override === "200" || override === "300" ? Number(override) : defaultEarlySilenceMs;
+}
 
 type Attempt<T> = { controller: AbortController; result?: Promise<T | undefined>; value?: T };
 

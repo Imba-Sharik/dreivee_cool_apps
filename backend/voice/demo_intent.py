@@ -90,13 +90,25 @@ def can_confirm_early(text):
     return command is not None and command["action"] in {"demand_forecast", "demand_plan", "demand_events", "demand_show"}
 
 
-def named_order(label):
+def named_order(label, state):
+    if state.get("replay", {}).get("shift_id") == 0:
+        for key in state["visible"]:
+            if label == normalize(order_book(state)[key]["passenger"]):
+                return key
     return next((key for key, aliases in ALIASES.items() if label in aliases), None)
 
 
 def local_intent(text, state):
     phrase = normalize(text)
     stage = state["stage"]
+    request = REQUEST_PREFIX.sub("", phrase)
+    if "?" not in text:
+        if request in {"обнови ленту", "обнови ленту заказов", "обнови заказы", "обновить ленту"}:
+            return {"action": "feed_refresh"}
+        if request in {"занят", "я занят", "поставь занят", "статус занят", "выключи смарт уведомления", "отключи уведомления о новых заказах"}:
+            return {"action": "smart_disable"}
+        if request in {"свободен", "я свободен", "поставь свободен", "статус свободен", "включи смарт уведомления", "включи уведомления о новых заказах"}:
+            return {"action": "smart_enable"}
     map_command = demand.local_intent(phrase, state)
     if map_command:
         return map_command
@@ -106,7 +118,6 @@ def local_intent(text, state):
         mode_command = earnings.earnings_intent(phrase, state)
         if mode_command:
             return mode_command
-    request = REQUEST_PREFIX.sub("", phrase)
     if "replay" in state and SHIFT_INCOME.fullmatch(request):
         return {"action": "shift_income"}
     if not state["draft"]:
@@ -174,8 +185,8 @@ def local_intent(text, state):
         return {"action": "draft_" + state["draft"]["recipient"], "text": text}
     if phrase in ("свяжись с пассажиром", "напиши пассажиру"):
         return {"action": "draft_passenger"}
-    if state["pending"] and named_order(phrase):
-        return {**state["pending"], "order": named_order(phrase)}
+    if state["pending"] and (target := named_order(phrase, state)):
+        return {**state["pending"], "order": target}
     if phrase == "пропусти" and state["stage"] == "completed":
         return {"action": "skip_rating"}
     match = re.fullmatch(r"(?:поставь )?(\w+)(?: звезд[уыа]?| из пяти| из 5)?", phrase)
@@ -187,9 +198,10 @@ def local_intent(text, state):
     match = re.fullmatch(r"(бери|возьми|прими|принять|откликнись|отклони|пропусти)(?: (?:на )?(?:эту |этот )?(?:заказ|заявку)(?: по пути)?)?(?: (.+))?", phrase)
     if match:
         label = match[2]
-        if not label or label in ("его", "этот") or named_order(label):
+        target = named_order(label, state)
+        if not label or label in ("его", "этот") or target:
             return {"action": "decline" if match[1] in ("отклони", "пропусти") else "accept",
-                    "order": named_order(label)}
+                    "order": target}
     match = re.fullmatch(r"(?:напиши|скажи|спроси)\s+(пассажиру|у пассажира|в поддержку)[,:]?\s+(.+)", text.strip(), re.I)
     if match:
         return {"action": "draft_support" if match[1].lower() == "в поддержку" else "draft_passenger",
@@ -295,7 +307,7 @@ def prepare_recommendation(text, state, *, use_model, request_id, streaming=Fals
     if not model or not os.getenv("OPENAI_API_KEY"):
         return {**cmd, "selection_unavailable": True}
     preferences = {key: (state.get("earnings") or {}).get(key)
-                   for key in ("min_fare", "max_pickup", "home_direction", "work_area")}
+                   for key in ("min_fare", "max_pickup", "max_pickup_m", "home_direction", "work_area")}
     if cmd.get("direction"):
         preferences["requested_direction"] = cmd["direction"]
     data = json.dumps({"request": text, "candidates": candidates, "preferences": preferences}, ensure_ascii=False)

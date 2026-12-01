@@ -204,8 +204,8 @@ test("mobile opens directly on the map and shows the assistant hint once per tab
   assert.deepEqual(phone, { x: 0, y: 0, width: 360, height: footer.y });
   assert.ok(Math.abs(footer.y + footer.height - 800) < 1);
   assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), 800);
-  await page.getByRole("button", { name: "Показать спрос" }).click();
-  await page.getByRole("button", { name: "Показать заказы" }).click();
+  await page.getByRole("button", { name: "Открыть карту спроса" }).click();
+  await page.getByRole("button", { name: "Вернуться в ленту" }).click();
   assert.equal(await hint.count(), 0);
   await page.reload();
   await page.locator(".assistant-entry svg").waitFor();
@@ -319,6 +319,67 @@ async function speak(page) {
   await page.waitForTimeout(650);
   await page.evaluate(() => { window.level.value = 0; });
 }
+
+test("a corrected bid gets a second early upload and dispatches only the complete command", async t => {
+  const page = await setup(t, { startOnMap: true });
+  const commands = [];
+  const uploads = [];
+  await page.route("**/api/voice/transcribe/**", async route => {
+    uploads.push(route.request().postDataBuffer().length);
+    const transcript = uploads.length === 1 ? "Предложи 500" : "Предложи 500, нет, 550";
+    await route.fulfill({ json: { transcript, model: "test", stt_latency_ms: 1 } });
+  });
+  await page.route("**/api/voice/answer/**", async route => {
+    commands.push(route.request().postDataJSON().transcript);
+    await route.fulfill({ json: { status: "ok", answer: "Отклик на 550 рублей отправлен." } });
+  });
+  await startOnMap(page);
+  await page.getByText("Слушаю вас", { exact: true }).waitFor();
+  await page.evaluate(() => {
+    window.earlyFlushes = 0;
+    const flush = MediaRecorder.prototype.requestData;
+    MediaRecorder.prototype.requestData = function () {
+      window.earlyFlushes++;
+      return flush.call(this);
+    };
+    const now = window.testAudio.currentTime;
+    for (const [offset, level] of [[0, .4], [.65, 0], [1.25, .4], [1.85, 0]]) {
+      window.level.setValueAtTime(level, now + offset);
+    }
+  });
+  await page.waitForRequest("**/api/voice/answer/**");
+  await page.getByText("Слушаю вас", { exact: true }).waitFor();
+  assert.equal(await page.evaluate(() => window.earlyFlushes), 2);
+  assert.equal(uploads.length, 2);
+  assert.ok(uploads[1] > uploads[0]);
+  assert.deepEqual(commands, ["Предложи 500, нет, 550"]);
+});
+
+test("an explicit farewell closes on the short silence window", async t => {
+  const page = await setup(t, { startOnMap: true });
+  await page.route("**/api/voice/transcribe/**", route => route.fulfill({
+    json: { transcript: "Заверши разговор.", model: "test", stt_latency_ms: 1 },
+  }));
+  await startOnMap(page);
+  await page.getByText("Слушаю вас", { exact: true }).waitFor();
+  await page.evaluate(() => {
+    const stop = MediaRecorder.prototype.stop;
+    MediaRecorder.prototype.stop = function () {
+      if (window.silenceBegan !== undefined) window.firstStop ??= performance.now();
+      return stop.call(this);
+    };
+    window.level.value = .4;
+  });
+  await page.waitForTimeout(650);
+  await page.evaluate(() => {
+    window.level.value = 0;
+    window.silenceBegan = performance.now();
+  });
+  await page.waitForFunction(() => window.firstStop !== undefined);
+  const silence = await page.evaluate(() => window.firstStop - window.silenceBegan);
+  assert.ok(silence >= 600 && silence < 950, `Recorder stopped after ${silence} ms`);
+  await page.getByRole("button", { name: "Начать голосовой разговор на карте", exact: true }).waitFor();
+});
 
 test("chat selects a specific order, reload clears chat and restores the trip", async t => {
   const page = await setup(t, { startOnMap: true, realCommands: true });
@@ -560,15 +621,21 @@ test("offer cards overlay a fixed map; declining and replaying offers works at m
     await phone.scrollIntoViewIfNeeded();
     const before = await geometry();
     const cards = phone.getByRole("article");
-    assert.equal(await cards.count(), 2);
+    const names = ["Анна", "Иван", "Марина", "Алексей", "Саша", "Виктор"];
+    assert.deepEqual(await cards.evaluateAll(nodes => nodes.map(n => n.getAttribute("aria-label"))),
+      names.map(name => "Заказ · " + name));
     assert.ok(await phone.locator(".order-feed").evaluate(el => el.scrollWidth <= el.clientWidth));
-    await cards.first().getByRole("button", { name: "Отклонить" }).click();
-    await cards.first().getByText("Иван", { exact: true }).waitFor();
-    assert.deepEqual(await geometry(), before);
-    await cards.first().getByRole("button", { name: "Отклонить" }).click();
+    await cards.last().scrollIntoViewIfNeeded();
+    assert.ok(await phone.locator(".order-feed").evaluate(el => el.scrollTop > 0));
+    for (const name of names) {
+      const card = phone.getByRole("article", { name: "Заказ · " + name, exact: true });
+      await card.getByRole("button", { name: "Отклонить" }).click();
+      await card.waitFor({ state: "detached" });
+      assert.deepEqual(await geometry(), before);
+    }
     await phone.getByRole("button", { name: "Повторить демо" }).click();
-    await cards.nth(1).waitFor();
-    assert.equal(await cards.count(), 2);
+    await cards.nth(5).waitFor({ state: "attached" });
+    assert.equal(await cards.count(), 6);
   }
 });
 

@@ -127,6 +127,7 @@ class VoiceAnswerResponse(serializers.Serializer):
     tts_text = serializers.CharField(required=False)
     audio_url = serializers.CharField(required=False)
     end_conversation = serializers.BooleanField(required=False)
+    smart_enabled = serializers.BooleanField(required=False)
     log_details = DemoLogDetails(required=False)
     status = serializers.ChoiceField(choices=["ok", "partial"])
 

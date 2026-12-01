@@ -72,7 +72,7 @@ class EarningsDemoTests(TestCase):
         self.turn("Да")
         skip = self.turn(action="earnings_step", order="theatre")
         self.assertEqual(skip["answer"], "")
-        self.assertEqual(skip["state"]["visible"], ["market"])
+        self.assertEqual(skip["state"]["visible"], ["market", "theatre"])
         self.assertEqual(self.turn(action="earnings_step")["state"]["earnings"]["offer"],
                          {"order": "market", "price": 550})
 
@@ -81,7 +81,6 @@ class EarningsDemoTests(TestCase):
         mode = self.turn("Еду домой в Сайсары, бери по пути")["state"]["earnings"]
         self.assertEqual(mode["home_direction"], "Сайсары")
         self.assertIsNone(mode["work_area"])
-        self.assertEqual(self.turn(action="earnings_step")["answer"], "")
         self.assertEqual(self.turn(action="earnings_step")["state"]["earnings"]["offer"],
                          {"order": "theatre", "price": 630})
 
@@ -97,13 +96,30 @@ class EarningsDemoTests(TestCase):
         self.assertEqual(self.turn(action="earnings_step")["state"]["earnings"]["offer"],
                          {"order": "market", "price": 500})
 
-    def test_skips_low_fare_then_replies_at_asking_price(self):
+    def test_skips_low_fare_silently_without_removing_the_card(self):
         self.turn("Запусти режим заработка, заказы от 600 рублей")
-        skipped = self.turn(action="earnings_step")
-        self.assertEqual(skipped["state"]["visible"], ["theatre"])
-        self.assertIn("минимума", skipped["answer"])
-        accepted = self.turn(action="earnings_step")["state"]["earnings"]["offer"]
-        self.assertEqual(accepted, {"order": "theatre", "price": 620})
+        result = self.turn(action="earnings_step")
+        self.assertEqual(result["state"]["visible"], ["market", "theatre"])
+        self.assertEqual(result["state"]["earnings"]["offer"], {"order": "theatre", "price": 620})
+
+    def test_starts_by_voice_and_ranks_by_hourly_income_instead_of_list_position(self):
+        state = initial_state()
+        state["visible"].reverse()
+        DemoRide.objects.create(pk=self.session, state=state)
+        self.assertTrue(self.turn("Начинай работать")["state"]["earnings"]["configuring"])
+        limits = self.turn("Не дальше 3 км")["state"]["earnings"]
+        self.assertEqual(limits["max_pickup_m"], 3000)
+        self.assertFalse(limits["enabled"])
+        self.turn("Да")
+        result = self.turn(action="earnings_step")["state"]
+        self.assertEqual(result["earnings"]["offer"]["order"], "market")
+
+    def test_distance_limit_skips_a_restricted_order_without_sending_or_removing_it(self):
+        self.turn("Начни работать, не дальше двух километров, от 500 рублей")
+        blocked = self.turn(action="earnings_step", order="theatre")["state"]
+        self.assertEqual(blocked["visible"], ["market", "theatre"])
+        self.assertIsNone(blocked["earnings"]["offer"])
+        self.assertEqual(self.turn(action="earnings_step")["state"]["earnings"]["offer"]["order"], "market")
 
     def test_suggestion_uses_visible_offers_and_accepts_spoken_alternative(self):
         self.turn(action="decline", order="market")
@@ -125,14 +141,14 @@ class EarningsDemoTests(TestCase):
         self.turn("Включи автоотклики, подача до 3 минут")
         self.turn("Да")
         skipped = self.turn(action="earnings_step")
-        self.assertIn("долгая подача", skipped["answer"])
+        self.assertEqual(skipped["answer"], "")
         mode = self.turn("Ставка от 500 рублей и только в центр")["state"]["earnings"]
         self.assertFalse(mode["enabled"])
         self.assertTrue(mode["configuring"])
         self.turn("Ставка от 500")
         self.turn(action="earnings_stop", revision=0)
         state = self.turn(action="earnings_step")["state"]
-        self.assertEqual(state["visible"], ["theatre"])
+        self.assertEqual(state["visible"], ["market", "theatre"])
         self.assertIsNone(state["earnings"]["offer"])
 
     def test_existing_ride_and_reload(self):
@@ -148,7 +164,7 @@ class EarningsDemoTests(TestCase):
         self.turn("Включи автоотклики, подача до пяти минут")
         self.turn("Да")
         result = self.turn(action="earnings_step", order="theatre")
-        self.assertEqual(result["state"]["visible"], ["market"])
+        self.assertEqual(result["state"]["visible"], ["market", "theatre"])
         self.assertIsNone(result["state"]["earnings"]["offer"])
         self.turn(action="earnings_stop")
         self.assertEqual(self.turn(action="earnings_step", revision=1)["answer"], "")

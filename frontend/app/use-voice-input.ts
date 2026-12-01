@@ -2,10 +2,13 @@
 
 import { type RefObject, useEffect, useEffectEvent, useRef, useState } from "react";
 import type { VoiceTranscript } from "@/shared/api/generated/types";
-import { createEarlyTranscription, earlySilenceMs } from "./early-transcription";
+import { createEarlyTranscription, earlyPauseMs } from "./early-transcription";
+import { endsConversation } from "./conversation-end";
 import { withWebmDuration } from "./webm-duration";
 
 const formats = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"];
+const vadPollMs = 20;
+const speechOnsetMs = 80;
 type EarlyResult = { reply: VoiceTranscript; upload: number; received: number };
 
 export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: RefObject<HTMLDivElement | null>,
@@ -82,12 +85,11 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
     let recorder: MediaRecorder;
     let chunks: Blob[] = [];
     let hasSpeech = false;
-    let loudSamples = 0;
+    let loudSince: number | undefined;
     let lastVoice = 0;
     let manualEnd: number | undefined;
     let started = performance.now();
-    const useEarly = mimeType.startsWith("audio/webm") &&
-      new URLSearchParams(window.location.search).get("early_stt") === "1";
+    const earlyDelay = earlyPauseMs(mimeType, window.location.search);
     const early = createEarlyTranscription<EarlyResult>();
     let requestedEarly = false;
     let flushAt: number | undefined;
@@ -124,7 +126,7 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
         } else {
           // Bound silent buffers without releasing the device or posting silence.
           chunks = [];
-          loudSamples = 0;
+          loudSince = undefined;
           started = performance.now();
           recorder.start();
         }
@@ -162,30 +164,37 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
       audioContext.addEventListener("statechange", updateDetection);
       updateDetection();
       void audioContext.resume().catch(() => {});
+      let lastMeterPaint = 0;
       timer = window.setInterval(() => {
         if (recorder.state !== "recording" || audioContext.state !== "running") return;
         meter.getFloatTimeDomainData(samples);
         let energy = 0;
         for (const sample of samples) energy += sample * sample;
         const db = 10 * Math.log10(Math.max(energy / samples.length, 1e-6));
-        workspace?.style.setProperty("--voice-level", String(Math.min(1, Math.max(0, (db + 60) / 54))));
         const now = performance.now();
-        loudSamples = db > -42 ? loudSamples + 1 : 0;
-        if (loudSamples >= 2 || (hasSpeech && loudSamples > 0)) {
+        if (now - lastMeterPaint >= 80) {
+          workspace?.style.setProperty("--voice-level", String(Math.min(1, Math.max(0, (db + 60) / 54))));
+          lastMeterPaint = now;
+        }
+        loudSince = db > -42 ? loudSince ?? now : undefined;
+        if (loudSince !== undefined && (hasSpeech || now - loudSince >= speechOnsetMs)) {
           hasSpeech = true;
           lastVoice = now;
-          if (requestedEarly) early.cancel();
+          if (requestedEarly) {
+            early.cancel();
+            requestedEarly = false;
+          }
         }
         const silence = now - lastVoice;
-        if (hasSpeech ? silence >= early.silenceMs(result => result.reply.fast_end === true) ||
+        if (hasSpeech ? silence >= early.silenceMs(({ reply }) => reply.fast_end === true || endsConversation(reply.transcript)) ||
           now - started >= 45000 : now - started >= 30000) {
           recorder.stop();
-        } else if (useEarly && hasSpeech && !requestedEarly && silence >= earlySilenceMs) {
+        } else if (earlyDelay !== undefined && hasSpeech && !requestedEarly && flushAt === undefined && silence >= earlyDelay) {
           requestedEarly = true;
           flushAt = lastVoice;
           recorder.requestData();
         }
-      }, 80);
+      }, vadPollMs);
     } catch {
       // The explicit send action remains available without Web Audio.
     }

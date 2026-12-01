@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { CircleDollarSign } from "lucide-react";
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
+import { CircleDollarSign, List, Menu, Settings, SlidersHorizontal, Star, Wallet, X } from "lucide-react";
+import { Dialog } from "radix-ui";
+import Image from "next/image";
 import { BannerAvatar } from "./banner-avatar";
 import { useTranscribeVoice } from "@/shared/api/generated/hooks/useTranscribeVoice";
 import { transcribeVoice } from "@/shared/api/generated/clients/transcribeVoice";
 import { DriverChat, type VoiceView, useConversation } from "./driver-chat";
+import { DriverIncome } from "./driver-income";
 import { useReplySpeech } from "./use-reply-speech";
 import { useVoiceInput } from "./use-voice-input";
 import { useWakePhrase } from "./use-wake-phrase";
@@ -14,9 +17,29 @@ import type { VoiceTiming } from "./voice-timing";
 import { endsConversation, farewell, farewellClip, waitForFarewell } from "./conversation-end";
 import { DriverOrders, useDemoRide, type ReplaySession } from "./demo-order";
 import greetings from "../public/voice/greetings.json";
+import driverPhoto from "./portraits/driver.jpg";
+import yanPhoto from "./portraits/market-passenger.jpg";
+import igorPhoto from "./portraits/support-1.jpg";
+import williamPhoto from "./portraits/support-2.jpg";
+import petrPhoto from "./portraits/theatre-passenger.jpg";
 import { createLogEntry, startDemoLog, type LogDetails } from "./demo-log";
 
-export function VoiceRecorder({ apiOrigin, replaySession }: { apiOrigin: string; replaySession?: ReplaySession }) {
+const modeGreeting = "Могу сама подбирать заказы и отправлять отклики или помогать по команде. Как удобнее?";
+const driverTabs = [
+  { label: "Лента заказов", Icon: List }, { label: "Доходы", Icon: CircleDollarSign },
+  { label: "Приоритет", Icon: Star }, { label: "Оплата", Icon: Wallet },
+] as const;
+const teamMembers = [
+  { name: "Вильям Иванов", role: "DevOps-инженер", photo: williamPhoto },
+  { name: "Иван Новгородов", role: "Менеджер", photo: driverPhoto },
+  { name: "Игорь Шарин", role: "Frontend-разработчик", photo: igorPhoto },
+  { name: "Пётр Павлов", role: "Дизайнер", photo: petrPhoto },
+  { name: "Ян Ефимов", role: "Backend-разработчик", photo: yanPhoto },
+];
+
+export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFree = false }: {
+  apiOrigin: string; replaySession?: ReplaySession; settingsLinks?: ReactNode; startFree?: boolean;
+}) {
   const workspace = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const replay = replaySession?.state.replay;
@@ -43,9 +66,24 @@ export function VoiceRecorder({ apiOrigin, replaySession }: { apiOrigin: string;
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [endingConversation, setEndingConversation] = useState(false);
   const greetingIndex = useRef(0);
-  const ride = useDemoRide(apiOrigin, replaySession);
+  const introduced = useRef(false);
+  const [choosingMode, setChoosingMode] = useState(false);
+  const [free, setFree] = useState(startFree);
+  const [driverTab, setDriverTab] = useState(0);
+  const [filter, setFilter] = useState("Все");
+  const [statusToast, setStatusToast] = useState("");
+  const [driverDrawer, setDriverDrawer] = useState<"menu" | "settings">("menu");
+  const [driverDrawerOpen, setDriverDrawerOpen] = useState(false);
+  const [deviceScreen, setDeviceScreen] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!statusToast) return;
+    const timer = window.setTimeout(() => setStatusToast(""), 2600);
+    return () => window.clearTimeout(timer);
+  }, [statusToast]);
+  const ride = useDemoRide(apiOrigin, replaySession, { smartEnabled: free, showFeed: driverTab === 0 && filter !== "Курьер" });
   useEffect(() => {
     if (!ride.demand) return;
+    setDriverTab(0);
     setAssistantOpen(false);
     setView(current => current === "transcript" ? "voice" : current);
   }, [ride.demand?.sequence]);
@@ -57,15 +95,37 @@ export function VoiceRecorder({ apiOrigin, replaySession }: { apiOrigin: string;
   });
   const active = view !== "chat";
   const { speaking, speechError, prepare, play, stop, waitingCue, audioContext } = useReplySpeech(apiOrigin);
-  const conversation = useConversation(ride, apiOrigin, session, active, play, stop, waitingCue, finishVoiceConversation);
+  const conversation = useConversation(ride, apiOrigin, session, active, play, stop, waitingCue, finishVoiceConversation, setSmartStatus);
   const listening = active && !muted && !endingConversation;
   useEffect(() => {
     if (listening) void fetch(apiOrigin + "/api/voice/warmup/", { method: "POST" }).catch(() => {});
   }, [apiOrigin, listening]);
   const [waitingForEarly, setWaitingForEarly] = useState(false);
-  const processing = isPending || waitingForEarly || endingConversation ||
+  const transcribing = isPending || waitingForEarly;
+  const processing = transcribing || endingConversation ||
     conversation.turns.some(turn => turn.reply === undefined);
   const mode = ride.earnings;
+  const showDriverWorkspace = !assistantOpen && ride.stage === "offer";
+  const showDriverChrome = showDriverWorkspace && !ride.showDemand;
+  function setSmartStatus(enabled: boolean) {
+    setFree(enabled);
+    setStatusToast(enabled ? "Уведомления о новых заказах включены" : "Уведомления о новых заказах отключены");
+  }
+  function selectDriverTab(index: number) {
+    setDriverTab(index);
+    if (index === 0 && ride.showDemand) ride.toggleDemand();
+  }
+  function openDriverDrawer(drawer: typeof driverDrawer) {
+    setDriverDrawer(drawer);
+    setDriverDrawerOpen(true);
+  }
+  const driverPanel = showDriverChrome && driverTab > 0 ? (driverTab === 1 ?
+    <DriverIncome completedFares={ride.completedFares} completedTrips={ride.completedTrips} archivedEarnings={ride.replay?.earnings} /> :
+    <section className="demo-driver-tab-panel" aria-label={driverTabs[driverTab].label}>
+      <h2>{driverTabs[driverTab].label}</h2>
+      <p>{driverTab === 2 ? "В демо нет данных о приоритете" : "В демо нет данных об оплате"}</p>
+    </section>
+  ) : undefined;
   const stopping = useRef(false);
   const stepPending = useRef(false);
   const [retry, setRetry] = useState(0);
@@ -97,7 +157,7 @@ export function VoiceRecorder({ apiOrigin, replaySession }: { apiOrigin: string;
   const panelOpen = active || assistantOpen;
   const offeredOnWay = ride.drive?.phase === "offered" ? ride.drive.orderId : undefined;
   const resolvingReplayOffer = Boolean(ride.replay && mode?.offer);
-  const stepBlocked = stopPending || (processing && !resolvingReplayOffer);
+  const stepBlocked = stopPending || ((processing || speaking) && !resolvingReplayOffer);
   const canAdvance = ride.stage === "offer" && Boolean(mode?.offer ||
     (panelOpen && mode?.enabled && !stopRequested && ride.visibleOrders.length && (!ride.drive || offeredOnWay)));
   const runStep = useEffectEvent(async () => {
@@ -139,6 +199,7 @@ export function VoiceRecorder({ apiOrigin, replaySession }: { apiOrigin: string;
     }
   }
   function toggleEarnings() {
+    setChoosingMode(false);
     if (hasMode) {
       void disableMode(true);
       return;
@@ -150,9 +211,11 @@ export function VoiceRecorder({ apiOrigin, replaySession }: { apiOrigin: string;
   const earningsControl = <button type="button" className="earnings-toggle" disabled={stopPending || (!hasMode && processing)}
     aria-label={earningsLabel} title={earningsLabel} aria-pressed={mode?.configuring ? "mixed" : Boolean(mode?.enabled)}
     onClick={toggleEarnings}>
-    <CircleDollarSign size={19} aria-hidden="true">
-      {!mode?.enabled && <path d="M2 2l20 20" />}
-    </CircleDollarSign>
+    {mode?.configuring ? <SlidersHorizontal size={19} aria-hidden="true" /> : (
+      <CircleDollarSign size={19} aria-hidden="true">
+        {!mode?.enabled && <path d="M2 2l20 20" />}
+      </CircleDollarSign>
+    )}
   </button>;
   const input = useVoiceInput(listening, processing || speaking, workspace, async (audio, speechEnd, source, early) => {
     const id = session.current;
@@ -160,6 +223,18 @@ export function VoiceRecorder({ apiOrigin, replaySession }: { apiOrigin: string;
     async function dispatch(transcript: string, timing: VoiceTiming) {
       if (id !== session.current) return timing.finish("cancelled");
       timing.log.command(transcript);
+      if (choosingMode) {
+        const choice = transcript.toLowerCase().replace(/[.!?,]+$/u, "").trim();
+        setChoosingMode(false);
+        if (/^(?:да|(?:помогай |просто )?по команде|(?:включи )?режим заработка)$/u.test(choice)) {
+          if (choice === "да" || choice.endsWith("режим заработка")) {
+            void conversation.send("Включи режим заработка", context, timing);
+          } else {
+            confirmManualMode(timing);
+          }
+          return;
+        }
+      }
       if (!endsConversation(transcript)) {
         void conversation.send(transcript, context, timing);
         return;
@@ -194,10 +269,10 @@ export function VoiceRecorder({ apiOrigin, replaySession }: { apiOrigin: string;
     status === 429 ? "Слишком много запросов. Попробуйте через минуту." :
     "Не удалось распознать запись. Попробуйте ещё раз."
   ));
-  const voiceStatus = isPending ? "Распознаю речь…" : speaking ? "Отвечаю" : processing ? "Готовлю ответ…" :
+  const voiceStatus = transcribing ? "Распознаю речь…" : speaking ? "Отвечаю" : processing ? "Готовлю ответ…" :
     muted ? "Микрофон выключен" : input.manual ? "Скажите команду и нажмите «Отправить»" :
       input.connected ? "Слушаю вас" : "Включаем микрофон…";
-  const avatarState = !active ? "idle" : speaking ? "speaking" : isPending ? "transcribing" : processing ? "thinking" :
+  const avatarState = !active ? "idle" : speaking ? "speaking" : transcribing ? "transcribing" : processing ? "thinking" :
     listening && input.connected ? "listening" : "idle";
 
   function toggleMic() {
@@ -208,6 +283,7 @@ export function VoiceRecorder({ apiOrigin, replaySession }: { apiOrigin: string;
 
   function changeView(next: VoiceView) {
     if (next === "chat") {
+      setChoosingMode(false);
       session.current++;
       setEndingConversation(false);
       setAnnouncements([]);
@@ -233,12 +309,28 @@ export function VoiceRecorder({ apiOrigin, replaySession }: { apiOrigin: string;
 
   function startMapVoice() {
     changeView("voice");
+    if (!introduced.current && ride.stage === "offer" && !hasMode) {
+      introduced.current = true;
+      setChoosingMode(true);
+      conversation.announce(modeGreeting);
+      const log = replaySession ? createLogEntry(crypto.randomUUID(), undefined, { action: "info" }) : undefined;
+      void play(modeGreeting, undefined, undefined, undefined, undefined, log);
+      return;
+    }
     const greeting = greetings[greetingIndex.current];
     greetingIndex.current = (greetingIndex.current + 1) % greetings.length;
     void play(greeting.text, undefined, undefined, greeting.url, 2500);
   }
 
   const wakePhrase = useWakePhrase(active || assistantOpen || speaking || processing, startMapVoice);
+
+  function confirmManualMode(timing?: VoiceTiming) {
+    setChoosingMode(false);
+    const reply = "Хорошо, помогу по команде.";
+    conversation.announce(reply);
+    timing?.answerReady();
+    void play(reply, undefined, timing);
+  }
 
   async function finishVoiceConversation(timing?: VoiceTiming) {
     const id = session.current;
@@ -274,24 +366,96 @@ export function VoiceRecorder({ apiOrigin, replaySession }: { apiOrigin: string;
         </div>
       </section>
       <div className="demo-device">
-        <div className="demo-device-screen">
-          <div className="demo-device-top" aria-hidden="true"><span className="demo-device-island" /></div>
+        <div ref={setDeviceScreen} className="demo-device-screen" data-driver-workspace={showDriverWorkspace || undefined}
+          data-driver-chrome={showDriverChrome || undefined}
+          data-driver-drawer-open={showDriverChrome && driverDrawerOpen ? driverDrawer : undefined}>
+          {showDriverChrome ? (
+            <>
+            <header className="demo-driver-header">
+              <button type="button" aria-label="Меню" onClick={() => openDriverDrawer("menu")}><Menu size={19} aria-hidden="true" /></button>
+              <button type="button" className="demo-driver-status" role="switch" aria-label="Уведомления о новых заказах"
+                aria-checked={free} onClick={() => setSmartStatus(!free)}><span>{free ? "Свободен" : "Занят"}</span></button>
+              <button type="button" aria-label="Настройки" onClick={() => openDriverDrawer("settings")}><Settings size={19} aria-hidden="true" /></button>
+            </header>
+            {driverTab === 0 && <div className="demo-driver-filters" role="group" aria-label="Тип заказов">
+              {["Все", "Город", "Курьер"].map(label => <button key={label} type="button" aria-pressed={filter === label} onClick={() => setFilter(label)}>{label}</button>)}
+            </div>}
+            </>
+          ) : <div className="demo-device-top" aria-hidden="true"><span className="demo-device-island" /></div>}
           <div className="orders-screen" hidden={assistantOpen}>
             <DriverOrders key={ride.stage === "offer" ? (ride.replay || ride.visibleOrders.length ? "offers" : "empty") : ride.order.id}
-              ride={ride} startVoice={startMapVoice} endVoice={() => changeView("chat")} wakePhrase={wakePhrase}
+              ride={ride} startVoice={startMapVoice} startSmartVoice={() => changeView("voice")} endVoice={() => changeView("chat")}
+              wakePhrase={wakePhrase}
+              smartEnabled={free} courierOnly={filter === "Курьер"} panel={driverPanel} statusToast={showDriverChrome ? statusToast : undefined}
+              onMapViewChange={() => setDriverTab(0)}
               mapVoice={active && !assistantOpen ? {
                 status: message || speechError || (conversation.turns.at(-1)?.failed && !processing ? "Не удалось получить ответ" :
                   mode?.enabled ? `Режим заработка включён · ${voiceStatus}` : mode?.suggested_fare ? `От какой суммы? Советую ${mode.suggested_fare} ₽` :
                   mode?.configuring ? "Автоотклики на паузе · уточните условия" : voiceStatus),
                 avatarState, muted, toggleMic, manual: input.manual, finishPhrase: input.finishPhrase, earningsControl,
+                modeChoice: choosingMode ? (
+                  <section className="assistant-mode-choice" aria-label="Режим работы помощницы">
+                    <p>{modeGreeting}</p>
+                    <div>
+                      <button type="button" onClick={() => { stop(); toggleEarnings(); }}>Режим заработка</button>
+                      <button type="button" onClick={() => confirmManualMode()}>По команде</button>
+                    </div>
+                  </section>
+                ) : null,
               } : null}
               openChat={() => { changeView(active ? "transcript" : "chat"); setAssistantOpen(true); }} />
           </div>
           {assistantOpen && <DriverChat {...conversation} earningsControl={earningsControl} play={(text, url) => { prepare(); void play(text, undefined, undefined, url); }} avatarState={avatarState} view={view} changeView={changeView} muted={muted} toggleMic={toggleMic}
             backToOrders={() => closeAssistant()}
-            connected={input.connected} manual={input.manual} finishPhrase={input.finishPhrase} transcribing={isPending}
+            connected={input.connected} manual={input.manual} finishPhrase={input.finishPhrase} transcribing={transcribing}
             recordingError={message || ""} speaking={speaking} voiceStatus={voiceStatus} speechError={speechError} />}
-          <div className="demo-device-bottom" aria-hidden="true" />
+          {showDriverChrome ? (
+            <footer className="demo-driver-footer">
+              <nav className="demo-driver-nav" aria-label="Разделы приложения">
+                {driverTabs.map(({ label, Icon }, index) => <button key={label} type="button"
+                  aria-current={driverTab === index ? "page" : undefined} onClick={() => selectDriverTab(index)}>
+                  <Icon size={17} aria-hidden="true" />{label}
+                </button>)}
+              </nav>
+            </footer>
+          ) : <div className="demo-device-bottom" aria-hidden="true" />}
+          {showDriverChrome && deviceScreen && <Dialog.Root open={driverDrawerOpen} onOpenChange={setDriverDrawerOpen}>
+            <Dialog.Portal container={deviceScreen}>
+              <Dialog.Overlay className="demo-driver-drawer-scrim" />
+              <Dialog.Content className="demo-driver-drawer" data-side={driverDrawer === "settings" ? "right" : "left"} aria-describedby={undefined}>
+                {driverDrawer === "settings" ? <>
+                  <Dialog.Title>Настройки</Dialog.Title>
+                  {settingsLinks && <nav className="demo-settings-links" aria-label="Разделы демо">{settingsLinks}</nav>}
+                </> : <>
+                  <Dialog.Title className="sr-only">Меню водителя</Dialog.Title>
+                  <div className="demo-driver-profile">
+                    <Image src={driverPhoto} alt="" width={48} height={48} />
+                    <div className="demo-driver-profile-details">
+                      <strong>Иван</strong>
+                      <div className="demo-driver-profile-rating" aria-label="Демонстрационный профиль. Рейтинг 5 из 5, 2157 поездок">
+                        <span className="demo-driver-profile-stars" aria-hidden="true">
+                          {Array.from({ length: 5 }, (_, index) => <Star key={index} size={13} fill="currentColor" />)}
+                        </span>
+                        <span aria-hidden="true">5,0 (2 157)</span>
+                      </div>
+                    </div>
+                  </div>
+                  <section className="demo-driver-team" aria-labelledby="demo-driver-team-title">
+                    <h3 id="demo-driver-team-title">Команда LEDOROOB</h3>
+                    <ul>
+                      {teamMembers.map(member => (
+                        <li key={member.name}>
+                          <Image src={member.photo} alt="" width={38} height={38} />
+                          <div><strong>{member.name}</strong><span>{member.role}</span></div>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                </>}
+                <Dialog.Close type="button" aria-label="Закрыть"><X size={20} aria-hidden="true" /></Dialog.Close>
+              </Dialog.Content>
+            </Dialog.Portal>
+          </Dialog.Root>}
         </div>
       </div>
       {ride.error && <p role="alert">{ride.error}</p>}

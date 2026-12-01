@@ -41,7 +41,7 @@ TOOL_GROUPS = {
         DriverTool("cancel", "Отменить черновик сообщения или ожидающее уточнение заказа."),
     ),
     "earnings": (
-        DriverTool("earnings_configure", "Настроить автоотклики. work_area — подача и высадка внутри района, home_direction — поездки по пути в район. Неназванные условия передать как null.", ("min_fare", "max_pickup", "work_area", "home_direction")),
+        DriverTool("earnings_configure", "Настроить автоотклики. work_area — подача и высадка внутри района, home_direction — поездки по пути в район. Неназванные условия передать как null.", ("min_fare", "max_pickup", "max_pickup_m", "work_area", "home_direction")),
         DriverTool("earnings_stop", "Выключить режим заработка по просьбе водителя."),
         DriverTool("earnings_clarify", "Приостановить автоотклики и уточнить непонятное или неподдерживаемое условие водителя."),
         DriverTool("earnings_status", "Сообщить, доступен ли режим заработка, включён ли он и как его включить."),
@@ -75,6 +75,7 @@ PARAMETERS = {
     "value": {"type": "integer"},
     "min_fare": {"type": ["integer", "null"], "description": "Минимальная цена заказа в рублях (1–100000)."},
     "max_pickup": {"type": ["integer", "null"], "description": "Максимальное время подачи в минутах (1–120)."},
+    "max_pickup_m": {"type": ["integer", "null"], "description": "Максимальное расстояние подачи в метрах (1–50000)."},
     "text": {"type": ["string", "null"], "description": "Текст сообщения, если водитель его продиктовал."},
 }
 COMMAND_SCHEMAS = [
@@ -121,11 +122,11 @@ def command_from_tool(tool, arguments, orders=ORDERS):
         for key in ("work_area", "home_direction"):
             if key in limits and (not isinstance(limits[key], str) or limits[key] not in DISTRICTS):
                 return {"action": "earnings_clarify"}
-        for key in ("min_fare", "max_pickup"):
+        for key, limit in (("min_fare", 100000), ("max_pickup", 120), ("max_pickup_m", 50000)):
             if key not in limits:
                 continue
             val = limits[key]
-            if type(val) is not int or not 1 <= val <= (100000 if key == "min_fare" else 120):
+            if type(val) is not int or not 1 <= val <= limit:
                 return {"action": "earnings_clarify"}
         return {"action": tool.action, **limits}
     return {"action": tool.action, **arguments}

@@ -1,14 +1,14 @@
 """Trip transitions shared by the demo and replay."""
 import time
-from . import earnings, work_area
+from . import earnings, order_scoring, work_area
 
 ORDERS = {
     "market": dict(passenger="Анна", pickup="ТЦ «Туймаада»", destination="Площадь Ленина",
                    pickup_area="Центр", dropoff_area="Центр", pickup_point=(129.728788, 62.029408), dropoff_point=(129.731495, 62.027614),
-                   fare=500, counter_limit=550, pickup_minutes=4, trip_minutes=9, meeting="У главного входа в ТЦ «Туймаада»"),
+                   fare=500, counter_limit=550, pickup_m=1200, pickup_minutes=4, trip_minutes=9, meeting="У главного входа в ТЦ «Туймаада»"),
     "theatre": dict(passenger="Иван", pickup="Театр оперы и балета", destination="Автовокзал",
                    pickup_area="Октябрьский", dropoff_area="Октябрьский", pickup_point=(129.719122, 62.023015), dropoff_point=(129.716624, 62.029094),
-                    fare=620, counter_limit=650, pickup_minutes=6, trip_minutes=14, meeting="У главного входа в театр"),
+                    fare=620, counter_limit=650, pickup_m=2400, pickup_minutes=6, trip_minutes=14, meeting="У главного входа в театр"),
 }
 ACTIVE = ("pickup", "waiting", "trip")
 ORDER_IDS = tuple(ORDERS)
@@ -44,7 +44,7 @@ def recommendation_options(state, cmd, origin, on_route, enroute_order):
         if not work_area.matches({"work_area": mode.get("work_area")}, item, origin):
             continue
         bid = max(item["fare"], mode.get("min_fare") or 0)
-        if bid > item["counter_limit"] or (mode.get("max_pickup") and item["pickup_minutes"] > mode["max_pickup"]):
+        if bid > item["counter_limit"] or not order_scoring.matches_pickup(mode, item):
             continue
         if direction:
             if not item.get("pickup_point") or not item.get("dropoff_point"):
@@ -76,7 +76,7 @@ def existing_bid_reply(state, cmd, enroute_order=None):
     return None
 
 
-def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, origin=work_area.DRIVER_START):
+def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, origin=work_area.DRIVER_START, smart_enabled=True):
     action = cmd["action"]
     stage = state["stage"]
     visible = state["visible"]
@@ -111,7 +111,7 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, or
             return "Автоотклики на паузе. Назовите минимальную цену или время подачи."
         return "Режим заработка доступен. Чтобы запустить его, скажите «Включи режим заработка»."
     if action == "earnings_step":
-        return earnings.advance(state, orders, cmd.get("order"), origin)
+        return earnings.advance(state, orders, cmd.get("order"), origin, smart_enabled)
     if action in ("earnings_configure", "earnings_clarify", "earnings_stop"):
         return earnings.configure(mode, cmd, (orders[key] for key in visible if key != current), origin)
     previous_bid = existing_bid_reply(state, cmd, enroute_order)
@@ -150,7 +150,7 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, or
                 return "По пути показана другая заявка."
         target = cmd.get("order") or (enroute_order if on_district_route else state["focus"])
         notices = state.get("notification_ids", ())
-        if not target and len(notices) == 1 and state.get("replay", {}).get("shift_id"):
+        if not target and smart_enabled and len(notices) == 1 and state.get("replay", {}).get("shift_id"):
             target = notices[0]
         if not visible:
             return "Пока нет доступных заказов."
@@ -168,7 +168,12 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, or
             target = visible[0]
         if not target:
             state["pending"] = cmd
-            return "Назови номер заказа." if state.get("replay", {}).get("shift_id") else "Какой заказ: у Туймаады или у театра?"
+            shift = state.get("replay", {})
+            if shift.get("shift_id") == 0:
+                return "Какой заказ? Назови имя пассажира."
+            if "manual_feed_at" in shift or shift.get("snapshot_feed") or shift.get("final_session"):
+                return "Какой заказ? Скажи «первый» или «второй»."
+            return "Назови номер заказа." if shift.get("shift_id") else "Какой заказ: у Туймаады или у театра?"
         if target not in visible:
             return "Этот заказ уже недоступен."
         state["pending"] = None
@@ -179,6 +184,8 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, or
         if action == "bid" and (type(value) is not int or not 1 <= value <= 100000):
             return "Назови ставку от 1 до 100000 рублей."
         item = orders[target]
+        if action == "bid" and "replay" in state and value > item["counter_limit"]:
+            return f'Ставка выше лимита. Максимум {item["counter_limit"]} рублей.'
         price = value if action == "bid" else item["fare"]
         if on_district_route or "replay" in state:
             mode["offer"] = {"order": target, "price": price}
@@ -196,6 +203,11 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, or
     if action == "finish" and stage == "trip":
         if "replay" in state:
             state["completed_fares"][current] = state["price"]
+            state.setdefault("completed_trips", {})[current] = {
+                "pickup": order["pickup"],
+                "destination": order["destination"],
+                "completed_at": time.time_ns() // 1_000_000,
+            }
         state.update(stage="completed", draft=None)
         if current in visible:
             visible.remove(current)
