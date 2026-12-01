@@ -1,0 +1,68 @@
+(functional_pilot_tls) {
+	tls /config/drivee-edge-pilot/server/fullchain.pem /config/drivee-edge-pilot/server/privkey.pem {
+		client_auth {
+			mode require_and_verify
+			trust_pool file /config/drivee-edge-pilot/client/ca.pem
+		}
+	}
+}
+
+(functional_pilot_origin) {
+	header_up Host {args[0]}
+	header_up -Forwarded
+	header_up X-Forwarded-For {remote_host}
+	header_up -CF-Connecting-IP
+	header_up -True-Client-IP
+	header_up -X-Real-IP
+	transport http {
+		tls_server_name {args[0]}
+		network_proxy none
+		dial_timeout 3s
+		tls_timeout 4s
+		response_header_timeout 30s
+		max_conns_per_host 16
+	}
+}
+
+drive-assist.ru {
+	import functional_pilot_tls
+	reverse_proxy https://94.183.159.195:443 {
+		import functional_pilot_origin drive-assist.ru
+		header_up -X-Drivee-Pilot-Token
+	}
+}
+
+www.drive-assist.ru {
+	import functional_pilot_tls
+	redir https://drive-assist.ru{uri} 308
+}
+
+api.drive-assist.ru {
+	import functional_pilot_tls
+	@api path /api /api/* /ws /ws/*
+	handle @api {
+		@foreign_origin {
+			header Origin *
+			not header_regexp Origin ^https://(api\.)?drive-assist\.ru$
+		}
+		@write_without_origin {
+			method POST PUT PATCH DELETE
+			not header Origin *
+		}
+		respond @foreign_origin 403
+		respond @write_without_origin 403
+		request_body {
+			max_size 11534336
+		}
+		header >Cache-Control "no-store, no-transform"
+		reverse_proxy https://94.183.159.195:443 {
+			import functional_pilot_origin api.drive-assist.ru
+			import /config/drivee-edge-pilot/origin-auth.caddy
+			flush_interval 5ms
+			stream_timeout 5m
+		}
+	}
+	handle {
+		respond 404
+	}
+}

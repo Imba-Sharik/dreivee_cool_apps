@@ -21,6 +21,13 @@ jobs:
       - name: Audit npm dependencies
         run: docker run --rm -v "$PWD/frontend:/app:ro" -w /app node:22-bookworm-slim npm audit
 
+      - name: Test private Edge pilot
+        run: |
+          docker run --rm --entrypoint cat caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0 \
+            /usr/bin/caddy > "$RUNNER_TEMP/caddy"
+          chmod 700 "$RUNNER_TEMP/caddy"
+          CADDY="$RUNNER_TEMP/caddy" python3 infra/test_edge_pilot.py
+
       - name: Build and smoke-test production images
         shell: bash
         run: |
@@ -69,7 +76,12 @@ jobs:
           "${compose[@]}" exec -T -e CADDY_TLS_MODE=automatic caddy \
             caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
           "${compose[@]}" exec -T backend python -m django check --deploy --fail-level WARNING
+          "${compose[@]}" exec -T backend python -m django test config.test_pilot
           "${compose[@]}" exec -T -e SMOKE_CA_FILE=/tmp/smoke-ca.pem backend python - < infra/smoke.py
+          mkdir "$ORIGIN_TLS_DIR/direct-diagnostics"
+          cp infra/direct-diagnostics/direct.caddy "$ORIGIN_TLS_DIR/direct-diagnostics/"
+          "${compose[@]}" exec -T -e CADDY_TLS_MODE=automatic caddy \
+            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
           "${compose[@]}" exec -T frontend node -e '
             if (["GROQ_API_KEY", "FISH_AUDIO_API_KEY", "OPENAI_API_KEY", "OPENAI_MODEL"].some(name => Object.hasOwn(process.env, name))) {
               throw new Error("Voice configuration must be isolated from frontend")

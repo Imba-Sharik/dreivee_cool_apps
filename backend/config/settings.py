@@ -21,6 +21,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "corsheaders.middleware.CorsMiddleware",
+    "config.pilot.PilotVoiceGate",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -83,6 +84,9 @@ DATABASES = {
     }
 }
 REDIS_URL = os.environ["REDIS_URL"]
+DRIVEE_PILOT_VOICE = os.environ.get("DRIVEE_PILOT_VOICE", "off")
+DRIVEE_PILOT_TOKEN = os.environ.get("DRIVEE_PILOT_TOKEN", "")
+DRIVEE_PILOT_REQUESTS_PER_MINUTE = os.environ.get("DRIVEE_PILOT_REQUESTS_PER_MINUTE", "30")
 CHANNEL_LAYERS = {
     "default": {
         "BACKEND": "channels_redis.core.RedisChannelLayer",

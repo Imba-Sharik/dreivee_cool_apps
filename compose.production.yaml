@@ -32,6 +32,9 @@ services:
       DJANGO_CORS_ALLOWED_ORIGINS: https://drive-assist.ru
       DJANGO_CSRF_TRUSTED_ORIGINS: https://drive-assist.ru
       DJANGO_WEBSOCKET_ALLOWED_ORIGINS: https://drive-assist.ru,https://api.drive-assist.ru
+      DRIVEE_PILOT_VOICE: ${DRIVEE_PILOT_VOICE:-off}
+      DRIVEE_PILOT_TOKEN: ${DRIVEE_PILOT_TOKEN:-}
+      DRIVEE_PILOT_REQUESTS_PER_MINUTE: ${DRIVEE_PILOT_REQUESTS_PER_MINUTE:-30}
     healthcheck:
       test:
         - CMD
