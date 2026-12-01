@@ -20,6 +20,7 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
   const [manual, setManual] = useState(false);
   const [visible, setVisible] = useState(true);
   const finish = useRef<(() => void) | null>(null);
+  const capturingSpeech = useRef(false);
   const fail = useEffectEvent(onFailure);
   const submit = useEffectEvent(onAudio);
   const requestEarly = useEffectEvent(onEarlyAudio);
@@ -177,6 +178,7 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
           lastMeterPaint = now;
         }
         loudSince = db > -42 ? loudSince ?? now : undefined;
+        capturingSpeech.current = hasSpeech || loudSince !== undefined;
         if (loudSince !== undefined && (hasSpeech || now - loudSince >= speechOnsetMs)) {
           hasSpeech = true;
           lastVoice = now;
@@ -205,6 +207,7 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
       recorder.onerror = null;
       if (recorder.state !== "inactive") recorder.stop();
       finish.current = null;
+      capturingSpeech.current = false;
       window.clearInterval(timer);
       workspace?.style.removeProperty("--voice-level");
       source?.disconnect();
@@ -216,6 +219,6 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
     };
   }, [enabled, visible, stream, waiting, workspaceRef, sharedAudioContext]);
 
-  return { connected: Boolean(stream?.active), manual: manual && enabled && !waiting && Boolean(stream?.active),
+  return { connected: Boolean(stream?.active), capturingSpeech, manual: manual && enabled && !waiting && Boolean(stream?.active),
     finishPhrase: () => finish.current?.() };
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, type ReactNode, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { homeDemoSessionKey, restartHomeDemo } from "./home-demo-reset";
 import { drivePosition, driveTo, isDistrict, positionAlong, routeFrom, travelDuration, type DistrictDrive, type EventId } from "./district-navigation";
 import { driverStart, orderRoute, rideRouteColors, type RidePoint } from "./ride-routes";
 import type { YakutskDistrict } from "./yakutsk-map";
@@ -181,8 +182,8 @@ export function useDemoRide(apiOrigin: string, replaySession: ReplaySession | un
       const displayed = state.earnings?.offer ? [state.earnings.offer.order] :
         route ? active.filter(id => id === enrouteOrder) :
         [
+          ...(showFeed && !showDemand ? (state.feed_ids ?? active.filter(id => !notices.has(id))).filter(id => active.includes(id)) : []),
           ...(notice && notice.deadline > now && active.includes(notice.id) ? [notice.id] : []),
-          ...(showFeed && !showDemand ? (replaySession ? (state.feed_ids ?? active.filter(id => !notices.has(id))).filter(id => active.includes(id)) : active) : []),
         ];
       feedOrderIds = [...new Set(displayed)].slice(0, 2);
     }
@@ -195,9 +196,9 @@ export function useDemoRide(apiOrigin: string, replaySession: ReplaySession | un
 
   useEffect(() => {
     if (session.current) return;
-    const saved = sessionStorage.getItem("drive-demo-ride");
+    const saved = sessionStorage.getItem(homeDemoSessionKey);
     session.current = saved || crypto.randomUUID();
-    sessionStorage.setItem("drive-demo-ride", session.current);
+    sessionStorage.setItem(homeDemoSessionKey, session.current);
     resume.current = fetch(`${apiOrigin}/api/demo/feed/${session.current}/`, { method: "PUT" })
       .then(async response => {
         if (!response.ok) throw new Error();
@@ -346,10 +347,7 @@ export function useDemoRide(apiOrigin: string, replaySession: ReplaySession | un
     dismiss: (id: Order["id"], deadline?: number) => command({ action: "decline", order: id, notification_expires_at_ms: deadline }),
     advance: () => command({ action: stage === "trip" ? "finish" : stage === "waiting" ? "start" : "arrive", order: order.id }),
     returnToOrders: (stars?: number) => command({ action: stars ? "rate" : "skip_rating", order: order.id, value: stars }),
-    restartDemo: replaySession ? undefined : () => {
-      sessionStorage.removeItem("drive-demo-ride");
-      window.location.reload();
-    },
+    restartDemo: replaySession ? undefined : restartHomeDemo,
     messagePassenger: (text: string) => command({ action: "send_passenger", order: order.id, text }),
     notified: messages.some(message => message.text === arrival) };
 }

@@ -141,7 +141,7 @@ def configure(mode, cmd, available, origin):
     return ("Режим заработка включён. " + ", ".join(summary).capitalize() + ". " + location).strip()
 
 
-def advance(state, orders, order_id=None, origin=work_area.DRIVER_START, smart_enabled=True):
+def advance(state, orders, order_id=None, origin=work_area.DRIVER_START):
     mode = state["earnings"]
     visible = state["visible"]
     if state["stage"] != "offer":
@@ -166,9 +166,7 @@ def advance(state, orders, order_id=None, origin=work_area.DRIVER_START, smart_e
         return f'Пассажир подтвердил. Подача — {orders[target]["pickup"]}.'
     if not mode["enabled"] or not visible or (order_id and order_id not in visible):
         return ""
-    candidates = [order_id] if order_id else visible
-    if not smart_enabled and "feed_ids" in state and not order_id:
-        candidates = [key for key in candidates if key in state["feed_ids"]]
+    candidates = order_scoring.available_order_ids(state, order_id)
     ranked = order_scoring.ranked_offers(candidates, orders, mode, origin)
     if not ranked:
         return ""

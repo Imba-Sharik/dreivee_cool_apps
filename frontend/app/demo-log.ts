@@ -49,6 +49,12 @@ export function startDemoLog(replay?: { session: string; start: string; started_
   saveDemoLog(key, { start: replay ? replay.started_at * 1000 : Date.now(), entries: [], shiftStart: replay?.start });
 }
 
+export function resetHomeDemoLog(session: string | null) {
+  const log = readDemoLog(storageKey);
+  if (session && log?.entries.length) saveDemoLog(`${storageKey}-${session}`, log);
+  sessionStorage.removeItem(storageKey);
+}
+
 function saveDemoLog(key: string, log: DemoLog) {
   try { sessionStorage.setItem(key, JSON.stringify(log)); } catch { /* Storage may be disabled. */ }
 }

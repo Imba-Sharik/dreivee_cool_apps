@@ -48,10 +48,12 @@ async function appendStream(source: MediaSource, body: ReadableStream<Uint8Array
 }
 
 export async function playSpeech(audio: HTMLAudioElement, apiOrigin: string, text: string, controller: AbortController,
-  previous?: Promise<void>, onPlaying?: (source: "clip" | "tts") => void, clipUrl?: string) {
+  previous?: Promise<void>, onPlaying?: (source: "clip" | "tts") => void, clipUrl?: string,
+  beforePlay?: (signal: AbortSignal) => Promise<boolean>) {
   const { signal } = controller;
   if (clipUrl && /^\/voice\/[a-f0-9]{24}\.mp3$/.test(clipUrl)) {
     await previous;
+    if (beforePlay && !await beforePlay(signal)) return;
     signal.throwIfAborted();
     let started = false;
     const attempt = new AbortController();
@@ -86,9 +88,10 @@ export async function playSpeech(audio: HTMLAudioElement, apiOrigin: string, tex
   await previous;
   signal.throwIfAborted();
 
-  const source = typeof MediaSource !== "undefined" && MediaSource.isTypeSupported(mp3) ? new MediaSource() : null;
+  const source = !beforePlay && typeof MediaSource !== "undefined" && MediaSource.isTypeSupported(mp3) ? new MediaSource() : null;
   const url = URL.createObjectURL(source ?? await response.blob());
   try {
+    if (beforePlay && !await beforePlay(signal)) return;
     signal.throwIfAborted();
     const ended = waitForEvent(audio, "ended", signal);
     const appended = source ? appendStream(source, response.body, signal) : Promise.resolve();

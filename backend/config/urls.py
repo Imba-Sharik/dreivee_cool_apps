@@ -10,7 +10,7 @@ from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 
 from voice.views import answer_voice_transcript, stream_voice_assistant, synthesize_voice, transcribe_voice, voice_assistant, voice_timing, warm_voice
-from voice.demo_api import demo_command, open_demo_feed, replay_snapshot, start_replay, upload_final_replay
+from voice.demo_api import demo_command, open_demo_feed, proactive_recommendation, replay_snapshot, start_replay, upload_final_replay
 from voice.wake_token import wake_token
 
 
@@ -46,6 +46,7 @@ urlpatterns = [
     path("api/demo/feed/<uuid:session>/", open_demo_feed),
     path("api/demo/replay/", start_replay),
     path("api/demo/replay/final/", upload_final_replay),
+    path("api/demo/recommendation/", proactive_recommendation),
     path("api/demo/replay/<uuid:session>/", replay_snapshot),
     path("api/health/", health),
     path("api/voice/transcribe/", transcribe_voice),

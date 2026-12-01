@@ -13,7 +13,7 @@ function pathFor(text) {
 
 test("every published phrase variant resolves to a nonempty MP3 with an audio frame", async () => {
   const canonical = new Set();
-  for (const group of catalog.groups) {
+  for (const group of [...catalog.groups, ...Object.values(catalog.mode_replies).map(text => [text])]) {
     assert.ok(group.length > 0);
     assert.ok(!canonical.has(group[0]), `Duplicate reply: ${group[0]}`);
     canonical.add(group[0]);
@@ -37,7 +37,10 @@ test("the web preload list matches the reviewed catalog and deployed voice", asy
   const preload = JSON.parse(await readFile(new URL("voice/preload.json", publicDir), "utf8"));
   const phrases = new Set(catalog.groups.flat());
   for (const text of catalog.preload) assert.ok(phrases.has(text), text);
-  assert.deepEqual(preload, catalog.preload.map(text => "/" + pathFor(text)));
+  const mode = JSON.parse(await readFile(new URL("voice/mode-replies.json", publicDir), "utf8"));
+  assert.deepEqual(mode, Object.fromEntries(Object.entries(catalog.mode_replies)
+    .map(([key, text]) => [key, { text, url: "/" + pathFor(text) }])));
+  assert.deepEqual(preload, [...catalog.preload, ...Object.values(catalog.mode_replies)].map(text => "/" + pathFor(text)));
 });
 
 test("all button greetings have distinct local MP3 recordings", async () => {

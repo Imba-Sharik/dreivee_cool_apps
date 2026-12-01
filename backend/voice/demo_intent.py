@@ -40,7 +40,7 @@ RECOMMEND = re.compile(
 )
 STANDARD_DIRECTION = re.compile(r"по пути(?: домой)?(?: в \w+)?")
 NUMBERS = {"одну": 1, "один": 1, "две": 2, "два": 2, "три": 3, "четыре": 4, "пять": 5,
-           "пятьсот": 500, "пятьсот пятьдесят": 550, "шестьсот": 600, "шестьсот двадцать": 620,
+           "четыреста": 400, "пятьсот": 500, "пятьсот пятьдесят": 550, "шестьсот": 600, "шестьсот двадцать": 620,
            "шестьсот пятьдесят": 650}
 
 REQUEST_PREFIX = re.compile(r"^(?:(?:ну|короче|драйви|давай|можешь|можно|пожалуйста) )+")
@@ -56,7 +56,7 @@ SHIFT_INCOME = re.compile(
 
 def asks_shift_income(text):
     return SHIFT_INCOME.fullmatch(REQUEST_PREFIX.sub("", normalize(text))) is not None
-AMOUNT = r"(?:[0-9]{1,6}|пятьсот(?: пятьдесят)?|шестьсот(?: двадцать| пятьдесят)?)"
+AMOUNT = r"(?:[0-9]{1,6}|четыреста|пятьсот(?: пятьдесят)?|шестьсот(?: двадцать| пятьдесят)?)"
 PRICE = rf"{AMOUNT}(?: руб(?:лей|ля)?)?"
 BID_HEAD = (
     r"(?:(?:бери|возьми|возми|прими) (?:этот )?заказ и )?"
@@ -118,12 +118,17 @@ def local_intent(text, state):
         mode_command = earnings.earnings_intent(phrase, state)
         if mode_command:
             return mode_command
-    if "replay" in state and SHIFT_INCOME.fullmatch(request):
+    if SHIFT_INCOME.fullmatch(request):
         return {"action": "shift_income"}
     if not state["draft"]:
-        if stage == "offer" and "replay" in state:
+        if stage == "offer" and state.get("proactive_offer") and "?" not in text:
+            if request in {"ставь", "поставь", "ставь эту ставку", "поставь эту ставку"}:
+                return {"action": "proactive_bid"}
+            if request in {"пропусти", "пропусти заказ", "пропусти этот заказ", "мимо"}:
+                return {"action": "proactive_skip"}
+        if stage == "offer":
             position = FEED_POSITION.fullmatch(request)
-            if position and (position[1] or state["pending"]):
+            if position:
                 ids = state.get("feed_order_ids", state["visible"])
                 if state.get("district_drive"):
                     ids = [key for key in ids if key == state.get("enroute_order")]
@@ -131,7 +136,7 @@ def local_intent(text, state):
                 if index >= len(ids):
                     return {"action": "missing_order_position", "value": index}
                 if not position[1]:
-                    return {**state["pending"], "order": ids[index]}
+                    return {**(state["pending"] or {"action": "select_order"}), "order": ids[index]}
                 action = "decline" if position[1] in ("пропусти", "отклони") else "accept"
                 return {"action": action, "order": ids[index]}
             target = re.fullmatch(r"(прими|возьми|отклони|пропусти) заказ (?:номер )?([0-9]+)", request)
@@ -154,7 +159,7 @@ def local_intent(text, state):
         if stage == "offer":
             if request == "что есть рядом":
                 return {"action": "recommend"}
-            if request in {"беру", "возьми этот", "прими этот"}:
+            if request in {"бери", "беру", "бери его", "бери этот", "бери этот заказ", "возьми этот", "прими этот"}:
                 return {"action": "accept"}
             if request in {"мимо", "следующий"} or re.search(r"\bне\s*[,—–-]\s*мимо[.!?]*$", text, re.I):
                 return {"action": "decline"}
@@ -300,7 +305,9 @@ def prepare_recommendation(text, state, *, use_model, request_id, streaming=Fals
         return cmd
 
     origin = state.get("driver_position", work_area.DRIVER_START)
-    candidates, _ = recommendation_options(state, cmd, origin, state.get("district_drive"), state.get("enroute_order"))
+    candidates, _ = recommendation_options(
+        state, cmd, origin, state.get("district_drive"), state.get("enroute_order")
+    )
     if not candidates:
         return cmd
     model = os.getenv("OPENAI_MODEL")
@@ -316,25 +323,24 @@ def prepare_recommendation(text, state, *, use_model, request_id, streaming=Fals
     started = perf_counter()
     try:
         response = get_openai_client().responses.create(
-            model=model, store=False, max_output_tokens=300, input=data,
-            instructions=("Выбери подходящую заявку по просьбе водителя. Выполняй его явные условия. "
-                          "Если подходящей заявки нет, верни null. При отсутствии иного приоритета "
-                          "выбирай лучший доход в час с учётом подачи."),
+            model=model, store=False, max_output_tokens=1000, input=data,
+            instructions=("Верни все ID заявок, которые удовлетворяют дополнительным условиям водителя. "
+                          "Если таких заявок нет, верни пустой список. Не ранжируй заявки по доходу."),
             text={"format": {"type": "json_schema", "name": "order_selection", "strict": True,
                 "schema": {"type": "object", "properties": {
-                    "order": {"type": ["string", "null"], "enum": [*candidates, None]}},
-                    "required": ["order"], "additionalProperties": False}}},
+                    "orders": {"type": "array", "items": {"type": "string", "enum": list(candidates)}}},
+                    "required": ["orders"], "additionalProperties": False}}},
             **reasoning_options(model),
         )
         if response.status != "completed":
             raise AssistantUnavailable()
         choice = json.loads(response.output_text)
-        if not isinstance(choice, dict) or choice.keys() != {"order"}:
+        if not isinstance(choice, dict) or choice.keys() != {"orders"}:
             raise AssistantUnavailable()
-        order = choice["order"]
-        if order is not None and (not isinstance(order, str) or order not in candidates):
+        matching = choice["orders"]
+        if not isinstance(matching, list) or any(not isinstance(key, str) or key not in candidates for key in matching):
             raise AssistantUnavailable()
-        return {**cmd, "selected_order": order}
+        return {**cmd, "matching_orders": matching}
     except (APIError, OSError, ValueError, AssistantUnavailable):
         return {**cmd, "selection_unavailable": True}
     finally:

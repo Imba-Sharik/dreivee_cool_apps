@@ -143,7 +143,7 @@ class HarnessTests(TestCase):
 
     def test_complex_recommendation_sends_filtered_orders_and_conditions_once(self, openai):
         create = openai.return_value.responses.create
-        create.return_value = SimpleNamespace(status="completed", output_text='{"order":"theatre"}')
+        create.return_value = SimpleNamespace(status="completed", output_text='{"orders":["theatre"]}')
         phrase = "Найди выгодный заказ по пути в Сайсары, чтобы подача была до семи минут"
         result = run_demo(self.context, transcript=phrase)
         self.assertIn("Театр", result["answer"])
@@ -156,8 +156,8 @@ class HarnessTests(TestCase):
 
     def test_complex_recommendation_does_not_replace_missing_or_invalid_match(self, openai):
         create = openai.return_value.responses.create
-        for selected, answer in ((None, "Подходящих заказов пока нет"), ("market", "Не удалось подобрать")):
-            create.return_value = SimpleNamespace(status="completed", output_text=json.dumps({"order": selected}))
+        for selected, answer in (([], "Подходящих заказов пока нет"), (["market"], "Не удалось подобрать")):
+            create.return_value = SimpleNamespace(status="completed", output_text=json.dumps({"orders": selected}))
             result = run_demo(self.context, transcript="Найди заказ по пути в Сайсары, только до 5 минут подачи")
             self.assertIn(answer, result["answer"])
             self.context.update(revision=result["state"]["revision"], request_id=uuid4())

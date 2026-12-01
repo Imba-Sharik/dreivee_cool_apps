@@ -79,12 +79,14 @@ export function useReplySpeech(apiOrigin: string) {
   }
 
   async function play(text: string, remainder?: Promise<string>, timing?: VoiceTiming, clipUrl?: string,
-    timeoutMs?: number, log: DemoLogEntryWriter | undefined = timing?.log) {
+    timeoutMs?: number, log: DemoLogEntryWriter | undefined = timing?.log,
+    beforePlay?: (signal: AbortSignal) => Promise<boolean>) {
     stop();
     const controller = new AbortController();
     const { signal } = controller;
     current.current = controller;
-    setSpeaking(true);
+    if (!beforePlay) setSpeaking(true);
+    let started = false;
     const timeout = timeoutMs === undefined ? undefined : window.setTimeout(() => controller.abort(), timeoutMs);
     try {
       const audio = player.current ??= new Audio();
@@ -95,9 +97,11 @@ export function useReplySpeech(apiOrigin: string) {
         for (const chunk of chunks) {
           const spoken = chunk.trim();
           await playSpeech(audio, apiOrigin, spoken, controller, previous, source => {
+            started = true;
+            if (beforePlay) setSpeaking(true);
             log?.spoken(spoken);
             timing?.finish("playing", source);
-          }, chunks.length === 1 ? clip : undefined);
+          }, chunks.length === 1 ? clip : undefined, beforePlay);
         }
       }
       const first = speak(text, undefined, clipUrl);
@@ -120,6 +124,7 @@ export function useReplySpeech(apiOrigin: string) {
         setSpeaking(false);
       }
     }
+    return started;
   }
 
   return { prepare, play, stop, waitingCue, speaking, speechError, audioContext: cueContext };
