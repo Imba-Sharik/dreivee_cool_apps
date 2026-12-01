@@ -9,7 +9,7 @@ services:
       - "127.0.0.1:8000:8000"
     environment:
       WAKE_JWT_SECRET: ${WAKE_JWT_SECRET:?run scripts/start-wake-demo.sh}
-      WAKE_ORIGINS: http://localhost
+      WAKE_ORIGINS: "http://localhost,http://localhost:3000"
     volumes:
       - ./.local-logs/wake-demo/model-v1/drivee-ru:/model:ro
     read_only: true
