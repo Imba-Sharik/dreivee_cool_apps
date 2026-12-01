@@ -1,0 +1,9 @@
+wake.drive-assist.ru {
+	@wake path /ws/wake/v1 /health /ready
+	handle @wake {
+		reverse_proxy 127.0.0.1:8000
+	}
+	handle {
+		respond 404
+	}
+}

@@ -1,0 +1,25 @@
+services:
+  wake:
+    image: drivee-wake-word:local
+    build:
+      context: ./backend/wake-word
+    platform: linux/amd64
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      WAKE_JWT_SECRET: ${WAKE_JWT_SECRET:?run scripts/start-wake-demo.sh}
+      WAKE_ORIGINS: http://localhost
+    volumes:
+      - ./.local-logs/wake-demo/model-v1/drivee-ru:/model:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
+    pids_limit: 64
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/ready', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 15s

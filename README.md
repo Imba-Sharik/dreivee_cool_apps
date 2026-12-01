@@ -1,5 +1,19 @@
 # Drive Assistant
 
+## Локальное демо с Vosk
+
+Установите Docker Desktop с Linux-контейнерами или Docker Engine с Compose v2. На Windows запускайте команды из Git Bash. После клонирования ветки `backend` выполните из корня проекта:
+
+```bash
+bash scripts/start-wake-demo.sh
+```
+
+Скрипт загружает кастомную модель из [GitHub Release](https://github.com/NocarDvanSiegfried/dreivee_cool_apps/releases/tag/wake-model-v1), сверяет SHA-256, создаёт локальный секрет и запускает контейнеры. Для приватного репозитория используется HTTPS-авторизация Git. Если вы клонировали по SSH, настройте HTTPS-аутентификацию для GitHub или передайте `GH_TOKEN` с правом Contents read. Модель и секрет сохраняются локально в `.local-logs/wake-demo/`. При следующих запусках модель берётся из кэша.
+
+Откройте [карту заказов](http://localhost/) и разрешите доступ к микрофону. Для локального запуска должны быть доступны порты 80, 443 и 8000. Остановить демо можно командой `docker compose down --remove-orphans`.
+
+## Локальное демо без Vosk
+
 Для запуска установите Docker Engine с плагином Compose v2 или Docker Desktop с Linux-контейнерами. Из корня проекта выполните:
 
 ```sh

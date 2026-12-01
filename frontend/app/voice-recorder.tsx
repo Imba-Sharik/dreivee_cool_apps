@@ -8,6 +8,7 @@ import { transcribeVoice } from "@/shared/api/generated/clients/transcribeVoice"
 import { DriverChat, type VoiceView, useConversation } from "./driver-chat";
 import { useReplySpeech } from "./use-reply-speech";
 import { useVoiceInput } from "./use-voice-input";
+import { useWakePhrase } from "./use-wake-phrase";
 import { startVoiceTiming } from "./voice-timing";
 import type { VoiceTiming } from "./voice-timing";
 import { endsConversation, farewell, farewellClip, waitForFarewell } from "./conversation-end";
@@ -237,6 +238,8 @@ export function VoiceRecorder({ apiOrigin, replaySession }: { apiOrigin: string;
     void play(greeting.text, undefined, undefined, greeting.url, 2500);
   }
 
+  const wakePhrase = useWakePhrase(active || assistantOpen || speaking || processing, startMapVoice);
+
   async function finishVoiceConversation(timing?: VoiceTiming) {
     const id = session.current;
     setEndingConversation(true);
@@ -275,7 +278,7 @@ export function VoiceRecorder({ apiOrigin, replaySession }: { apiOrigin: string;
           <div className="demo-device-top" aria-hidden="true"><span className="demo-device-island" /></div>
           <div className="orders-screen" hidden={assistantOpen}>
             <DriverOrders key={ride.stage === "offer" ? (ride.replay || ride.visibleOrders.length ? "offers" : "empty") : ride.order.id}
-              ride={ride} startVoice={startMapVoice} endVoice={() => changeView("chat")}
+              ride={ride} startVoice={startMapVoice} endVoice={() => changeView("chat")} wakePhrase={wakePhrase}
               mapVoice={active && !assistantOpen ? {
                 status: message || speechError || (conversation.turns.at(-1)?.failed && !processing ? "Не удалось получить ответ" :
                   mode?.enabled ? `Режим заработка включён · ${voiceStatus}` : mode?.suggested_fare ? `От какой суммы? Советую ${mode.suggested_fare} ₽` :
