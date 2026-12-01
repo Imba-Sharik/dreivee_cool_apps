@@ -110,12 +110,16 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, or
         return "Если приехали, скажи «Заверши поездку»."
     if action == "earnings_status":
         if mode["enabled"]:
-            return "Режим заработка включён. " + (work_area.describe(mode) or "Я отслеживаю подходящие заказы.")
+            if state.get("work_state") == "paused":
+                return "Автоотклик на паузе. Условия сохранены."
+            return "Автоотклик включён. " + (work_area.describe(mode) or "Я отслеживаю подходящие заказы.")
         if mode.get("suggested_fare") and mode["configuring"]:
             return f'Жду ваш минимум. Подойдёт {mode["suggested_fare"]} рублей?'
         if mode["configuring"]:
             return "Автоотклики на паузе. Назовите минимальную цену или время подачи."
-        return "Режим заработка доступен. Чтобы запустить его, скажите «Включи режим заработка»."
+        return "Автоотклик доступен. Чтобы запустить его, скажи «Включи автоотклик»."
+    if state.get("work_state") and action in ("earnings_configure", "accept", "bid"):
+        return "Смена завершена. Начни заново." if state["work_state"] == "ended" else "Смена на паузе. Выбери «Свободен»."
     if action == "earnings_step":
         return earnings.advance(state, orders, cmd.get("order"), origin)
     if action in ("earnings_configure", "earnings_clarify", "earnings_stop"):
@@ -202,13 +206,12 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, or
         state["stage"] = "trip"
         return f'Поездка началась. Едем: {order["destination"]}.'
     if action == "finish" and stage == "trip":
-        if "replay" in state:
-            state["completed_fares"][current] = state["price"]
-            state.setdefault("completed_trips", {})[current] = {
-                "pickup": order["pickup"],
-                "destination": order["destination"],
-                "completed_at": time.time_ns() // 1_000_000,
-            }
+        state.setdefault("completed_fares", {})[current] = state["price"]
+        state.setdefault("completed_trips", {})[current] = {
+            "pickup": order["pickup"],
+            "destination": order["destination"],
+            "completed_at": time.time_ns() // 1_000_000,
+        }
         state.update(stage="completed", draft=None)
         if current in visible:
             visible.remove(current)

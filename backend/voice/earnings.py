@@ -8,7 +8,7 @@ def initial_mode():
                 work_area=None, home_direction=None, offer=None)
 
 
-MODE = r"(?:режим (?:заработка|заработок)|авто ?отклики)"
+MODE = r"(?:режим (?:заработка|заработок)|авто ?отклик(?:и)?)"
 PREFIX = r"(?:(?:можешь|давай|пожалуйста) )?"
 STOP = re.compile(rf"{PREFIX}(?:выключи|выключить|отключи|отключить|останови|остановить|заверши|стоп) (?:мне )?{MODE}(?: пожалуйста)?")
 START = re.compile(rf"{PREFIX}(?:(?:включи|включить|запусти|запустить|активируй) (?:(?:пожалуйста|мне) )?{MODE}|начинай работать|начни работать)\b(?: пожалуйста\b)?")
@@ -138,7 +138,7 @@ def configure(mode, cmd, available, origin):
     if mode.get("max_pickup_m"):
         distance = mode["max_pickup_m"]
         summary.append(f"подача до {distance // 1000} км" if distance % 1000 == 0 else f"подача до {distance} м")
-    return ("Режим заработка включён. " + ", ".join(summary).capitalize() + ". " + location).strip()
+    return ("Автоотклик включён. " + ", ".join(summary).capitalize() + ". " + location).strip()
 
 
 def advance(state, orders, order_id=None, origin=work_area.DRIVER_START):
@@ -164,7 +164,7 @@ def advance(state, orders, order_id=None, origin=work_area.DRIVER_START):
                 return f"Пассажир отказался от ставки {price} ₽."
         state.update(stage="pickup", order=target, focus=target, pending=None, draft=None, price=price, messages=[])
         return f'Пассажир подтвердил. Подача — {orders[target]["pickup"]}.'
-    if not mode["enabled"] or not visible or (order_id and order_id not in visible):
+    if state.get("work_state") or not mode["enabled"] or not visible or (order_id and order_id not in visible):
         return ""
     candidates = order_scoring.available_order_ids(state, order_id)
     ranked = order_scoring.ranked_offers(candidates, orders, mode, origin)

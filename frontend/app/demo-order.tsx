@@ -140,7 +140,7 @@ export function useDemoRide(apiOrigin: string, replaySession: ReplaySession | un
       }
       if (state.stage === "pickup" && state.order && (serverState.current.stage !== "pickup" || serverState.current.order !== state.order)) {
         const origin = active ? drivePosition(active, observedAt) : position;
-        setPickupPath(routeFrom(origin, orderRoute(state.order).pickup));
+        setPickupPath(routeFrom(origin, orderRoute(state.order, state.replay?.shift_id === 0).pickup));
         setDriveNotice(serverState.current.earnings?.offer?.order === state.order ? "Пассажир подтвердил поездку" : "");
         updateDrive(null);
       } else if (state.replay && active && currentDrive.current === active && state.stage === "offer") {
@@ -150,7 +150,7 @@ export function useDemoRide(apiOrigin: string, replaySession: ReplaySession | un
         updateDrive({ ...active, phase: "skipped" });
       }
       if (state.stage === "completed" && state.order) {
-        const trip = orderRoute(state.order).trip;
+        const trip = orderRoute(state.order, state.replay?.shift_id === 0).trip;
         setPosition(trip[trip.length - 1]);
       }
       if (state.stage !== "pickup" && serverState.current.stage === "pickup") setDriveNotice("");
@@ -309,7 +309,9 @@ export function useDemoRide(apiOrigin: string, replaySession: ReplaySession | un
       mapSelection.current = { map_district: district, map_period: period, map_event_id: eventId };
     },
     earnings: snapshot.earnings, completedFares: snapshot.completed_fares, completedTrips: snapshot.completed_trips,
-    revision: snapshot.revision, command, replay: snapshot.replay, replayEnded: snapshot.replay_ended, feedIds: snapshot.feed_ids,
+    revision: snapshot.revision, sessionId: session.current, command, replay: snapshot.replay,
+    replayEnded: snapshot.replay_ended, workState: snapshot.work_state,
+    feedIds: snapshot.feed_ids,
     dismissedNotices, shownNotice, smartOrderIds: snapshot.smart_order_ids ?? snapshot.notification_ids ?? [],
     dismissSmartOrder: (item: Order) => {
       if (item.noticeDeadline !== undefined) {
@@ -353,8 +355,10 @@ export function useDemoRide(apiOrigin: string, replaySession: ReplaySession | un
 }
 
 function OrderMap({ ride, preview, embedded }: { ride: Ride; preview?: Order; embedded?: boolean }) {
+  const order = preview ?? ride.order;
+  const schematic = Boolean(ride.replay?.shift_id) || (ride.replay?.shift_id === 0 && /^\d+$/.test(order.id));
   return <><MapFallback fallback={<SchematicOrderMap ride={ride} preview={preview} />}><RideMap ride={ride} preview={preview} embedded={embedded} /></MapFallback>
-    {Boolean(ride.replay?.shift_id) && (preview || ride.stage !== "offer") && <span className="replay-route-caption">Демонстрационный маршрут</span>}
+    {schematic && (preview || ride.stage !== "offer") && <span className="replay-route-caption">Демонстрационный маршрут</span>}
   </>;
 }
 
@@ -396,7 +400,7 @@ function SchematicOrderMap({ ride, preview }: { ride: Ride; preview?: Order }) {
   const { stage } = ride;
   if (ride.drive) return <NavigationSketch {...ride.drive} duration={travelDuration} label={ride.drive.exitName ?? `Маршрут в район «${ride.drive.district}»`} />;
   if (ride.replay && (preview || stage !== "offer")) {
-    const legs = orderRoute((preview ?? ride.order).id);
+    const legs = orderRoute((preview ?? ride.order).id, ride.replay.shift_id === 0);
     const approach = stage === "pickup" && ride.pickupPath ? ride.pickupPath : routeFrom(ride.position, legs.pickup);
     const pickupLeg = Boolean(preview) || stage === "pickup";
     const path = pickupLeg ? approach : legs.trip;
@@ -406,7 +410,7 @@ function SchematicOrderMap({ ride, preview }: { ride: Ride; preview?: Order }) {
       fixedProgress={preview || stage === "waiting" ? 0 : stage === "completed" ? 1 : undefined} />;
   }
   if (stage === "pickup" && ride.pickupPath) {
-    const { trip } = orderRoute(ride.order.id);
+    const { trip } = orderRoute(ride.order.id, ride.replay?.shift_id === 0);
     return <NavigationSketch coordinates={ride.pickupPath} pickup={trip[0]} dropoff={trip[trip.length - 1]} followingLeg={trip}
       startedAt={ride.legStartedAt} duration={16000} label={`Подача: ${ride.order.pickup}`} pickupLeg />;
   }

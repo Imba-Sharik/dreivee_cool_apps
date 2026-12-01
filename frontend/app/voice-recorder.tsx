@@ -15,7 +15,7 @@ import { useWakePhrase } from "./use-wake-phrase";
 import { startVoiceTiming } from "./voice-timing";
 import type { VoiceTiming } from "./voice-timing";
 import { endsConversation, farewell, farewellClip, waitForFarewell } from "./conversation-end";
-import { DriverOrders, useDemoRide, type ReplaySession } from "./demo-order";
+import { DriverOrders, useDemoRide, type ReplaySession, type Ride } from "./demo-order";
 import greetings from "../public/voice/greetings.json";
 import modeReplies from "../public/voice/mode-replies.json";
 import driverPhoto from "./portraits/driver.jpg";
@@ -67,9 +67,11 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [endingConversation, setEndingConversation] = useState(false);
   const greetingIndex = useRef(0);
-  const introduced = useRef(false);
+  const [introduced, setIntroduced] = useState(false);
   const [choosingMode, setChoosingMode] = useState(false);
-  const [free, setFree] = useState(startFree);
+  const [shiftChoice, setShiftChoice] = useState<"queued" | "asking" | null>(null);
+  const [free, setFree] = useState(startFree && !replaySession?.state.work_state);
+  const [statusPending, setStatusPending] = useState(false);
   const [driverTab, setDriverTab] = useState(0);
   const [filter, setFilter] = useState("Все");
   const [statusToast, setStatusToast] = useState("");
@@ -82,6 +84,11 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     return () => window.clearTimeout(timer);
   }, [statusToast]);
   const ride = useDemoRide(apiOrigin, replaySession, { smartEnabled: free, showFeed: driverTab === 0 && filter !== "Курьер" });
+  const introKey = ride.sessionId && `drive-mode-intro-${ride.sessionId}`;
+  useEffect(() => {
+    if (!introKey) return;
+    try { setIntroduced(sessionStorage.getItem(introKey) === "1"); } catch { /* Storage may be disabled. */ }
+  }, [introKey]);
   useEffect(() => {
     if (!ride.demand) return;
     setDriverTab(0);
@@ -108,9 +115,32 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
   const mode = ride.earnings;
   const showDriverWorkspace = !assistantOpen && ride.stage === "offer";
   const showDriverChrome = showDriverWorkspace && !ride.showDemand;
-  function setSmartStatus(enabled: boolean) {
+  function setSmartStatus(enabled: boolean,
+    state?: { work_state?: Ride["workState"]; stage: Ride["stage"] }, answer?: string) {
+    const workState = state?.work_state;
+    const stage = state?.stage ?? ride.stage;
+    const canAsk = listening && free && !enabled && !workState && !mode?.offer &&
+      (stage === "offer" || stage === "completed");
     setFree(enabled);
-    setStatusToast(enabled ? "Уведомления о новых заказах включены" : "Уведомления о новых заказах отключены");
+    setStatusToast(workState ? (workState === "paused" ? "Смена на паузе" : "Смена завершена") :
+      answer ?? (enabled ? "Уведомления о новых заказах включены" : "Уведомления о новых заказах отключены"));
+    if (canAsk) {
+      setChoosingMode(false);
+      setShiftChoice("queued");
+    } else if (enabled || workState) {
+      setShiftChoice(null);
+    }
+  }
+  async function toggleDriverStatus() {
+    setStatusPending(true);
+    try {
+      const result = await ride.command({ action: free ? "smart_disable" : "smart_enable" });
+      if (result?.smart_enabled !== undefined) {
+        setSmartStatus(result.smart_enabled, result.state, result.answer);
+      }
+    } finally {
+      setStatusPending(false);
+    }
   }
   function selectDriverTab(index: number) {
     setDriverTab(index);
@@ -154,7 +184,8 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
   const resolvingReplayOffer = Boolean(ride.replay && mode?.offer);
   const stepBlocked = stopPending || ((processing || speaking) && !resolvingReplayOffer);
   const canAdvance = ride.stage === "offer" && Boolean(mode?.offer ||
-    (panelOpen && mode?.enabled && !stopRequested && ride.visibleOrders.length && (!ride.drive || offeredOnWay)));
+    (panelOpen && mode?.enabled && !stopRequested && !statusPending && !shiftChoice && !ride.workState &&
+      ride.visibleOrders.length && (!ride.drive || offeredOnWay)));
   const runStep = useEffectEvent(async () => {
     if (!canAdvance || stepBlocked || stopping.current || stepPending.current) return;
     stepPending.current = true;
@@ -199,10 +230,10 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
       void disableMode(true);
       return;
     }
-    void conversation.send("Включи режим заработка");
+    void conversation.send("Включи автоотклик");
   }
   const earningsLabel = mode?.configuring ? "Отменить настройку режима заработка" :
-    mode?.enabled ? "Выключить режим заработка" : "Включить режим заработка";
+    mode?.enabled ? "Выключить автоотклик" : "Включить автоотклик";
   const earningsControl = <button type="button" className="earnings-toggle" disabled={stopPending || (!hasMode && processing)}
     aria-label={earningsLabel} title={earningsLabel} aria-pressed={mode?.configuring ? "mixed" : Boolean(mode?.enabled)}
     onClick={toggleEarnings}>
@@ -218,15 +249,25 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     async function dispatch(transcript: string, timing: VoiceTiming) {
       if (id !== session.current) return timing.finish("cancelled");
       timing.log.command(transcript);
+      const choice = transcript.toLowerCase().replace(/[.!?,]+$/u, "").trim();
+      if (shiftChoice === "asking") {
+        if (/^(?:пауза|перерыв|давай паузу|пауза в смене)$/u.test(choice)) {
+          void conversation.send("Пауза в смене", context, timing);
+          return;
+        }
+        if (/^(?:(?:да )?(?:заканчиваем|заканчиваю|закончи|закончить|заверши|завершить)(?: смену)?)$/u.test(choice)) {
+          void conversation.send("Закончить смену", context, timing);
+          return;
+        }
+      }
       if (choosingMode) {
-        const choice = transcript.toLowerCase().replace(/[.!?,]+$/u, "").trim();
         setChoosingMode(false);
-        if (/^(?:да|(?:помогай |просто )?по команде|(?:включи )?режим заработка)$/u.test(choice)) {
-          if (choice === "да" || choice.endsWith("режим заработка")) {
-            void conversation.send("Включи режим заработка", context, timing);
-          } else {
-            confirmManualMode(timing);
-          }
+        if (/^(?:(?:включи )?(?:авто ?отклик(?:и)?|режим заработка)|откликайся(?: сама)?)$/u.test(choice)) {
+          void conversation.send("Включи автоотклик", context, timing);
+          return;
+        }
+        if (/^(?:(?:давай )?советы|советуй(?: заказы)?|(?:помогай |просто )?по команде)$/u.test(choice)) {
+          confirmManualMode(timing);
           return;
         }
       }
@@ -258,6 +299,35 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     setMuted(true);
   }, (audio, signal) => transcribeVoice({ audio }, { baseURL: apiOrigin, signal }),
   audioContext);
+  const sayModePrompt = useEffectEvent((prompt: "intro" | "shift_question") => {
+    const clip = modeReplies[prompt];
+    if (prompt === "intro") {
+      setIntroduced(true);
+      try { if (introKey) sessionStorage.setItem(introKey, "1"); } catch { /* Storage may be disabled. */ }
+      setChoosingMode(true);
+    } else {
+      setShiftChoice("asking");
+    }
+    conversation.announce(clip.text, clip.text, clip.url);
+    const log = createLogEntry(crypto.randomUUID(), undefined, { action: "info" });
+    void play(clip.text, undefined, undefined, clip.url, undefined, log);
+  });
+  useEffect(() => {
+    if (!listening || processing || speaking || !input.connected || mode?.offer || ride.workState) return;
+    const prompt = shiftChoice === "queued" ? "shift_question" :
+      free && !introduced && !hasMode && ride.stage === "offer" ? "intro" : null;
+    if (!prompt) return;
+    const timer = window.setInterval(() => {
+      if (input.capturingSpeech.current || document.hidden) return;
+      window.clearInterval(timer);
+      sayModePrompt(prompt);
+    }, 120);
+    return () => window.clearInterval(timer);
+  }, [free, hasMode, input.capturingSpeech, input.connected, introduced, listening, mode?.offer, processing,
+    ride.stage, ride.workState, shiftChoice, speaking]);
+  useEffect(() => {
+    if (ride.stage !== "offer" && ride.stage !== "completed") setShiftChoice(null);
+  }, [ride.stage]);
   useEffect(() => {
     if (!active || speaking || processing || !announcements.length) return;
     const timer = window.setInterval(() => {
@@ -270,7 +340,8 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
   }, [active, speaking, processing, announcements, input.capturingSpeech]);
   const proactivePending = useRef(false);
   const canSuggest = listening && input.connected && !input.manual && !processing && !speaking &&
-    !choosingMode && !mode?.enabled && !mode?.configuring && !mode?.offer && ride.stage === "offer" &&
+    !choosingMode && !shiftChoice && !statusPending && !ride.workState && (!free || introduced || hasMode) &&
+    !mode?.enabled && !mode?.configuring && !mode?.offer && ride.stage === "offer" &&
     !ride.replayEnded && ride.visibleOrders.length > 0;
   const stillQuiet = useEffectEvent(() => canSuggest && !input.capturingSpeech.current && !document.hidden);
   const suggestOrder = useEffectEvent(async () => {
@@ -331,10 +402,11 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
   function changeView(next: VoiceView) {
     if (next === "chat") {
       setChoosingMode(false);
+      setShiftChoice(null);
       session.current++;
       setEndingConversation(false);
       setAnnouncements([]);
-      if (hasMode || processing) void disableMode(false);
+      if ((!ride.workState && hasMode) || processing) void disableMode(false);
       stop();
       reset();
       setError("");
@@ -356,14 +428,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
 
   function startMapVoice() {
     changeView("voice");
-    if (!introduced.current && ride.stage === "offer" && !hasMode) {
-      introduced.current = true;
-      setChoosingMode(true);
-      conversation.announce(modeGreeting.text, modeGreeting.text, modeGreeting.url);
-      const log = replaySession ? createLogEntry(crypto.randomUUID(), undefined, { action: "info" }) : undefined;
-      void play(modeGreeting.text, undefined, undefined, modeGreeting.url, undefined, log);
-      return;
-    }
+    if (free && !introduced && ride.stage === "offer" && !hasMode) return;
     const greeting = greetings[greetingIndex.current];
     greetingIndex.current = (greetingIndex.current + 1) % greetings.length;
     void play(greeting.text, undefined, undefined, greeting.url, 2500);
@@ -421,7 +486,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
             <header className="demo-driver-header">
               <button type="button" aria-label="Меню" onClick={() => openDriverDrawer("menu")}><Menu size={19} aria-hidden="true" /></button>
               <button type="button" className="demo-driver-status" role="switch" aria-label="Уведомления о новых заказах"
-                aria-checked={free} onClick={() => setSmartStatus(!free)}><span>{free ? "Свободен" : "Занят"}</span></button>
+                aria-checked={free} disabled={statusPending} onClick={() => void toggleDriverStatus()}><span>{free ? "Свободен" : "Занят"}</span></button>
               <button type="button" aria-label="Настройки" onClick={() => openDriverDrawer("settings")}><Settings size={19} aria-hidden="true" /></button>
             </header>
             {driverTab === 0 && <div className="demo-driver-filters" role="group" aria-label="Тип заказов">
@@ -437,15 +502,24 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
               onMapViewChange={() => setDriverTab(0)}
               mapVoice={active && !assistantOpen ? {
                 status: message || speechError || (conversation.turns.at(-1)?.failed && !processing ? "Не удалось получить ответ" :
-                  mode?.enabled ? `Режим заработка включён · ${voiceStatus}` : mode?.suggested_fare ? `От какой суммы? Советую ${mode.suggested_fare} ₽` :
+                  ride.workState === "ended" ? "Смена завершена" : ride.workState === "paused" ? "Смена на паузе" :
+                  mode?.enabled ? `Автоотклик включён · ${voiceStatus}` : mode?.suggested_fare ? `От какой суммы? Советую ${mode.suggested_fare} ₽` :
                   mode?.configuring ? "Автоотклики на паузе · уточните условия" : voiceStatus),
                 avatarState, muted, toggleMic, manual: input.manual, finishPhrase: input.finishPhrase, earningsControl,
                 modeChoice: choosingMode ? (
                   <section className="assistant-mode-choice" aria-label="Режим работы помощницы">
                     <p>{modeGreeting.text}</p>
                     <div>
-                      <button type="button" onClick={() => { stop(); toggleEarnings(); }}>Режим заработка</button>
-                      <button type="button" onClick={() => confirmManualMode()}>По команде</button>
+                      <button type="button" onClick={() => { stop(); toggleEarnings(); }}>Автоотклик</button>
+                      <button type="button" onClick={() => confirmManualMode()}>Советы</button>
+                    </div>
+                  </section>
+                ) : shiftChoice === "asking" ? (
+                  <section className="assistant-mode-choice" aria-label="Пауза или завершение смены">
+                    <p>{modeReplies.shift_question.text}</p>
+                    <div>
+                      <button type="button" disabled={processing} onClick={() => void conversation.send("Пауза в смене")}>Пауза</button>
+                      <button type="button" disabled={processing} onClick={() => void conversation.send("Закончить смену")}>Закончить смену</button>
                     </div>
                   </section>
                 ) : null,

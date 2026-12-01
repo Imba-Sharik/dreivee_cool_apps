@@ -437,6 +437,8 @@ components:
       - resume
       - earnings_step
       - earnings_stop
+      - smart_enable
+      - smart_disable
       type: string
       description: |-
         * `recommend` - recommend
@@ -465,6 +467,8 @@ components:
         * `resume` - resume
         * `earnings_step` - earnings_step
         * `earnings_stop` - earnings_stop
+        * `smart_enable` - smart_enable
+        * `smart_disable` - smart_disable
     DemoCommandRequestRequest:
       type: object
       properties:
@@ -743,6 +747,8 @@ components:
           $ref: '#/components/schemas/ReplayShift'
         replay_ended:
           type: boolean
+        work_state:
+          $ref: '#/components/schemas/WorkStateEnum'
       required:
       - draft
       - messages
@@ -997,3 +1003,11 @@ components:
           format: binary
       required:
       - audio
+    WorkStateEnum:
+      enum:
+      - paused
+      - ended
+      type: string
+      description: |-
+        * `paused` - paused
+        * `ended` - ended

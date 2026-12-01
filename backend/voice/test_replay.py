@@ -319,6 +319,10 @@ class ReplayTests(TestCase):
             state = self.client.put(feed).json()["state"]
             opening = ["market", "theatre", *map(str, range(104, 122))]
             self.assertEqual(state["visible"], opening)
+            pickups = [state["orders"][key]["pickup"] for key in opening]
+            self.assertEqual(len(set(pickups)), len(opening))
+            self.assertIn("Крестьянский рынок", pickups)
+            self.assertIn("Аэропорт Якутск, терминал", pickups)
             self.assertEqual([(state["orders"][key]["passenger"], state["orders"][key]["fare"]) for key in opening[:6]],
                              [("Анна", 500), ("Иван", 620), ("Марина", 410), ("Алексей", 580), ("Саша", 390), ("Виктор", 540)])
             self.assertEqual(state["notification_ids"], ["market"])
@@ -340,6 +344,8 @@ class ReplayTests(TestCase):
             clock.time.return_value = ticks.time.return_value = 10026
             state = self.client.put(feed).json()["state"]
             self.assertEqual(state["feed_ids"], ["201", "market", *opening[2:-1]])
+            self.assertEqual(state["orders"]["201"]["pickup"], "Старый город, «Кружало»")
+            self.assertEqual(state["orders"]["201"]["destination"], "Площадь Победы")
             self.assertIn("201", state["smart_order_ids"])
             self.assertEqual(state["orders"]["market"]["pickup_m"], 1080)
             self.assertNotIn("market", state["notification_ids"])
