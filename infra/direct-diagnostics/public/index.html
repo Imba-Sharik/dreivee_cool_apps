@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Drive Assist Network Diagnostics</title>
+    <script defer src="/diagnostics.js"></script>
+    <style>
+      :root { font: 16px/1.5 system-ui, sans-serif; color: #1e1e1e; background: #f4f6f3; }
+      body { margin: 0; }
+      main { box-sizing: border-box; max-width: 62rem; margin: auto; padding: 2rem 1rem; }
+      header { padding: clamp(1.25rem, 4vw, 2rem); background: #373c46; color: white; border-radius: 1rem; }
+      h1 { margin: 0 0 .4rem; font-size: clamp(1.55rem, 4vw, 2.4rem); line-height: 1.15; }
+      header p, #summary { margin: 0; }
+      .controls { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; margin: 1.25rem 0; }
+      button { padding: .65rem 1rem; border: 0; border-radius: .6rem; color: #1e1e1e; background: #96ea28; font: inherit; font-weight: 650; cursor: pointer; }
+      button:disabled { opacity: .6; cursor: wait; }
+      button:focus-visible { outline: 3px solid #146414; outline-offset: 3px; }
+      .results { overflow-x: auto; background: white; border-radius: .75rem; border: 1px solid #dfe5dc; }
+      .results:focus-visible { outline: 3px solid #146414; outline-offset: 2px; }
+      table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      td, th { padding: .65rem .85rem; text-align: left; border-bottom: 1px solid #e5e9e3; }
+      tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
+      thead { background: #edf2eb; }
+      tbody th { font-weight: 550; }
+      [data-result="ok"] { color: #146414; }
+      [data-result="error"] { color: #9c2524; }
+      time { color: #373c46; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Drive Assist Network Diagnostics</h1>
+        <p>Проверка HTTPS и загрузки файлов. Один запуск передаёт до 1,16 МиБ.</p>
+      </header>
+      <div class="controls">
+        <button id="run" type="button" disabled>Проверить соединение</button>
+        <p id="summary" role="status">Проверка ещё не запускалась</p>
+        <time id="checked-at"></time>
+      </div>
+      <noscript>Для измерения времени и размера загрузки включите JavaScript.</noscript>
+      <div class="results" role="region" aria-label="Результаты проверки" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">Ресурс</th><th scope="col">HTTP</th><th scope="col">Время, мс</th><th scope="col">Получено, байт</th><th scope="col">Результат</th></tr></thead>
+          <tbody>
+            <tr data-path="/health" data-bytes="15"><th scope="row">Проверка соединения</th><td></td><td></td><td></td><td></td></tr>
+            <tr data-path="/test/1kb" data-bytes="1024"><th scope="row">1 КиБ</th><td></td><td></td><td></td><td></td></tr>
+            <tr data-path="/test/10kb" data-bytes="10240"><th scope="row">10 КиБ</th><td></td><td></td><td></td><td></td></tr>
+            <tr data-path="/test/16kb" data-bytes="16384"><th scope="row">16 КиБ</th><td></td><td></td><td></td><td></td></tr>
+            <tr data-path="/test/32kb" data-bytes="32768"><th scope="row">32 КиБ</th><td></td><td></td><td></td><td></td></tr>
+            <tr data-path="/test/100kb" data-bytes="102400"><th scope="row">100 КиБ</th><td></td><td></td><td></td><td></td></tr>
+            <tr data-path="/test/1mb" data-bytes="1048576"><th scope="row">1 МиБ</th><td></td><td></td><td></td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </body>
+</html>

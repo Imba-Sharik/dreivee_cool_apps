@@ -1,0 +1,58 @@
+edge.drive-assist.ru {
+	tls {
+		issuer acme https://acme-v02.api.letsencrypt.org/directory {
+			disable_tlsalpn_challenge
+		}
+	}
+
+	header >Cache-Control "no-store, no-transform"
+
+	@read method GET HEAD
+	handle @read {
+		@diagnostics path / /diagnostics.js /health /test/1kb /test/10kb /test/16kb /test/32kb /test/100kb /test/1mb
+		handle @diagnostics {
+			request_body {
+				max_size 1024
+			}
+
+			reverse_proxy https://94.183.159.195:443 {
+				header_up Host direct.drive-assist.ru
+				header_up X-Forwarded-For {remote_host}
+				header_up -Forwarded
+				header_up -X-Real-IP
+				header_up -CF-Connecting-IP
+				header_up -True-Client-IP
+				header_up -Authorization
+				header_up -Cookie
+				header_up -Upgrade
+				header_up -Range
+				header_up -If-Range
+				header_up Accept-Encoding identity
+
+				flush_interval 5ms
+				unhealthy_request_count 4
+				transport http {
+					tls_server_name direct.drive-assist.ru
+					network_proxy none
+					versions 1.1
+					compression off
+					dial_timeout 3s
+					tls_timeout 4s
+					response_header_timeout 5s
+					read_timeout 15s
+					write_timeout 5s
+					keepalive 30s
+					keepalive_idle_conns_per_host 4
+					max_conns_per_host 4
+				}
+			}
+		}
+		handle {
+			respond 404
+		}
+	}
+	handle {
+		header Allow "GET, HEAD"
+		respond 405
+	}
+}

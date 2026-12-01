@@ -11,6 +11,7 @@ from websockets.exceptions import InvalidStatus
 
 FRONTEND = "drive-assist.ru"
 API = "api.drive-assist.ru"
+DIRECT = "direct.drive-assist.ru"
 FRONTEND_ORIGIN = f"https://{FRONTEND}"
 API_DOCS = f"https://{API}/api/docs/"
 TLS_CONTEXT = ssl.create_default_context(cafile=os.environ.get("SMOKE_CA_FILE"))
@@ -70,6 +71,15 @@ def check_http():
     print("HTTPS, www redirect, API readiness, CORS and health HTTP methods OK")
 
 
+def check_direct():
+    status, _, body = request(DIRECT, "/health")
+    assert status == 200 and json.loads(body) == {"status": "ok"}, (status, "direct diagnostic readiness")
+    status, headers, body = request(DIRECT, "/test/1kb", headers={"Accept-Encoding": "identity"})
+    assert status == 200 and len(body) == 1024, (status, len(body), "direct diagnostic fixture")
+    assert "no-store" in headers.get("Cache-Control", "")
+    print("Direct diagnostic host and static fixture OK")
+
+
 async def check_websocket():
     url = f"wss://{API}/ws/health/"
     async with connect(url, ssl=TLS_CONTEXT, origin=FRONTEND_ORIGIN, proxy=None) as socket:
@@ -87,3 +97,5 @@ if __name__ == "__main__":
     check_voice_environment()
     check_http()
     asyncio.run(check_websocket())
+    if os.environ.get("SMOKE_DIRECT") == "1":
+        check_direct()

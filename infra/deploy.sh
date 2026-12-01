@@ -34,8 +34,10 @@ if ! "${compose[@]}" up -d --no-build --pull never --wait --wait-timeout 180; th
   exit 1
 fi
 
+smoke_direct=$("${compose[@]}" exec -T caddy sh -ec '
+  if test -f /etc/caddy/origin/direct-diagnostics/direct.caddy; then echo 1; else echo 0; fi')
 for attempt in {1..6}; do
-  if "${compose[@]}" exec -T backend python - < "$release/infra/smoke.py"; then
+  if "${compose[@]}" exec -T -e SMOKE_DIRECT="$smoke_direct" backend python - < "$release/infra/smoke.py"; then
     ln -sfn "$release" "$root/current"
     printf 'Deployed %s\n' "$IMAGE_TAG"
     exit 0

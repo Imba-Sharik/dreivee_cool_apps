@@ -28,3 +28,5 @@ api.drive-assist.ru {
 		respond 404
 	}
 }
+
+import /etc/caddy/origin/direct-diagnostics/*.caddy
