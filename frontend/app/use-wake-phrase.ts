@@ -2,8 +2,13 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
-async function detect(frames: Int16Array[], signal: AbortSignal) {
-  const response = await fetch("/api/voice/wake-token/", { method: "POST", cache: "no-store", signal });
+const tokenEndpoint = "/api/voice/wake-token/";
+
+async function detect(frames: Int16Array[], signal: AbortSignal, csrfToken: string | null) {
+  const response = await fetch(tokenEndpoint, {
+    method: "POST", cache: "no-store", signal,
+    headers: csrfToken ? { "X-CSRFToken": csrfToken } : undefined,
+  });
   if (!response.ok) throw new Error("Wake token unavailable");
   const { ws_url, token } = await response.json();
   signal.throwIfAborted();
@@ -57,6 +62,7 @@ export function useWakePhrase(blocked: boolean, onWake: () => void) {
   const [status, setStatus] = useState<"off" | "starting" | "listening" | "error">("off");
   const [available, setAvailable] = useState(false);
   const release = useRef<(() => void) | null>(null);
+  const csrfToken = useRef<string | null>(null);
   const wake = useRef(onWake);
   useEffect(() => { wake.current = onWake; }, [onWake]);
   const startOnOpen = useEffectEvent(() => {
@@ -70,12 +76,26 @@ export function useWakePhrase(blocked: boolean, onWake: () => void) {
 
   useEffect(() => {
     const local = location.origin === "http://localhost";
+    const request = new AbortController();
     setAvailable(local);
     const timer = local ? window.setTimeout(startOnOpen, 0) : undefined;
+    if (location.origin === "https://drive-assist.ru") {
+      void fetch(tokenEndpoint, { cache: "no-store", signal: request.signal })
+        .then(response => response.ok ? response.json() : null)
+        .then(config => {
+          if (!request.signal.aborted && typeof config?.csrf_token === "string") {
+            csrfToken.current = config.csrf_token;
+            setAvailable(true);
+            startOnOpen();
+          }
+        })
+        .catch(() => undefined);
+    }
     const hide = () => { if (document.hidden) stop(); };
     document.addEventListener("visibilitychange", hide);
     return () => {
       document.removeEventListener("visibilitychange", hide);
+      request.abort();
       window.clearTimeout(timer);
       release.current?.();
     };
@@ -88,7 +108,7 @@ export function useWakePhrase(blocked: boolean, onWake: () => void) {
       stop();
       return;
     }
-    if (blocked || location.origin !== "http://localhost") return;
+    if (blocked || (location.origin !== "http://localhost" && !csrfToken.current)) return;
     const controller = new AbortController();
     let context: AudioContext | undefined;
     let stream: MediaStream | undefined;
@@ -164,7 +184,7 @@ export function useWakePhrase(blocked: boolean, onWake: () => void) {
         if (segment.length < 30) return;
         pending = true;
         const deadline = AbortSignal.any([controller.signal, AbortSignal.timeout(9000)]);
-        void detect(segment, deadline).then(found => {
+        void detect(segment, deadline, csrfToken.current).then(found => {
           if (found && !controller.signal.aborted) {
             close();
             setStatus("off");

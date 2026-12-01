@@ -1,6 +1,7 @@
 import asyncio
 import contextlib
 import http.client
+from http.cookies import SimpleCookie
 import json
 import os
 import ssl
@@ -83,7 +84,43 @@ async def check_websocket():
     print("WebSocket upgrade, health message and Origin validation OK")
 
 
+async def check_guest_wake():
+    path = "/api/voice/wake-token/"
+    status, headers, body = request(FRONTEND, path, headers={"Sec-Fetch-Site": "same-origin"})
+    assert status == 200 and "no-store" in headers.get("Cache-Control", ""), (
+        status, "guest session setup"
+    )
+    cookies = SimpleCookie()
+    for header in headers.get_all("Set-Cookie", []):
+        cookies.load(header)
+    assert {"sessionid", "csrftoken"} <= cookies.keys(), "guest session and CSRF cookies"
+    assert cookies["sessionid"]["secure"] and cookies["sessionid"]["httponly"], "session cookie flags"
+    post_headers = {
+        "Origin": FRONTEND_ORIGIN,
+        "Sec-Fetch-Site": "same-origin",
+        "Cookie": "; ".join(f"{name}={cookie.value}" for name, cookie in cookies.items()),
+    }
+    status, _, _ = request(FRONTEND, path, method="POST", headers=post_headers)
+    assert status == 403, (status, "CSRF rejection")
+    post_headers["X-CSRFToken"] = json.loads(body)["csrf_token"]
+    status, headers, body = request(FRONTEND, path, method="POST", headers=post_headers)
+    assert status == 200 and "no-store" in headers.get("Cache-Control", ""), (
+        status, "guest JWT"
+    )
+    data = json.loads(body)
+    url = "wss://wake.drive-assist.ru:8443/ws/wake/v1"
+    assert data.get("ws_url") == url and data.get("expires_in") == 60 and data.get("token")
+    if not os.environ.get("SMOKE_CA_FILE"):
+        async with connect(url, origin=FRONTEND_ORIGIN, proxy=None, open_timeout=10) as socket:
+            await socket.send(json.dumps({"type": "auth", "token": data["token"]}))
+            message = await asyncio.wait_for(socket.recv(), timeout=5)
+            assert json.loads(message)["type"] == "ready", "Vosk WSS authentication"
+    print("Guest session, CSRF and wake JWT checks passed")
+
+
 if __name__ == "__main__":
     check_voice_environment()
     check_http()
     asyncio.run(check_websocket())
+    if os.environ.get("WAKE_JWT_SECRET"):
+        asyncio.run(check_guest_wake())
