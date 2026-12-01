@@ -1,6 +1,30 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createEarlyTranscription } from "../app/early-transcription.ts";
+import { createEarlyTranscription, earlyPauseMs } from "../app/early-transcription.ts";
+
+test("WebM uses early recognition by default and the A/B setting accepts only the tested delays", () => {
+  const webm = "audio/webm;codecs=opus";
+  const defaultMs = earlyPauseMs(webm, "");
+  assert.equal(defaultMs, 200);
+  assert.equal(earlyPauseMs(webm, "?early_stt=1"), defaultMs);
+  assert.equal(earlyPauseMs(webm, "?early_ms=140"), 140);
+  assert.equal(earlyPauseMs(webm, "?early_ms=200"), 200);
+  assert.equal(earlyPauseMs(webm, "?early_ms=300"), 300);
+  assert.equal(earlyPauseMs(webm, "?early_ms=0"), defaultMs);
+  assert.equal(earlyPauseMs(webm, "?early_stt=0&early_ms=200"), undefined);
+  assert.equal(earlyPauseMs("audio/mp4", "?early_ms=200"), undefined);
+});
+
+test("a late reply for the discarded bid cannot replace the corrected bid", async () => {
+  const early = createEarlyTranscription();
+  const first = Promise.withResolvers();
+  early.start(() => first.promise);
+  early.cancel();
+  early.start(async () => "Предложи 500, нет, 550");
+  first.resolve("Предложи 500");
+  assert.equal(await early.take(), "Предложи 500, нет, 550");
+  assert.equal(early.take(), undefined);
+});
 
 test("the final turn takes the existing early result exactly once", async () => {
   const early = createEarlyTranscription();

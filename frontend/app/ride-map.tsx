@@ -6,21 +6,28 @@ import { routeFrom, travelDuration } from "./district-navigation";
 import { Map, MapMarker, MapRoute, MarkerContent, RouteMarker, RouteProgress, useMap } from "@/shared/ui/map";
 import type { Ride } from "./demo-order";
 import { MapCredits } from "./map-credits";
-import { driverStart, orderRoute, type RidePoint } from "./ride-routes";
+import { driverStart, orderRoute, rideRouteColors, type RidePoint } from "./ride-routes";
 
 function CarMarker() {
   return <span className="ride-car-icon" role="img" aria-label="Ваш автомобиль"><CarFront size={18} aria-hidden="true" /></span>;
 }
 
-function PlaceMarker({ point, label, destination = false }: { point: RidePoint; label: string; destination?: boolean }) {
-  return <MapMarker longitude={point[0]} latitude={point[1]} anchor={destination ? "bottom-left" : "bottom-right"} offset={[destination ? 3 : -3, -12]}>
+function PlaceMarker({ point, label, caption, distance, destination = false }: {
+  point: RidePoint; label: string; caption?: string; distance?: string; destination?: boolean;
+}) {
+  return <MapMarker longitude={point[0]} latitude={point[1]} anchor={caption ? "center" : destination ? "bottom-left" : "bottom-right"}
+    offset={caption ? undefined : [destination ? 3 : -3, -12]}>
     <MarkerContent><span className="ride-place-icon" data-destination={destination} title={label} role="img" aria-label={label}>
-      {destination ? "Б" : "А"}
+      {destination ? "Б" : "А"}{caption && <small className="demo-route-caption" aria-hidden="true">
+        <span>{caption}</span>{distance && <span>{distance}</span>}
+      </small>}
     </span></MarkerContent>
   </MapMarker>;
 }
 
-function MovingCar({ coordinates, startedAt, duration }: { coordinates: RidePoint[]; startedAt: number; duration: number }) {
+function MovingCar({ coordinates, startedAt, duration, leg = "trip" }: {
+  coordinates: RidePoint[]; startedAt: number; duration: number; leg?: keyof typeof rideRouteColors;
+}) {
   const [progress, setProgress] = useState(0);
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -33,8 +40,8 @@ function MovingCar({ coordinates, startedAt, duration }: { coordinates: RidePoin
     update();
     return () => window.clearInterval(timer);
   }, [startedAt, duration]);
-  return <MapRoute coordinates={coordinates} width={5} color="#197233" opacity={1} interactive={false} progress={progress}>
-    <RouteProgress color="#87a892" />
+  return <MapRoute coordinates={coordinates} width={5} color={rideRouteColors[leg]} opacity={1} interactive={false} progress={progress}>
+    <RouteProgress color={leg === "pickup" ? "#9ec9e7" : "#b6d88d"} />
     <RouteMarker at="progress"><MarkerContent><CarMarker /></MarkerContent></RouteMarker>
   </MapRoute>;
 }
@@ -69,7 +76,7 @@ function RideCamera({ coordinates, accountForFeed }: { coordinates: RidePoint[];
   return null;
 }
 
-export function RideMap({ ride, preview }: { ride: Ride; preview?: Ride["order"] }) {
+export function RideMap({ ride, preview, embedded = false }: { ride: Ride; preview?: Ride["order"]; embedded?: boolean }) {
   const { stage } = ride;
   const order = preview ?? ride.order;
   const legs = orderRoute(order.id);
@@ -88,14 +95,13 @@ export function RideMap({ ride, preview }: { ride: Ride; preview?: Ride["order"]
   const framePoints = useMemo(() => {
     if (drive) return drive.coordinates;
     if (!hasRoute) return [stationaryCar];
-    if (stage === "pickup") return pickupPath;
     return includeApproach ? [...pickupPath, ...legs.trip] : legs.trip;
-  }, [drive?.coordinates, hasRoute, includeApproach, legs, pickupPath, stage, stationaryCar]);
+  }, [drive?.coordinates, hasRoute, includeApproach, legs, pickupPath, stationaryCar]);
   const districtTarget = drive?.coordinates[drive.coordinates.length - 1];
-  return <div className="order-map ride-live-map" role="group" aria-label={offers ? "Карта заказов Якутска" : "Карта маршрута"}>
+  return <div className="order-map ride-live-map" data-ride-route={hasRoute || drive ? true : undefined} role="group" aria-label={offers ? "Карта заказов Якутска" : "Карта маршрута"}>
     <Map theme="light" center={driverStart} zoom={14} attributionControl={false} scrollZoom={false} dragRotate={false}
       touchPitch={false} maxPitch={0} interactive={stage !== "completed"}>
-      <RideCamera coordinates={framePoints} accountForFeed={Boolean(preview || (ride.replay && offers && !drive))} />
+      <RideCamera coordinates={framePoints} accountForFeed={!embedded && Boolean(preview || (ride.replay?.shift_id && offers && !drive))} />
       {drive && districtTarget ? <>
         <MovingCar coordinates={drive.coordinates} startedAt={drive.startedAt} duration={travelDuration} />
         <MapMarker longitude={districtTarget[0]} latitude={districtTarget[1]} anchor="bottom">
@@ -103,15 +109,20 @@ export function RideMap({ ride, preview }: { ride: Ride; preview?: Ride["order"]
         </MapMarker>
       </> : <>
       {hasRoute && <>
-        {!journey && <MapRoute coordinates={legs.trip} width={4} color="#197233" opacity={0.85} interactive={false} />}
-        {offers && <MapRoute coordinates={approach} width={3} dashArray={[2, 2]} color="#526476" interactive={false} />}
-        <PlaceMarker point={pickup} label={`Подача: ${order.pickup}`} />
-        <PlaceMarker point={dropoff} label={`Назначение: ${order.destination}`} destination />
+        {!journey && <MapRoute coordinates={legs.trip} width={4} color={rideRouteColors.trip} opacity={0.85} interactive={false} />}
+        {offers && <MapRoute coordinates={approach} width={4} color={rideRouteColors.pickup} interactive={false} />}
+        <PlaceMarker point={pickup} label={`Подача: ${order.pickup}`}
+          caption={`${order.minutes} мин`} distance={order.distance} />
+        <PlaceMarker point={dropoff} label={`Назначение: ${order.destination}`}
+          caption={`${order.tripMinutes} мин`}
+          distance={order.tripKm ? `${new Intl.NumberFormat("ru-RU").format(order.tripKm)} км` : undefined} destination />
       </>}
       {moving ? <MovingCar key={stage + order.id} coordinates={coordinates} startedAt={ride.legStartedAt}
-        duration={stage === "pickup" ? 16000 : 26000} /> : <>
-        {stage === "completed" && <MapRoute coordinates={coordinates} width={4} color="#718d79" interactive={false} />}
-        <MapMarker longitude={stationaryCar[0]} latitude={stationaryCar[1]}><MarkerContent><CarMarker /></MarkerContent></MapMarker>
+        duration={stage === "pickup" ? 16000 : 26000} leg={stage === "pickup" ? "pickup" : "trip"} /> : <>
+        {stage === "completed" && <MapRoute coordinates={coordinates} width={4} color={rideRouteColors.trip} interactive={false} />}
+        <MapMarker longitude={stationaryCar[0]} latitude={stationaryCar[1]} offset={offers ? undefined : [-27, 0]}>
+          <MarkerContent><CarMarker /></MarkerContent>
+        </MapMarker>
       </>}
       </>}
     </Map>

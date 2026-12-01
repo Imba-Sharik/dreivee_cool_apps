@@ -1,16 +1,17 @@
-"""Driver-authorized automatic replies in the two-order simulator."""
+"""Driver-authorized automatic replies."""
 import re
-from . import work_area
+from . import order_scoring, work_area
 
 
 def initial_mode():
-    return dict(enabled=False, configuring=False, min_fare=None, max_pickup=None, work_area=None, home_direction=None, offer=None)
+    return dict(enabled=False, configuring=False, min_fare=None, max_pickup=None, max_pickup_m=None,
+                work_area=None, home_direction=None, offer=None)
 
 
 MODE = r"(?:режим (?:заработка|заработок)|авто ?отклики)"
 PREFIX = r"(?:(?:можешь|давай|пожалуйста) )?"
 STOP = re.compile(rf"{PREFIX}(?:выключи|выключить|отключи|отключить|останови|остановить|заверши|стоп) (?:мне )?{MODE}(?: пожалуйста)?")
-START = re.compile(rf"{PREFIX}(?:включи|включить|запусти|запустить|активируй) (?:(?:пожалуйста|мне) )?{MODE}\b(?: пожалуйста\b)?")
+START = re.compile(rf"{PREFIX}(?:(?:включи|включить|запусти|запустить|активируй) (?:(?:пожалуйста|мне) )?{MODE}|начинай работать|начни работать)\b(?: пожалуйста\b)?")
 STATUS = re.compile(rf"(?:(?:есть ли|есть|у тебя есть|есть ли у тебя|как включить) {MODE}|{MODE} (?:включен|работает))")
 WORDS = {
     "одной": 1, "одну": 1, "двух": 2, "две": 2, "трех": 3, "три": 3,
@@ -24,6 +25,7 @@ WORDS = {
 }
 FARE = re.compile(r"(?:(?:заказы?|ставка|цена|цена поездки) )?(?:от|не ниже|не дешевле|минимум) (\d+)(?: руб\w*)?")
 PICKUP = re.compile(r"(?:(?:с )?подач\w* )(?:до|не более|не дольше|максимум) (\d+)(?: мин\w*)?")
+DISTANCE = re.compile(r"(?:подач\w* )?(?:не дальше|не более|до) (\d+) (км|километр\w*|м|метр\w*)(?= |$)")
 
 
 def earnings_intent(phrase, state):
@@ -43,12 +45,13 @@ def earnings_intent(phrase, state):
             phrase = "от " + phrase
     start = START.match(phrase)
     location = phrase.startswith(("работаю только", "работаем только", "бери заказы только")) or bool(work_area.TOWARD.match(phrase))
-    if not start and not (mode["enabled"] or mode["configuring"] or location):
+    distance = bool(DISTANCE.match(phrase))
+    if not start and not (mode["enabled"] or mode["configuring"] or location or distance):
         return None
     conditions = phrase[start.end():].strip().removeprefix("и ") if start else phrase
     if conditions == "сними ограничение по району":
         return {"action": "earnings_configure", "work_area": None, "home_direction": None}
-    if not start and not location and not re.match(r"(?:заказ|ставка|цена|от |минимум |не ниже|не дешевле|(?:с )?подач)", conditions):
+    if not start and not location and not re.match(r"(?:заказ|ставка|цена|от |минимум |не ниже|не дешевле|не дальше|(?:с )?подач)", conditions):
         return None
     # Consume the entire instruction so an unsupported extra restriction cannot be lost.
     words = conditions.split()
@@ -72,6 +75,15 @@ def earnings_intent(phrase, state):
     rest = " ".join(numbers)
     cmd = {"action": "earnings_configure"}
     while rest:
+        distance_match = DISTANCE.match(rest)
+        if distance_match:
+            amount, unit = distance_match.groups()
+            meters = int(amount) * (1000 if unit == "км" or unit.startswith("кило") else 1) if len(amount) <= 5 else 0
+            if not 0 < meters <= 50_000 or "max_pickup_m" in cmd:
+                return {"action": "earnings_clarify"}
+            cmd["max_pickup_m"] = meters
+            rest = rest[distance_match.end():].strip().removeprefix("и ")
+            continue
         area = work_area.WITHIN.match(rest)
         direction = work_area.TOWARD.match(rest)
         geo = area or direction
@@ -98,7 +110,7 @@ def configure(mode, cmd, available, origin):
     if cmd["action"] == "earnings_stop":
         mode.update(enabled=False, configuring=False, suggested_fare=None)
         return "Автоотклики выключены."
-    limits = {key: cmd[key] for key in ("min_fare", "max_pickup") if key in cmd}
+    limits = {key: cmd[key] for key in ("min_fare", "max_pickup", "max_pickup_m") if key in cmd}
     if cmd["action"] == "earnings_clarify":
         mode.update(enabled=False, configuring=True, suggested_fare=None)
         return "Автоотклики на паузе. Назовите минимальную цену или время подачи."
@@ -108,9 +120,9 @@ def configure(mode, cmd, available, origin):
     location = work_area.describe(mode)
     prefix = location + " " if location else ""
     if not mode["enabled"] and "min_fare" not in limits:
-        eligible = [item.get("suggested_fare", item["counter_limit"]) for item in available
+        eligible = [min(item.get("suggested_fare", item["counter_limit"]), item["counter_limit"]) for item in available
                     if work_area.matches(mode, item, origin)
-                    and (not mode["max_pickup"] or item["pickup_minutes"] <= mode["max_pickup"])]
+                    and order_scoring.matches_pickup(mode, item)]
         saved = mode["min_fare"]
         suggested = saved or min(eligible, default=550)
         mode.update(configuring=True, suggested_fare=suggested)
@@ -123,10 +135,13 @@ def configure(mode, cmd, available, origin):
         summary.append(f'от {mode["min_fare"]} рублей')
     if mode["max_pickup"]:
         summary.append(f'подача до {mode["max_pickup"]} мин')
+    if mode.get("max_pickup_m"):
+        distance = mode["max_pickup_m"]
+        summary.append(f"подача до {distance // 1000} км" if distance % 1000 == 0 else f"подача до {distance} м")
     return ("Режим заработка включён. " + ", ".join(summary).capitalize() + ". " + location).strip()
 
 
-def advance(state, orders, order_id=None, origin=work_area.DRIVER_START):
+def advance(state, orders, order_id=None, origin=work_area.DRIVER_START, smart_enabled=True):
     mode = state["earnings"]
     visible = state["visible"]
     if state["stage"] != "offer":
@@ -141,7 +156,7 @@ def advance(state, orders, order_id=None, origin=work_area.DRIVER_START):
         if "replay" in state:
             item = orders[target]
             # Simulated willingness to pay. The case data includes no passenger response.
-            limit = max(item["suggested_fare"], (item["fare"] * 115 + 999) // 1000 * 10)
+            limit = item["counter_limit"]
             if price > limit:
                 if target in visible:
                     visible.remove(target)
@@ -151,23 +166,13 @@ def advance(state, orders, order_id=None, origin=work_area.DRIVER_START):
         return f'Пассажир подтвердил. Подача — {orders[target]["pickup"]}.'
     if not mode["enabled"] or not visible or (order_id and order_id not in visible):
         return ""
-    target = order_id or visible[0]
-    item = orders[target]
-    if not work_area.matches(mode, item, origin):
-        visible.remove(target)
-        state.update(focus=None, pending=None)
+    candidates = [order_id] if order_id else visible
+    if not smart_enabled and "feed_ids" in state and not order_id:
+        candidates = [key for key in candidates if key in state["feed_ids"]]
+    ranked = order_scoring.ranked_offers(candidates, orders, mode, origin)
+    if not ranked:
         return ""
-    price = max(item["fare"], mode["min_fare"] or 0)
-    if mode["max_pickup"] and item["pickup_minutes"] > mode["max_pickup"]:
-        reason = "долгая подача"
-    elif price > item["counter_limit"]:
-        reason = "цена ниже вашего минимума"
-    else:
-        mode["offer"] = {"order": target, "price": price}
-        verb = "Откликнулась за" if price == item["fare"] else "Предложила"
-        return f"{verb} {price} рублей. Ждём пассажира."
-    visible.remove(target)
-    state.update(focus=None, pending=None)
-    if mode.get("work_area") or mode.get("home_direction"):
-        return ""
-    return f'Пропускаю: {item["pickup"]}, {reason}.'
+    target, _, price = ranked[0]
+    mode["offer"] = {"order": target, "price": price}
+    verb = "Откликнулась за" if price == orders[target]["fare"] else "Предложила"
+    return f"{verb} {price} рублей. Ждём пассажира."

@@ -5,6 +5,7 @@ from unittest.mock import patch
 from uuid import uuid4
 
 from django.test import TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
 
 
 def write_replay_files(folder):
@@ -37,6 +38,126 @@ def write_replay_files(folder):
 
 
 class ReplayTests(TestCase):
+    def test_normal_demo_resumes_a_pinned_session_in_snapshot_mode(self):
+        with TemporaryDirectory() as folder:
+            write_replay_files(folder)
+            with (patch.dict("os.environ", {"DRIVEE_REPLAY_DIR": folder}),
+                  patch("voice.demo_api.time.time", return_value=10000) as clock):
+                start = "/api/demo/replay/"
+                pinned = self.client.post(start, {"manual_feed": True}, content_type="application/json").json()
+                clock.return_value = 10015.5
+                automatic = self.client.post(start, {"session": pinned["session"], "manual_feed": False},
+                                             content_type="application/json").json()
+                state = automatic["state"]
+                self.assertNotIn("manual_feed_at", state["replay"])
+                self.assertEqual(state["orders"]["101"]["pickup_m"], 450)
+                self.assertNotIn("feed_expires_at_ms", state["orders"]["101"])
+                clock.return_value = 10022.5
+                next_state = self.client.get(f"{start}{pinned['session']}/").json()["state"]
+                self.assertEqual(next_state["feed_ids"], [])
+                self.assertIn("102", next_state["notification_ids"])
+
+    def test_uploaded_final_advances_feed_and_smart_notices_on_the_clock(self):
+        with TemporaryDirectory() as folder:
+            write_replay_files(folder)
+            uploads = {file.stem: SimpleUploadedFile(file.name, file.read_bytes())
+                       for file in Path(folder).glob("*.csv")}
+            with patch("voice.demo_api.time.time", return_value=10000) as clock:
+                response = self.client.post("/api/demo/replay/final/", uploads)
+                self.assertEqual(response.status_code, 201, response.content)
+                state = response.json()["state"]
+                self.assertNotIn("manual_feed_at", state["replay"])
+                self.assertEqual(state["feed_ids"], ["101"])
+                self.assertEqual(state["smart_order_ids"], ["102"])
+                url = f"/api/demo/replay/{response.json()['session']}/"
+                clock.return_value = 10015.5
+                state = self.client.get(url).json()["state"]
+                self.assertEqual(state["orders"]["101"]["pickup_m"], 450)
+                self.assertEqual(state["notification_ids"], [])
+                clock.return_value = 10022.5
+                state = self.client.get(url).json()["state"]
+                self.assertEqual(state["feed_ids"], [])
+                self.assertIn("102", state["notification_ids"])
+                clock.return_value = 10060
+                self.assertEqual(self.client.get(url).json()["state"]["feed_ids"], ["103"])
+
+    def test_final_rejects_misaligned_snapshot(self):
+        response = self.client.post("/api/demo/replay/final/", {
+            "feed_snapshots": SimpleUploadedFile("feed_snapshots.csv",
+                b"ts,order_ids,pickup_m\n2025-12-01 07:00:00,101;102,500\n"),
+            "smart_notifications": SimpleUploadedFile("smart_notifications.csv", b"sent_ts,order_id,pickup_m,price\n"),
+            "orders": SimpleUploadedFile("orders.csv", b"order_id\n"),
+        })
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("feed_snapshots.csv", str(response.json()))
+
+    def test_manual_shift_waits_for_first_populated_snapshot(self):
+        with TemporaryDirectory() as folder:
+            write_replay_files(folder)
+            path = Path(folder) / "feed_snapshots.csv"
+            path.write_text(path.read_text(encoding="utf-8").replace("07:00:00,101", "07:00:02,101"), encoding="utf-8")
+            with (patch.dict("os.environ", {"DRIVEE_REPLAY_DIR": folder}),
+                  patch("voice.demo_api.time") as api_clock, patch("voice.replay.time") as replay_clock):
+                api_clock.time.return_value = replay_clock.time.return_value = 10000
+                response = self.client.post("/api/demo/replay/", {"manual_feed": True}, content_type="application/json").json()
+                url = f"/api/demo/replay/{response['session']}/"
+                self.assertEqual(response["state"]["feed_ids"], [])
+                api_clock.time.return_value = replay_clock.time.return_value = 10002
+                self.assertEqual(self.client.get(url).json()["state"]["feed_ids"], ["101"])
+                api_clock.time.return_value = replay_clock.time.return_value = 10022.5
+                self.assertEqual(self.client.get(url).json()["state"]["feed_ids"], ["101"])
+                self.assertEqual(self.client.put(url).json()["state"]["feed_ids"], [])
+
+    def test_manual_shift_feed_advances_only_on_refresh_while_smart_notices_follow_clock(self):
+        with TemporaryDirectory() as folder:
+            write_replay_files(folder)
+            with (patch.dict("os.environ", {"DRIVEE_REPLAY_DIR": folder}),
+                  patch("voice.demo_api.time") as api_clock, patch("voice.replay.time") as replay_clock):
+                api_clock.time.return_value = replay_clock.time.return_value = 10000
+                response = self.client.post("/api/demo/replay/", {"manual_feed": True}, content_type="application/json").json()
+                url = f"/api/demo/replay/{response['session']}/"
+                self.assertEqual(response["state"]["feed_ids"], ["101"])
+                self.assertIn("102", response["state"]["notification_ids"])
+                self.assertNotIn("feed_expires_at_ms", response["state"]["orders"]["101"])
+                api_clock.time.return_value = replay_clock.time.return_value = 10015.5
+                held = self.client.get(url).json()["state"]
+                self.assertEqual(held["feed_ids"], ["101"])
+                self.assertEqual(held["orders"]["101"]["pickup_m"], 500)
+                self.assertEqual(held["notification_ids"], [])
+                api_clock.time.return_value = replay_clock.time.return_value = 10022.5
+                self.assertEqual(self.client.get(url).json()["state"]["feed_ids"], ["101"])
+                refreshed = self.client.put(url).json()["state"]
+                self.assertEqual(refreshed["feed_ids"], [])
+                self.assertIn("102", refreshed["notification_ids"])
+                api_clock.time.return_value = replay_clock.time.return_value = 10023.5
+                self.assertEqual(self.client.get(url).json()["state"]["feed_ids"], [])
+                self.assertEqual(self.client.put(url).json()["state"]["feed_ids"], ["101"])
+
+    def test_voice_switches_notifications_and_refreshes_the_manual_feed(self):
+        with TemporaryDirectory() as folder:
+            write_replay_files(folder)
+            with (patch.dict("os.environ", {"DRIVEE_REPLAY_DIR": folder}),
+                  patch("voice.demo_api.time") as api_clock, patch("voice.replay.time") as replay_clock):
+                api_clock.time.return_value = replay_clock.time.return_value = 10000
+                opened = self.client.post("/api/demo/replay/", {"manual_feed": True}, content_type="application/json").json()
+                demo = {"session": opened["session"], "revision": 0, "request_id": str(uuid4())}
+                enabled = self.client.post("/api/voice/answer/", {"demo": demo, "transcript": "Свободен"},
+                                           content_type="application/json").json()
+                self.assertTrue(enabled["smart_enabled"])
+                self.assertEqual(enabled["state"]["smart_order_ids"], ["102"])
+                repeated = self.client.post("/api/voice/answer/", {"demo": demo, "transcript": "Свободен"},
+                                            content_type="application/json").json()
+                self.assertTrue(repeated["smart_enabled"])
+                api_clock.time.return_value = replay_clock.time.return_value = 10022.5
+                demo.update(revision=enabled["state"]["revision"], request_id=str(uuid4()))
+                refreshed = self.client.post("/api/voice/answer/", {"demo": demo, "transcript": "Обнови ленту"},
+                                             content_type="application/json").json()
+                self.assertEqual(refreshed["state"]["feed_ids"], [])
+                demo.update(revision=refreshed["state"]["revision"], request_id=str(uuid4()))
+                busy = self.client.post("/api/voice/answer/", {"demo": demo, "transcript": "Я занят"},
+                                        content_type="application/json").json()
+                self.assertFalse(busy["smart_enabled"])
+
     def test_daily_events_question_in_main_demo_and_csv_shift(self):
         from voice.demo_api import run_demo
         from voice.rag.service import RagFact, YAKUTSK
@@ -105,33 +226,51 @@ class ReplayTests(TestCase):
             self.assertEqual(self.client.get(url, {"shift_id": 999999}).status_code, 503)
             self.assertEqual(self.client.get(url, {"shift_id": 70736}).status_code, 200)
 
-    def test_main_demo_preserves_named_orders_with_timers_and_counteroffers(self):
+    def test_main_demo_keeps_feed_after_notice_expiry_and_supports_counteroffers(self):
         session = str(uuid4())
         feed = f"/api/demo/feed/{session}/"
         snapshot = f"/api/demo/replay/{session}/"
         with patch("voice.demo_api.time") as clock, patch("voice.replay.time") as ticks:
             clock.time.return_value = ticks.time.return_value = 10000
             state = self.client.put(feed).json()["state"]
-            self.assertEqual(state["visible"], ["market", "theatre"])
-            self.assertEqual([(i["passenger"], i["fare"]) for i in state["orders"].values()], [("Анна", 500), ("Иван", 620)])
-            clock.time.return_value = ticks.time.return_value = 10003
-            timer = {"order": "theatre", "deadline": 10015000, "paused": True, "revision": 0}
-            state = self.client.post(snapshot, timer, content_type="application/json").json()["state"]
+            opening = ["market", "theatre", *map(str, range(104, 122))]
+            self.assertEqual(state["visible"], opening)
+            self.assertEqual([(state["orders"][key]["passenger"], state["orders"][key]["fare"]) for key in opening[:6]],
+                             [("Анна", 500), ("Иван", 620), ("Марина", 410), ("Алексей", 580), ("Саша", 390), ("Виктор", 540)])
+            self.assertEqual(state["notification_ids"], ["market"])
+            for key in opening:
+                self.assertNotIn("feed_expires_at_ms", state["orders"][key])
             clock.time.return_value = ticks.time.return_value = 10016
-            self.assertEqual(self.client.get(snapshot).json()["state"]["visible"], ["theatre"])
+            state = self.client.get(snapshot).json()["state"]
+            self.assertEqual(state["visible"], opening)
+            self.assertEqual(state["notification_ids"], [])
             def command(action, **extra):
                 nonlocal state
                 reply = self.client.post("/api/demo/command/", {"session": session, "revision": state["revision"],
                     "request_id": str(uuid4()), "action": action, **extra}, content_type="application/json").json()
                 state = reply["state"]
                 return reply["answer"]
-            command("bid", order="theatre", value=1000)
-            self.assertIn("отказался", command("earnings_step"))
+            self.assertIn("Максимум 650", command("bid", order="theatre", value=1000))
+            self.assertIsNone(state["earnings"]["offer"])
+            command("decline", order="theatre")
             clock.time.return_value = ticks.time.return_value = 10026
-            self.assertEqual(self.client.put(feed).json()["state"]["visible"], ["market"])
+            state = self.client.put(feed).json()["state"]
+            self.assertEqual(state["feed_ids"], ["201", "market", *opening[2:-1]])
+            self.assertIn("201", state["smart_order_ids"])
+            self.assertEqual(state["orders"]["market"]["pickup_m"], 1080)
+            self.assertNotIn("market", state["notification_ids"])
             command("bid", order="market", value=550)
             self.assertIn("подтвердил", command("earnings_step"))
             self.assertEqual((state["stage"], state["order"], state["price"]), ("pickup", "market", 550))
+            command("arrive", order="market")
+            command("start", order="market")
+            command("finish", order="market")
+            command("skip_rating", order="market")
+            state = self.client.get(snapshot).json()["state"]
+            self.assertEqual(state["completed_fares"]["market"], 550)
+            self.assertEqual(state["completed_trips"]["market"]["pickup"], "ТЦ «Туймаада»")
+            self.assertEqual(state["completed_trips"]["market"]["destination"], "Площадь Ленина")
+            self.assertGreater(state["completed_trips"]["market"]["completed_at"], 0)
 
     def test_voice_and_feed_share_the_current_snapshot_and_notice_expiry(self):
         with TemporaryDirectory() as folder:
@@ -150,6 +289,7 @@ class ReplayTests(TestCase):
                 api_clock.time.return_value = replay_clock.time.return_value = 10015.5
                 held = self.client.get(timer_url).json()["state"]
                 self.assertEqual(held["visible"], ["102"])
+                self.assertEqual(held["feed_ids"], [])
                 resumed = self.client.post(timer_url, {**timer, "paused": False, "revision": paused["revision"]},
                                            content_type="application/json").json()["state"]
                 self.assertEqual(resumed["orders"]["102"]["notification_expires_at_ms"], 10028500)
@@ -158,8 +298,9 @@ class ReplayTests(TestCase):
                 self.assertEqual(opened.status_code, 201)
                 initial = opened.json()
                 self.assertEqual(initial["state"]["visible"], ["102", "101"])
-                self.assertEqual(initial["state"]["notification_ids"], ["102", "101"])
-                self.assertEqual(initial["state"]["orders"]["101"]["notification_expires_at_ms"], 10015000)
+                self.assertEqual(initial["state"]["notification_ids"], ["102"])
+                self.assertEqual(initial["state"]["feed_ids"], ["101"])
+                self.assertNotIn("notification_expires_at_ms", initial["state"]["orders"]["101"])
                 self.assertEqual(initial["state"]["orders"]["102"]["fare"], 525)
                 self.assertEqual(initial["state"]["orders"]["102"]["notification_expires_at_ms"], 10015000)
                 session = initial["session"]
@@ -184,6 +325,7 @@ class ReplayTests(TestCase):
                 replay_clock.time.return_value = 10016
                 simultaneous = self.client.get(f"/api/demo/replay/{session}/").json()["state"]
                 self.assertCountEqual(simultaneous["notification_ids"], ["101", "102"])
+                self.assertEqual(simultaneous["smart_order_ids"], ["102", "101"])
                 for key in simultaneous["notification_ids"]:
                     self.assertEqual(simultaneous["orders"][key]["notification_expires_at_ms"], 10031000)
                 replay_clock.time.return_value = 10031
@@ -245,9 +387,27 @@ class ReplayVoiceCommandsTests(TestCase):
         self.assertEqual(self.state["earnings"]["offer"]["order"], "102")
 
     def test_position_in_bid_clarification(self):
-        self.assertIn("номер", self.turn("Предложи 500"))
+        self.assertIn("номер", self.turn("Предложи 500", smart_enabled=False))
         self.turn("Вторую заявку", feed_order_ids=["101", "102"])
         self.assertEqual(self.state["earnings"]["offer"], {"order": "102", "price": 500})
+
+    def test_voice_uses_the_open_smart_order_and_rejects_a_bid_above_its_limit(self):
+        notice = {"shown_notice": "102", "shown_notice_deadline": 10015000, "smart_enabled": True}
+        self.assertIn("Максимум 600", self.turn("Ставь 900", **notice))
+        self.assertIsNone(self.state["earnings"]["offer"])
+        self.assertIn("550 рублей", self.turn("Ставь 550", **notice))
+        self.assertEqual(self.state["earnings"]["offer"], {"order": "102", "price": 550})
+
+    def test_voice_skip_closes_the_notice_without_declining_the_order(self):
+        notice = {"shown_notice": "102", "shown_notice_deadline": 10015000, "smart_enabled": True}
+        self.assertEqual(self.turn("Пропусти", **notice), "Пропустила уведомление.")
+        self.assertIn("102", self.state["visible"])
+        self.assertEqual(self.state["smart_order_ids"], [])
+
+    def test_expired_popup_never_redirects_a_voice_bid_to_another_order(self):
+        notice = {"shown_notice": "102", "shown_notice_deadline": 10012000, "smart_enabled": True}
+        self.assertIn("истекло", self.turn("Ставь 550", **notice))
+        self.assertIsNone(self.state["earnings"]["offer"])
 
     def test_only_enroute_card_counts_on_district_route(self):
         route = {"district_drive": True, "enroute_order": "101"}
@@ -264,7 +424,7 @@ class ReplayVoiceCommandsTests(TestCase):
 
     def test_income_sums_agreed_fares_only_after_finishing(self):
         self.assertIn(" 0 ₽", self.turn("Сколько я заработал?"))
-        self.turn("Ставь 550")
+        self.turn("Ставь 550", smart_enabled=False)
         self.turn("Первый")
         self.turn()
         self.turn("Я на месте")

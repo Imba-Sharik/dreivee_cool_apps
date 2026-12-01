@@ -34,7 +34,8 @@ function ChatMessage({ driver = false, text, time }: { driver?: boolean; text: s
 export function useConversation(ride: Ride, apiOrigin: string, session: { current: number },
   active: boolean, play: (text: string, remainder?: Promise<string>, timing?: VoiceTiming, clipUrl?: string) => void,
   stop: () => void, waitingCue: (timing?: VoiceTiming) => (() => void) | undefined,
-  endConversation: (timing?: VoiceTiming) => Promise<void>) {
+  endConversation: (timing?: VoiceTiming) => Promise<void>,
+  setSmartStatus: (enabled: boolean) => void) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const pending = useRef(false);
   async function send(text: string, capturedContext = ride.context(), timing?: VoiceTiming) {
@@ -71,6 +72,7 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
       }, voiceActive) : await answerVoiceTranscript(payload, { baseURL: apiOrigin });
       timing?.answerReady();
       if (result.state) ride.sync(result.state);
+      if (session.current === voiceSession && result.smart_enabled !== undefined) setSmartStatus(result.smart_enabled);
       if (result.log_details) timing?.log.details(result.log_details);
       if (result.status === "ok" && result.answer.trim()) {
         reply = result.answer;

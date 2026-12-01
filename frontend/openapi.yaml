@@ -318,6 +318,19 @@ paths:
           description: ''
 components:
   schemas:
+    CompletedTrip:
+      type: object
+      properties:
+        pickup:
+          type: string
+        destination:
+          type: string
+        completed_at:
+          type: integer
+      required:
+      - completed_at
+      - destination
+      - pickup
     DemandDistrictEnum:
       enum:
       - Центр
@@ -497,6 +510,21 @@ components:
           minLength: 1
           maxLength: 24
           pattern: ^(?:market|theatre|[0-9]+)$
+        smart_enabled:
+          type: boolean
+        shown_notice:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: ^(?:market|theatre|[0-9]+)$
+        shown_notice_deadline:
+          type: integer
+          minimum: 1
+        driver_id:
+          type: integer
+          maximum: 32767
+          minimum: 1
+          nullable: true
         action:
           $ref: '#/components/schemas/DemoCommandRequestActionEnum'
         order:
@@ -578,6 +606,21 @@ components:
           minLength: 1
           maxLength: 24
           pattern: ^(?:market|theatre|[0-9]+)$
+        smart_enabled:
+          type: boolean
+        shown_notice:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: ^(?:market|theatre|[0-9]+)$
+        shown_notice_deadline:
+          type: integer
+          minimum: 1
+        driver_id:
+          type: integer
+          maximum: 32767
+          minimum: 1
+          nullable: true
       required:
       - request_id
       - revision
@@ -636,6 +679,8 @@ components:
           $ref: '#/components/schemas/DemoLogDetails'
         state:
           $ref: '#/components/schemas/DemoSnapshot'
+        smart_enabled:
+          type: boolean
       required:
       - answer
       - state
@@ -659,6 +704,14 @@ components:
           type: object
           additionalProperties:
             type: integer
+        completed_fares:
+          type: object
+          additionalProperties:
+            type: integer
+        completed_trips:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/CompletedTrip'
         messages:
           type: array
           items:
@@ -675,6 +728,14 @@ components:
           type: object
           additionalProperties: {}
         notification_ids:
+          type: array
+          items:
+            type: string
+        smart_order_ids:
+          type: array
+          items:
+            type: string
+        feed_ids:
           type: array
           items:
             type: string
@@ -711,6 +772,9 @@ components:
           type: integer
           nullable: true
         max_pickup:
+          type: integer
+          nullable: true
+        max_pickup_m:
           type: integer
           nullable: true
         offer:
@@ -782,6 +846,11 @@ components:
         started_at:
           type: number
           format: double
+        earnings:
+          type: integer
+        manual_feed_at:
+          type: number
+          format: double
       required:
       - end
       - shift_id
@@ -846,6 +915,8 @@ components:
         audio_url:
           type: string
         end_conversation:
+          type: boolean
+        smart_enabled:
           type: boolean
         log_details:
           $ref: '#/components/schemas/DemoLogDetails'
