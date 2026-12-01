@@ -146,6 +146,8 @@
   align-items: center;
 }
 .drive-header { justify-content: space-between; padding-block: 20px; gap: 12px; }
+.home-demo-restart { cursor: pointer; }
+.home-demo-restart[data-mobile="true"] { display: none; }
 .drive-brand { gap: 9px; font-weight: 700; }
 .drive-brand svg { background: var(--primary); color: var(--primary-foreground); border-radius: 9px; padding: 5px; width: 32px; height: 32px; }
 .docs-link { gap: 8px; font-size: .85rem; font-weight: 500; padding: 8px 12px; border: 1px solid var(--border); border-radius: 20px; }
@@ -941,7 +943,8 @@
   .case-replay > .demo-workspace { height: auto; min-height: 0; }
   .drive-header, .drive-footer, .drive-panel { display: none; }
   .demo-footer { display: flex; justify-content: center; margin: 0; padding: 0 8px; }
-  .demo-footer > :not(.shift-picker-link, .architecture-link) { display: none; }
+  .demo-footer > :not(.shift-picker-link, .architecture-link, .home-demo-restart) { display: none; }
+  .demo-footer .home-demo-restart[data-mobile="true"] { display: flex; }
   .case-playbar .case-actions { gap: 4px; }
   .demo-workspace { height: 100%; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: 0; }
   .demo-device { height: 100%; min-height: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; }

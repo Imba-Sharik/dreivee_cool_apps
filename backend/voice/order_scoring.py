@@ -28,6 +28,15 @@ def offer_terms(order, mode, origin):
     return (hourly, price) if hourly >= MIN_GROSS_RUBLES_PER_HOUR else None
 
 
+def available_order_ids(state, route_order=None):
+    visible = state["visible"]
+    feed = set(state.get("feed_ids", visible))
+    dismissed = state.get("dismissed_notices", {})
+    return [key for key in visible if (not route_order or key == route_order)
+            and (key in feed or key not in dismissed
+                 or state["orders"][key].get("notification_expires_at_ms") != dismissed[key])]
+
+
 def ranked_offers(order_ids, orders, mode, origin):
     candidates = []
     for key in order_ids:

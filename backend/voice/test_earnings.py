@@ -81,8 +81,11 @@ class EarningsDemoTests(TestCase):
         mode = self.turn("Еду домой в Сайсары, бери по пути")["state"]["earnings"]
         self.assertEqual(mode["home_direction"], "Сайсары")
         self.assertIsNone(mode["work_area"])
+        recommendation = self.turn("Найди выгодный заказ по пути домой")
+        self.assertEqual(recommendation["log_details"]["order_id"], "theatre")
+        self.assertEqual(recommendation["log_details"]["bid"], 630)
         self.assertEqual(self.turn(action="earnings_step")["state"]["earnings"]["offer"],
-                         {"order": "theatre", "price": 630})
+                         {"order": recommendation["log_details"]["order_id"], "price": 630})
 
     def test_home_uses_current_position_and_can_be_cleared(self):
         self.turn("Еду домой в Сайсары, бери по пути")
@@ -111,8 +114,10 @@ class EarningsDemoTests(TestCase):
         self.assertEqual(limits["max_pickup_m"], 3000)
         self.assertFalse(limits["enabled"])
         self.turn("Да")
+        recommendation = self.turn("Какой заказ лучше?")
+        self.assertEqual(recommendation["log_details"]["order_id"], "market")
         result = self.turn(action="earnings_step")["state"]
-        self.assertEqual(result["earnings"]["offer"]["order"], "market")
+        self.assertEqual(result["earnings"]["offer"]["order"], recommendation["log_details"]["order_id"])
 
     def test_distance_limit_skips_a_restricted_order_without_sending_or_removing_it(self):
         self.turn("Начни работать, не дальше двух километров, от 500 рублей")

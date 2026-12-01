@@ -38,6 +38,90 @@ def write_replay_files(folder):
 
 
 class ReplayTests(TestCase):
+    def test_proactive_smart_then_feed_recommends_once_and_waits_for_a_command(self):
+        with TemporaryDirectory() as folder:
+            write_replay_files(folder)
+            with (patch.dict("os.environ", {"DRIVEE_REPLAY_DIR": folder}),
+                  patch("voice.demo_api.time.time", return_value=10000) as clock):
+                shift = self.client.post("/api/demo/replay/", {"manual_feed": False}, content_type="application/json").json()
+                context = {"session": shift["session"], "revision": shift["state"]["revision"], "smart_enabled": False}
+
+                def ask(extra=None, expected=200):
+                    response = self.client.post("/api/demo/recommendation/",
+                        {**context, "request_id": str(uuid4()), **(extra or {})}, content_type="application/json")
+                    self.assertEqual(response.status_code, expected, response.content)
+                    return response.json() if expected == 200 else None
+
+                def driver(phrase):
+                    response = self.client.post("/api/voice/answer/",
+                        {"demo": {**context, "request_id": str(uuid4())}, "transcript": phrase}, content_type="application/json").json()
+                    context["revision"] = response["state"]["revision"]
+                    return response
+
+                notice = ask()
+                self.assertEqual((notice["order"], notice["bid"]), ("102", 600))
+                ask({"candidate": "102", "bid": 600})
+                ask(expected=204)
+                skipped = driver("Пропусти")
+                self.assertEqual(skipped["answer"], "Пропустила рекомендацию.")
+                self.assertIsNone(skipped["state"]["earnings"]["offer"])
+                self.assertIn("101", skipped["state"]["feed_ids"])
+                feed = ask()
+                self.assertEqual(feed["order"], "101")
+                ask({"candidate": "101", "bid": feed["bid"]})
+                accepted = driver("Ставь")
+                self.assertEqual(accepted["state"]["earnings"]["offer"], {"order": "101", "price": feed["bid"]})
+                clock.return_value = 10016.5
+                ask(expected=204)
+
+    def test_proactive_revalidates_before_speech_and_before_bid(self):
+        with TemporaryDirectory() as folder:
+            write_replay_files(folder)
+            with (patch.dict("os.environ", {"DRIVEE_REPLAY_DIR": folder}),
+                  patch("voice.demo_api.time.time", return_value=10000) as clock):
+                shift = self.client.post("/api/demo/replay/", {"manual_feed": False}, content_type="application/json").json()
+                context = {"session": shift["session"], "revision": shift["state"]["revision"]}
+
+                def check(order, bid):
+                    return self.client.post("/api/demo/recommendation/",
+                        {**context, "request_id": str(uuid4()), "candidate": order, "bid": bid}, content_type="application/json")
+
+                self.assertEqual(check("102", 600).status_code, 200)
+                clock.return_value = 10015.5
+                self.assertEqual(check("102", 600).status_code, 204)
+                rejected = self.client.post("/api/voice/answer/",
+                    {"demo": {**context, "request_id": str(uuid4())}, "transcript": "Ставь 550"},
+                    content_type="application/json").json()
+                self.assertEqual(rejected["answer"], "Этот заказ уже недоступен.")
+                self.assertIsNone(rejected["state"]["earnings"]["offer"])
+
+    def test_busy_status_does_not_disable_confirmed_auto_offers(self):
+        with TemporaryDirectory() as folder:
+            write_replay_files(folder)
+            with (patch.dict("os.environ", {"DRIVEE_REPLAY_DIR": folder}),
+                  patch("voice.demo_api.time.time", return_value=10000)):
+                shift = self.client.post("/api/demo/replay/", {"manual_feed": False}, content_type="application/json").json()
+                context = {"session": shift["session"], "revision": shift["state"]["revision"], "smart_enabled": False}
+
+                def command(**kwargs):
+                    response = self.client.post("/api/demo/command/",
+                        {**context, "request_id": str(uuid4()), **kwargs}, content_type="application/json").json()
+                    context["revision"] = response["state"]["revision"]
+                    return response
+
+                self.assertIsNone(command(action="earnings_step")["state"]["earnings"]["offer"])
+                for phrase in ("Начинай работать", "От 500"):
+                    configured = self.client.post("/api/voice/answer/",
+                        {"demo": {**context, "request_id": str(uuid4())}, "transcript": phrase},
+                        content_type="application/json").json()
+                    context["revision"] = configured["state"]["revision"]
+                self.assertTrue(configured["state"]["earnings"]["enabled"])
+                offer = command(action="earnings_step")
+                self.assertEqual(offer["state"]["earnings"]["offer"], {"order": "102", "price": 525})
+                confirmation = command(action="earnings_step", order="101")
+                self.assertEqual((confirmation["state"]["stage"], confirmation["state"]["order"]), ("pickup", "102"))
+                self.assertIsNone(confirmation["state"]["earnings"]["offer"])
+
     def test_normal_demo_resumes_a_pinned_session_in_snapshot_mode(self):
         with TemporaryDirectory() as folder:
             write_replay_files(folder)
@@ -390,6 +474,28 @@ class ReplayVoiceCommandsTests(TestCase):
         self.assertIn("номер", self.turn("Предложи 500", smart_enabled=False))
         self.turn("Вторую заявку", feed_order_ids=["101", "102"])
         self.assertEqual(self.state["earnings"]["offer"], {"order": "102", "price": 500})
+
+    def test_bare_position_selects_visible_order_and_bare_accept_uses_focus(self):
+        self.assertIn("450 рублей", self.turn("Второй", feed_order_ids=["102", "101"]))
+        self.assertIsNone(self.state["earnings"]["offer"])
+        self.turn("Бери", shown_notice="102", shown_notice_deadline=10015000)
+        self.assertEqual(self.state["earnings"]["offer"], {"order": "101", "price": 450})
+
+    def test_retry_of_spoken_400_keeps_original_bid_after_confirmation(self):
+        self.turn("Первый", feed_order_ids=["101", "102"])
+        context = {"session": self.session, "revision": self.state["revision"], "request_id": str(uuid4())}
+        payload = {"demo": context, "transcript": "Ставь четыреста"}
+        endpoint = "/api/voice/answer/"
+        bid = self.client.post(endpoint, payload, content_type="application/json").json()
+        self.assertEqual(bid["state"]["earnings"]["offer"], {"order": "101", "price": 400})
+        self.state = bid["state"]
+        self.turn()
+        repeated = self.client.post(endpoint, payload, content_type="application/json").json()
+        self.assertEqual(repeated["answer"], bid["answer"])
+        self.assertEqual(repeated["log_details"], bid["log_details"])
+        self.assertEqual((repeated["state"]["stage"], repeated["state"]["order"], repeated["state"]["price"]),
+                         ("pickup", "101", 400))
+        self.assertIsNone(repeated["state"]["earnings"]["offer"])
 
     def test_voice_uses_the_open_smart_order_and_rejects_a_bid_above_its_limit(self):
         notice = {"shown_notice": "102", "shown_notice_deadline": 10015000, "smart_enabled": True}

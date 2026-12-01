@@ -225,6 +225,14 @@ def demo_events(context, cmd=None, transcript=None, history=(), *, streaming=Tru
         except AssistantUnavailable:
             yield "answer", result(ride, "Не разобрала фразу. Попробуй ещё раз.", "partial")
             return
+    if transcript and cmd and not cmd.get("order"):
+        if ride.state.get("proactive_offer"):
+            if cmd["action"] == "bid":
+                cmd = {**cmd, "action": "proactive_bid"}
+            elif cmd["action"] == "accept" and not cmd.get("expected_fare"):
+                cmd = {**cmd, "action": "proactive_accept"}
+        elif cmd["action"] == "accept" and not cmd.get("expected_fare") and ride.state.get("focus"):
+            cmd = {**cmd, "order": ride.state["focus"]}
     if (transcript and cmd and cmd["action"] in ("accept", "decline", "bid") and context.get("shown_notice")
             and context.get("shown_notice_deadline") and cmd.get("order") in (None, context["shown_notice"])):
         cmd = {**cmd, "order": context["shown_notice"],
@@ -269,6 +277,85 @@ def demo_log_details(ride, cmd, context):
     return details
 
 
+def proactive_terms(state, key, origin):
+    if key not in state["visible"] or state["stage"] != "offer":
+        return None
+    order = order_book(state)[key]
+    feed = key in state.get("feed_ids", state["visible"])
+    deadline = None if feed else order.get("notification_expires_at_ms")
+    if not feed and (not deadline or deadline <= time.time() * 1000 or
+                     state.get("dismissed_notices", {}).get(key) == deadline):
+        return None
+    terms = order_scoring.offer_terms(order, state["earnings"], origin)
+    return (terms, deadline) if terms else None
+
+
+def pending_proactive_is_current(state, pending, origin):
+    current = proactive_terms(state, pending["order"], origin)
+    if current is None:
+        return False
+    deadline = pending["deadline"]
+    if deadline is None:
+        return pending["order"] in state.get("feed_ids", state["visible"])
+    return (deadline > time.time() * 1000
+            and order_book(state)[pending["order"]].get("notification_expires_at_ms") == deadline)
+
+
+class ProactiveRequest(DemoContext):
+    candidate = serializers.CharField(max_length=24, required=False)
+    bid = serializers.IntegerField(min_value=1, required=False)
+    release = serializers.UUIDField(required=False)
+
+
+@extend_schema(exclude=True)
+@api_view(["POST"])
+def proactive_recommendation(request):
+    form = ProactiveRequest(data=request.data)
+    form.is_valid(raise_exception=True)
+    context = form.validated_data
+    origin = context.get("driver_position", work_area.DRIVER_START)
+    with transaction.atomic():
+        ride = DemoRide.objects.select_for_update().filter(pk=context["session"]).first()
+        if ride is None:
+            return Response(status=204)
+        state = ride.state
+        pending = state.get("proactive_offer")
+        if "release" in context:
+            if pending and pending["claim"] == str(context["release"]):
+                state.pop("proactive_offer")
+                state["proactive_seen"].remove(pending["order"])
+                ride.save(update_fields=["state"])
+            return Response(status=204)
+        replay.refresh(state)
+        mode = state["earnings"]
+        if ride.revision != context["revision"] or state["stage"] != "offer" or mode["enabled"] or mode["configuring"] or mode["offer"]:
+            return Response(status=204)
+        if context.get("district_drive") and not context.get("enroute_order"):
+            return Response(status=204)
+        if pending and pending_proactive_is_current(state, pending, origin):
+            return Response(status=204)
+        seen = set(state.get("proactive_seen", ()))
+        ids = order_scoring.available_order_ids(state, context.get("enroute_order"))
+        options = [(key, terms) for key in ids if key not in seen
+                   and (terms := proactive_terms(state, key, origin))]
+        if not options:
+            return Response(status=204)
+        key, ((hourly, price), deadline) = max(options, key=lambda option: option[1][0][0])
+        order = order_book(state)[key]
+        price = min(order["counter_limit"], max(price, order.get("suggested_fare", price)))
+        if "candidate" in context:
+            if (context["candidate"], context.get("bid")) != (key, price):
+                return Response(status=204)
+            claim = str(context["request_id"])
+            state["proactive_offer"] = {"order": key, "bid": price, "deadline": deadline, "claim": claim}
+            state.setdefault("proactive_seen", []).append(key)
+            ride.save(update_fields=["state"])
+            return Response({"claim": claim})
+        reason = "Подача рядом" if order["pickup_minutes"] <= 4 else f"Около {round(hourly)} рублей в час"
+        subject = order["pickup"] if not key.isdecimal() else f"Заказ {key}"
+        return Response({"order": key, "bid": price, "answer": f"{subject}. Ставь {price} рублей. {reason}."})
+
+
 def commit_demo(ride, context, cmd, reply, speech, transcript=None):
     with transaction.atomic():
         ride = DemoRide.objects.select_for_update().get(pk=ride.pk)
@@ -287,6 +374,18 @@ def commit_demo(ride, context, cmd, reply, speech, transcript=None):
                               log_details=receipt.get("log_details"))
         end_conversation = bool(cmd and cmd["action"] == "conversation_end")
         smart_enabled = None
+        if cmd and cmd["action"] in ("proactive_bid", "proactive_accept", "proactive_skip"):
+            pending = ride.state.get("proactive_offer")
+            origin = context.get("driver_position", work_area.DRIVER_START)
+            if not pending or not pending_proactive_is_current(ride.state, pending, origin):
+                return result(ride, "Этот заказ уже недоступен.")
+            if cmd["action"] == "proactive_bid":
+                cmd = {"action": "bid", "order": pending["order"], "value": cmd.get("value", pending["bid"]),
+                       "proactive": True}
+            elif cmd["action"] == "proactive_accept":
+                cmd = {"action": "accept", "order": pending["order"], "proactive": True}
+            else:
+                cmd = {**cmd, "order": pending["order"]}
         if "notification_expires_at_ms" in context:
             key = (cmd or {}).get("order")
             if (key not in ride.state.get("notification_ids", ()) or
@@ -319,7 +418,15 @@ def commit_demo(ride, context, cmd, reply, speech, transcript=None):
             reply = "Заказы обновлены."
         elif cmd and cmd["action"] == "notice_skip":
             ride.state.setdefault("dismissed_notices", {})[cmd["order"]] = context["notification_expires_at_ms"]
+            if ride.state.get("proactive_offer", {}).get("order") == cmd["order"]:
+                ride.state.pop("proactive_offer")
             reply = "Пропустила уведомление."
+        elif cmd and cmd["action"] == "proactive_skip":
+            key = ride.state.pop("proactive_offer")["order"]
+            deadline = order_book(ride.state)[key].get("notification_expires_at_ms")
+            if deadline:
+                ride.state.setdefault("dismissed_notices", {})[key] = deadline
+            reply = "Пропустила рекомендацию."
         elif cmd and cmd["action"] == "shift_income" and ride.state.get("replay", {}).get("shift_id"):
             shift = ride.state["replay"]
             if "earnings" not in shift and not shift.get("final_session"):
@@ -350,6 +457,11 @@ def commit_demo(ride, context, cmd, reply, speech, transcript=None):
                                   enroute_order=context.get("enroute_order"),
                                   origin=context.get("driver_position", work_area.DRIVER_START),
                                   smart_enabled=context.get("smart_enabled", True))
+            if cmd.get("proactive") and (ride.state["earnings"].get("offer") or ride.state["stage"] != "offer"):
+                ride.state.pop("proactive_offer", None)
+            if (cmd["action"] in ("recommend", "select_order") and ride.state.get("focus") or ride.state["earnings"]["enabled"]
+                    or ride.state["earnings"]["configuring"]):
+                ride.state.pop("proactive_offer", None)
             if cmd["action"] == "earnings_step" and not reply:
                 return result(ride, "")
             if "replay" in ride.state:

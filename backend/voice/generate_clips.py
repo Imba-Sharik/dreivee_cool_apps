@@ -5,7 +5,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from .prepared_speech import CATALOG, clip_url, voice_matches
+from .prepared_speech import CATALOG, CLIPS, clip_url, voice_matches
 from .synthesis import synthesize
 
 
@@ -36,12 +36,16 @@ def generate(directory):
                     raise
                 time.sleep(2 ** (attempt + 1))
 
-    texts = dict.fromkeys(t for group in CATALOG["groups"] for t in group)
+    texts = dict.fromkeys(text for variants in CLIPS.values() for text in variants)
     with ThreadPoolExecutor(max_workers=2) as pool:
         list(pool.map(record, texts))
-    preload = [clip_url(text) for text in CATALOG["preload"]]
+    mode_replies = {key: {"text": text, "url": clip_url(text)} for key, text in CATALOG["mode_replies"].items()}
+    (directory / "mode-replies.json").write_text(
+        json.dumps(mode_replies, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    preload = [clip_url(text) for text in [*CATALOG["preload"], *CATALOG["mode_replies"].values()]]
     (directory / "preload.json").write_text(json.dumps(preload, indent=2) + "\n", encoding="utf-8")
-    print(f"{len(CATALOG['groups'])} replies, {len(texts)} clips", flush=True)
+    print(f"{len(CLIPS)} replies, {len(texts)} clips", flush=True)
 
 
 if __name__ == "__main__":

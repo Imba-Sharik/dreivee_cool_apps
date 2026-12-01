@@ -7,6 +7,7 @@ from pathlib import Path
 
 CATALOG = json.loads(Path(__file__).with_name("clip_phrases.json").read_text(encoding="utf-8"))
 CLIPS = {variants[0]: variants for variants in CATALOG["groups"]}
+CLIPS.update({text: [text] for text in CATALOG["mode_replies"].values()})
 
 
 def voice_matches():

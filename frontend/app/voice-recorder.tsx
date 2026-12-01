@@ -17,6 +17,7 @@ import type { VoiceTiming } from "./voice-timing";
 import { endsConversation, farewell, farewellClip, waitForFarewell } from "./conversation-end";
 import { DriverOrders, useDemoRide, type ReplaySession } from "./demo-order";
 import greetings from "../public/voice/greetings.json";
+import modeReplies from "../public/voice/mode-replies.json";
 import driverPhoto from "./portraits/driver.jpg";
 import yanPhoto from "./portraits/market-passenger.jpg";
 import igorPhoto from "./portraits/support-1.jpg";
@@ -24,7 +25,7 @@ import williamPhoto from "./portraits/support-2.jpg";
 import petrPhoto from "./portraits/theatre-passenger.jpg";
 import { createLogEntry, startDemoLog, type LogDetails } from "./demo-log";
 
-const modeGreeting = "Могу сама подбирать заказы и отправлять отклики или помогать по команде. Как удобнее?";
+const modeGreeting = modeReplies.intro;
 const driverTabs = [
   { label: "Лента заказов", Icon: List }, { label: "Доходы", Icon: CircleDollarSign },
   { label: "Приоритет", Icon: Star }, { label: "Оплата", Icon: Wallet },
@@ -136,12 +137,6 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     const log = createLogEntry(crypto.randomUUID(), undefined, details);
     void play(text, undefined, undefined, url, undefined, log);
   });
-  useEffect(() => {
-    if (active && !speaking && !processing && announcements.length) {
-      sayNext(announcements[0]);
-      setAnnouncements(previous => previous.slice(1));
-    }
-  }, [active, speaking, processing, announcements]);
   useEffect(() => {
     if (!mode?.enabled) {
       setAnnouncements([]);
@@ -263,6 +258,58 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     setMuted(true);
   }, (audio, signal) => transcribeVoice({ audio }, { baseURL: apiOrigin, signal }),
   audioContext);
+  useEffect(() => {
+    if (!active || speaking || processing || !announcements.length) return;
+    const timer = window.setInterval(() => {
+      if (input.capturingSpeech.current || document.hidden) return;
+      window.clearInterval(timer);
+      sayNext(announcements[0]);
+      setAnnouncements(previous => previous.slice(1));
+    }, 120);
+    return () => window.clearInterval(timer);
+  }, [active, speaking, processing, announcements, input.capturingSpeech]);
+  const proactivePending = useRef(false);
+  const canSuggest = listening && input.connected && !input.manual && !processing && !speaking &&
+    !choosingMode && !mode?.enabled && !mode?.configuring && !mode?.offer && ride.stage === "offer" &&
+    !ride.replayEnded && ride.visibleOrders.length > 0;
+  const stillQuiet = useEffectEvent(() => canSuggest && !input.capturingSpeech.current && !document.hidden);
+  const suggestOrder = useEffectEvent(async () => {
+    if (proactivePending.current || !stillQuiet()) return;
+    proactivePending.current = true;
+    const voiceSession = session.current;
+    const request = async (extra: Record<string, string | number> = {}, signal?: AbortSignal) =>
+      fetch(`${apiOrigin}/api/demo/recommendation/`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...await ride.context(), ...extra }), signal,
+      });
+    let claim: string | undefined;
+    try {
+      const response = await request({}, AbortSignal.timeout(3500));
+      if (response.status !== 200 || voiceSession !== session.current || !stillQuiet()) return;
+      const advice: { order: string; bid: number; answer: string } = await response.json();
+      if (voiceSession !== session.current || !stillQuiet()) return;
+      const log = createLogEntry(crypto.randomUUID(), undefined,
+        { action: "recommend", order_id: advice.order, bid: advice.bid });
+      const started = await play(advice.answer, undefined, undefined, undefined, 8000, log, async signal => {
+        if (voiceSession !== session.current || !stillQuiet()) return false;
+        claim = crypto.randomUUID();
+        const checked = await request({ candidate: advice.order, bid: advice.bid, request_id: claim }, signal);
+        if (checked.status !== 200) return false;
+        return voiceSession === session.current && stillQuiet();
+      });
+      if (started && voiceSession === session.current) conversation.announce(advice.answer);
+      if (!started && claim) await request({ release: claim }, AbortSignal.timeout(3500));
+    } catch {
+      // A later poll can try again if the connection or current snapshot changes.
+    } finally {
+      proactivePending.current = false;
+    }
+  });
+  useEffect(() => {
+    if (!canSuggest) return;
+    const timer = window.setInterval(() => void suggestOrder(), 1500);
+    return () => window.clearInterval(timer);
+  }, [canSuggest]);
   const status = uploadError?.response?.status;
   const message = error || (uploadError && (
     status === 413 ? "Запись слишком большая. Запишите фразу покороче." :
@@ -312,9 +359,9 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     if (!introduced.current && ride.stage === "offer" && !hasMode) {
       introduced.current = true;
       setChoosingMode(true);
-      conversation.announce(modeGreeting);
+      conversation.announce(modeGreeting.text, modeGreeting.text, modeGreeting.url);
       const log = replaySession ? createLogEntry(crypto.randomUUID(), undefined, { action: "info" }) : undefined;
-      void play(modeGreeting, undefined, undefined, undefined, undefined, log);
+      void play(modeGreeting.text, undefined, undefined, modeGreeting.url, undefined, log);
       return;
     }
     const greeting = greetings[greetingIndex.current];
@@ -326,10 +373,10 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
 
   function confirmManualMode(timing?: VoiceTiming) {
     setChoosingMode(false);
-    const reply = "Хорошо, помогу по команде.";
-    conversation.announce(reply);
+    const reply = modeReplies.manual;
+    conversation.announce(reply.text, reply.text, reply.url);
     timing?.answerReady();
-    void play(reply, undefined, timing);
+    void play(reply.text, undefined, timing, reply.url);
   }
 
   async function finishVoiceConversation(timing?: VoiceTiming) {
@@ -337,7 +384,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     setEndingConversation(true);
     timing?.answerReady();
     try {
-      await waitForFarewell(() => play(farewell, undefined, timing, farewellClip));
+      await waitForFarewell(async () => { await play(farewell, undefined, timing, farewellClip); });
     } finally {
       if (id === session.current) closeAssistant("voice");
     }
@@ -395,7 +442,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
                 avatarState, muted, toggleMic, manual: input.manual, finishPhrase: input.finishPhrase, earningsControl,
                 modeChoice: choosingMode ? (
                   <section className="assistant-mode-choice" aria-label="Режим работы помощницы">
-                    <p>{modeGreeting}</p>
+                    <p>{modeGreeting.text}</p>
                     <div>
                       <button type="button" onClick={() => { stop(); toggleEarnings(); }}>Режим заработка</button>
                       <button type="button" onClick={() => confirmManualMode()}>По команде</button>
