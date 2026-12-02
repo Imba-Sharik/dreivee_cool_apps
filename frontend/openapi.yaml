@@ -445,6 +445,8 @@ components:
       - cancel_trip
       - request_finish
       - dismiss_trip_prompt
+      - shift_pause
+      - break_later
       type: string
       description: |-
         * `recommend` - recommend
@@ -479,6 +481,8 @@ components:
         * `cancel_trip` - cancel_trip
         * `request_finish` - request_finish
         * `dismiss_trip_prompt` - dismiss_trip_prompt
+        * `shift_pause` - shift_pause
+        * `break_later` - break_later
     DemoCommandRequestRequest:
       type: object
       properties:
@@ -717,6 +721,8 @@ components:
     DemoSnapshot:
       type: object
       properties:
+        zone_advice:
+          $ref: '#/components/schemas/ZoneAdvice'
         revision:
           type: integer
         stage:
@@ -779,6 +785,8 @@ components:
           type: boolean
         work_state:
           $ref: '#/components/schemas/WorkStateEnum'
+        break_due:
+          type: boolean
       required:
       - draft
       - messages
@@ -1051,3 +1059,18 @@ components:
       description: |-
         * `paused` - paused
         * `ended` - ended
+    ZoneAdvice:
+      type: object
+      properties:
+        title:
+          type: string
+        detail:
+          type: string
+        speech:
+          type: string
+        zone:
+          type: integer
+      required:
+      - detail
+      - speech
+      - title

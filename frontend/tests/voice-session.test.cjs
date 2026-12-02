@@ -732,6 +732,22 @@ test("offer cards overlay a fixed map; declining and replaying offers works at m
   }
 });
 
+test("driver can postpone a break or pause the shift after reporting fatigue", async t => {
+  const page = await setup(t, { startOnMap: true, waitForAvatar: true, realCommands: true });
+  const reminder = page.getByRole("region", { name: "Перерыв" });
+  for (const choice of ["Через 30 минут", "На паузу"]) {
+    await enterAssistant(page);
+    const message = page.getByRole("textbox", { name: "Сообщение водителя" });
+    await message.fill("Я устала");
+    await message.press("Enter");
+    await page.getByRole("log").getByText(/Остановись в безопасном месте/).last().waitFor();
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await reminder.getByRole("button", { name: choice }).click();
+    await reminder.waitFor({ state: "hidden" });
+    await page.getByRole("status").filter({ hasText: choice === "На паузу" ? "Смена на паузе" : "Напомню через полчаса" }).waitFor();
+  }
+});
+
 test("district drive hides the header, filters and bottom navigation until the driver cancels the route", async t => {
   const page = await setup(t, { startOnMap: true, waitForAvatar: true });
   const nav = page.getByRole("navigation", { name: "Разделы приложения" });
@@ -806,7 +822,79 @@ test("driver confirms the trip and rates the order from the feed", async t => {
   await rating.getByRole("button", { name: "5 из 5" }).click();
   await page.getByText("Спасибо за оценку", { exact: true }).waitFor();
   await page.locator('.ride-workspace[data-stage="offer"]').waitFor();
+  const advice = page.getByRole("region", { name: "Совет Драйви после высадки" });
+  await advice.getByText("Лучше остаться здесь").waitFor();
+  await advice.getByRole("button", { name: "Понятно" }).click();
+  await advice.waitFor({ state: "hidden" });
 });
+
+async function checkParkRelocation(t, confirmation) {
+  const page = await setup(t, { startOnMap: true, waitForAvatar: true, realCommands: true });
+  const button = name => page.getByRole("button", { name, exact: true });
+  await button("Настройки").click();
+  await page.getByRole("checkbox", { name: "Голосовые советы между разговорами" }).check();
+  await page.getByRole("dialog").getByRole("button", { name: "Закрыть" }).click();
+  await page.getByRole("article", { name: "Заказ · Павел", exact: true }).getByRole("button").click();
+  await page.getByRole("dialog").getByRole("button", { name: /^Принять за/ }).click();
+  await button("Я на месте").click();
+  await button("Начать поездку").click();
+  await button("Завершить поездку").click();
+  await page.getByRole("dialog", { name: "Вы выполнили заказ?" }).getByRole("button", { name: "Да", exact: true }).click();
+  const speech = page.waitForRequest(req => req.url().includes("/synthesize/") && req.postDataJSON()?.text?.includes("Выше спрос"));
+  await page.getByRole("dialog", { name: "Оцените заказ" }).getByRole("button", { name: "Пропустить" }).click();
+  const advice = page.getByRole("region", { name: "Совет Драйви после высадки" });
+  await advice.getByText("Лучше в район «Центр»").waitFor();
+  assert.match(await advice.innerText(), /Дорога — \d+ мин/);
+  await speech;
+  assert.equal(await button("Отменить маршрут").count(), 0);
+  if (confirmation === "Поехать") {
+    await advice.getByRole("button", { name: confirmation }).click();
+  } else {
+    await enterAssistant(page);
+    const input = page.getByRole("textbox", { name: "Сообщение водителя" });
+    await input.fill(confirmation);
+    await input.press("Enter");
+  }
+  await button("Отменить маршрут").waitFor();
+  await page.getByText("В район «Центр»", { exact: true }).waitFor();
+  await advice.waitFor({ state: "hidden" });
+}
+
+test("after a park dropoff the driver can take the suggested route by button", t => checkParkRelocation(t, "Поехать"));
+test("after a park dropoff the assistant understands Поехали туда", t => checkParkRelocation(t, "Поехали туда"));
+
+// Expected estimates use the imported case archive (zone_demand and zone_distances).
+for (const [order, title] of [["54077", "Лучше переехать в зону 12"], ["411236", "Лучше остаться в зоне 14"]]) {
+  test(`CSV shift 65266 gives relocation advice after order ${order}`, { skip: !process.env.DRIVEE_TEST_ARCHIVE }, async t => {
+    const page = await setup(t, { startOnMap: true, waitForAvatar: true });
+    await page.goto(new URL("/replay/?shift=65266", page.url()).href);
+    const button = name => page.getByRole("button", { name, exact: true });
+    await page.getByRole("article", { name: `Заказ · Заказ №${order}`, exact: true }).getByRole("button").click();
+    await page.getByRole("dialog").getByRole("button", { name: /^Принять за/ }).click();
+    await button("Я на месте").click();
+    await button("Начать поездку").click();
+    await button("Завершить поездку").click();
+    await page.getByRole("dialog", { name: "Вы выполнили заказ?" }).getByRole("button", { name: "Да", exact: true }).click();
+    const rating = page.getByRole("dialog", { name: "Оцените заказ" });
+    await rating.getByRole("button", { name: order === "54077" ? "Пропустить" : "5 из 5" }).click();
+    const advice = page.getByRole("region", { name: "Совет Драйви после высадки" });
+    await advice.getByText(title, { exact: true }).waitFor();
+    if (order === "54077") {
+      assert.match(await advice.innerText(), /15 мин.*ехать 4 мин.*около 5 мин/s);
+      await button("Настройки").click();
+      await page.getByRole("checkbox", { name: "Голосовые советы между разговорами" }).check();
+      const speech = page.waitForRequest(req => req.url().includes("/synthesize/") &&
+        req.postDataJSON()?.text?.includes("Рекомендую зону 12"));
+      await page.getByRole("dialog").getByRole("button", { name: "Закрыть" }).click();
+      await speech;
+      await advice.getByRole("button", { name: "Искать заказы по пути" }).click();
+      await page.locator(".enroute-control").getByText("Зона 12", { exact: true }).waitFor();
+    } else {
+      await advice.getByRole("button", { name: "Понятно" }).click();
+    }
+    await advice.waitFor({ state: "hidden" });
+  });
+}
 
 test("360px order flow changes shortcuts and requires confirmation before a demo passenger message", async t => {
   const page = await setup(t, { width: 360, startOnMap: true });

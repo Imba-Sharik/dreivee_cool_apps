@@ -3,7 +3,7 @@
 import { Fragment, type ReactNode, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { homeDemoSessionKey, restartHomeDemo } from "./home-demo-reset";
 import { withPreferenceProfile } from "./preference-profile";
-import { drivePosition, driveTo, isDistrict, positionAlong, routeFrom, travelDuration, type DistrictDrive, type EventId } from "./district-navigation";
+import { afterDropoff, drivePosition, driveTo, isDistrict, positionAlong, routeFrom, travelDuration, type DistrictDrive, type EventId, type RelocationAdvice } from "./district-navigation";
 import { driverStart, findRouteDestination, isOrderOnTheWay, orderRoute, rideRouteColors, type RidePoint, type RouteDestination } from "./ride-routes";
 import type { YakutskDistrict } from "./yakutsk-map";
 import { CityMapBackground } from "./city-map-background";
@@ -48,6 +48,7 @@ type Order = {
   x: number; y: number; dropoff: { x: number; y: number };
 };
 type ReplayOrder = {
+  dropoff_area?: string | number; pickup_area?: string | number;
   counter_limit?: number;
   id: string; fare_paused_at_ms?: number; notification_expires_at_ms?: number; feed_expires_at_ms?: number; feed_started_at_ms?: number; fare: number; suggested_fare: number; pickup_m: number; pickup_minutes: number; trip_minutes: number;
   pickup: string; destination: string; passenger: string; meeting: string;
@@ -86,6 +87,12 @@ export function useDemoRide(apiOrigin: string, replaySession: ReplaySession | un
   const [drive, setDrive] = useState<DistrictDrive | null>(null);
   const currentDrive = useRef<DistrictDrive | null>(null);
   const [position, setPosition] = useState<RidePoint>(driverStart);
+  const [relocation, setRelocation] = useState<RelocationAdvice | null>(null);
+  useEffect(() => {
+    if (!relocation) return;
+    const timer = window.setTimeout(() => setRelocation(null), 60000);
+    return () => window.clearTimeout(timer);
+  }, [relocation]);
   const [pickupPath, setPickupPath] = useState<RidePoint[] | null>(null);
   const [driveNotice, setDriveNotice] = useState("");
   const [dismissedNotices, setDismissedNotices] = useState<Record<string, number>>({});
@@ -129,6 +136,19 @@ export function useDemoRide(apiOrigin: string, replaySession: ReplaySession | un
       const active = currentDrive.current;
       const instruction = state.demand;
       const previous = serverState.current;
+      if (state.stage !== "offer" || state.earnings?.offer || state.work_state || state.replay_ended || state.break_due ||
+          active || instruction?.sequence !== previous.demand?.sequence || enRouteDestination) {
+        setRelocation(null);
+      } else if (previous.stage === "completed" && state.zone_advice) {
+        setRelocation(state.zone_advice);
+      } else if (previous.stage === "completed" && previous.order && state.replay?.shift_id === 0) {
+        const area = previous.orders?.[previous.order]?.dropoff_area;
+        if (typeof area === "string" && isDistrict(area)) {
+          const dropoff = orderRoute(previous.order, true).trip.at(-1)!;
+          const pickups = state.visible.map(id => state.orders?.[id]?.pickup_area);
+          setRelocation(afterDropoff(dropoff, area, pickups, state.earnings?.work_area ?? state.earnings?.home_direction));
+        }
+      }
       if (state.earnings?.offer && !previous.earnings?.offer) setDriveNotice("Предложение отправлено");
       if (previous.stage === "completed" && previous.order && state.stage === "offer" && state.ratings[previous.order]) {
         setDriveNotice("Спасибо за оценку");
@@ -214,6 +234,7 @@ export function useDemoRide(apiOrigin: string, replaySession: ReplaySession | un
     }
     return { session: session.current, revision: revision.current, request_id: crypto.randomUUID(),
       ...mapSelection.current, district_drive: Boolean(route),
+      ...(relocation?.district && !showDemand && !route ? { map_district: relocation.district, map_event_id: null } : {}),
       driver_position: replaySession ? undefined : route ? drivePosition(route, Date.now()) : position,
       feed_order_ids: feedOrderIds, enroute_order: enrouteOrder, smart_enabled: smartEnabled,
       destination_zone: filter && "zone" in filter ? filter.zone : undefined,
@@ -328,13 +349,14 @@ export function useDemoRide(apiOrigin: string, replaySession: ReplaySession | un
   }, [drive]);
   return { stage, messages, price, order, arrival, onRide, error, draft: snapshot.draft, legStartedAt: snapshot.legStartedAt,
     showDemand, demand: snapshot.demand, mapInstruction, tripPrompt: snapshot.trip_prompt,
-    toggleDemand: () => { setMapInstruction(undefined); setShowDemand(current => !current); },
+    relocation, dismissRelocation: () => setRelocation(null),
+    toggleDemand: () => { setRelocation(null); setMapInstruction(undefined); setShowDemand(current => !current); },
     rememberDistrict: (district: YakutskDistrict, period: 0 | 30, eventId: EventId | null) => {
       mapSelection.current = { map_district: district, map_period: period, map_event_id: eventId };
     },
     earnings: snapshot.earnings, completedFares: snapshot.completed_fares, completedTrips: snapshot.completed_trips,
     revision: snapshot.revision, sessionId: session.current, command, replay: snapshot.replay,
-    replayEnded: snapshot.replay_ended, workState: snapshot.work_state,
+    replayEnded: snapshot.replay_ended, workState: snapshot.work_state, breakDue: snapshot.break_due,
     feedIds: snapshot.feed_ids,
     dismissedNotices, shownNotice, smartOrderIds: snapshot.smart_order_ids ?? snapshot.notification_ids ?? [],
     dismissSmartOrder: (item: Order) => {
@@ -839,12 +861,14 @@ function SmartNotifications({ items, renderCard }: {
   return cards.map(item => <Fragment key={item.id + ":" + item.noticeDeadline}>{renderCard(item)}</Fragment>);
 }
 
-export function DriverOrders({ ride, mapVoice, startVoice, startSmartVoice, endVoice, openChat, wakePhrase, smartEnabled, courierOnly, panel, statusToast, showEnRoute, onMapViewChange, enRouteDestination, setEnRouteDestination, assistantOpen }: MapAssistantProps & {
+export function DriverOrders({ ride, mapVoice, startVoice, startSmartVoice, endVoice, openChat, wakePhrase, smartEnabled, courierOnly, panel, statusToast, showEnRoute, onMapViewChange, enRouteDestination, setEnRouteDestination, assistantOpen, onBreakChoice, statusPending }: MapAssistantProps & {
   assistantOpen: boolean;
   enRouteDestination: RouteDestination | null;
   setEnRouteDestination: (destination: RouteDestination | null) => void;
   ride: Ride; smartEnabled?: boolean; courierOnly?: boolean; panel?: ReactNode; statusToast?: string; showEnRoute?: boolean; onMapViewChange?: () => void;
   startSmartVoice: () => void;
+  onBreakChoice: (action: "shift_pause" | "break_later") => void;
+  statusPending: boolean;
 }) {
   const [chat, setChat] = useState(false);
   const [draft, setDraft] = useState("");
@@ -1055,6 +1079,30 @@ export function DriverOrders({ ride, mapVoice, startVoice, startSmartVoice, endV
           refreshAfterPull(event.currentTarget.scrollTop, event.changedTouches[0]?.clientY);
           pullStart.current = null;
         } : undefined}>
+        {ride.relocation && !ride.breakDue && !assistantOpen && !panel && !smartOrder && !detailsOpen && !enRouteOpen &&
+          <section className="shift-break-reminder" aria-label="Совет Драйви после высадки">
+            <strong>{ride.relocation.title}</strong>
+            <p>{ride.relocation.detail}</p>
+            <div>
+              {ride.relocation.district && <Button onClick={() => void ride.command({ action: "demand_depart", district: ride.relocation?.district })}>Поехать</Button>}
+              {ride.relocation.zone !== undefined && <Button onClick={() => {
+                const zone = ride.relocation?.zone;
+                if (zone === undefined) return;
+                setEnRouteDestination({ zone, name: `Зона ${zone}` });
+                ride.dismissRelocation();
+              }}>Искать заказы по пути</Button>}
+              <Button variant="secondary" onClick={ride.dismissRelocation}>{ride.relocation.district ? "Остаться здесь" : "Понятно"}</Button>
+            </div>
+          </section>}
+        {ride.breakDue && !assistantOpen && !panel && !smartOrder && !detailsOpen && !enRouteOpen &&
+          <section className="shift-break-reminder" aria-label="Перерыв">
+            <strong>Сделаем перерыв?</strong>
+            <p>Когда остановишься в безопасном месте, поставь смену на паузу.</p>
+            <div>
+              <Button disabled={statusPending} onClick={() => onBreakChoice("shift_pause")}>На паузу</Button>
+              <Button variant="secondary" disabled={statusPending} onClick={() => onBreakChoice("break_later")}>Через 30 минут</Button>
+            </div>
+          </section>}
         {feed.map(item => renderCard(item.feedDeadline || drive ? item : { ...item, noticeDeadline: undefined }))}
         {!feed.length && !ride.error && <div className="demo-order-search" role="status">
           {!courierOnly && !ride.replayEnded && <span className="demo-search-spinner" aria-hidden="true" />}

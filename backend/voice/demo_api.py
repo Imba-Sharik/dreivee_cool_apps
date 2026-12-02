@@ -10,7 +10,7 @@ from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
-from . import agenda, demand, earnings, final_replay, order_scoring, replay, shift_summary, work_area
+from . import agenda, demand, earnings, final_replay, order_scoring, replay, shift_summary, work_area, zone_relocation
 from .demo_intent import asks_shift_income, asks_shift_summary, interpret, local_intent, normalize
 from .demo_ride import apply_command, existing_bid_reply, initial_state, order_book
 from .driver_tools import ACTIONS
@@ -101,7 +101,15 @@ class CompletedTrip(serializers.Serializer):
     completed_at = serializers.IntegerField()
 
 
+class ZoneAdvice(serializers.Serializer):
+    title = serializers.CharField()
+    detail = serializers.CharField()
+    speech = serializers.CharField()
+    zone = serializers.IntegerField(required=False)
+
+
 class DemoSnapshot(serializers.Serializer):
+    zone_advice = ZoneAdvice(required=False)
     revision = serializers.IntegerField()
     stage = serializers.ChoiceField(choices=["offer", "pickup", "waiting", "trip", "completed"])
     stage_started_at_ms = serializers.IntegerField(required=False)
@@ -123,6 +131,7 @@ class DemoSnapshot(serializers.Serializer):
     replay = ReplayShift(required=False)
     replay_ended = serializers.BooleanField(required=False)
     work_state = serializers.ChoiceField(choices=["paused", "ended"], required=False)
+    break_due = serializers.BooleanField(required=False)
 
 
 class DemoLogDetails(serializers.Serializer):
@@ -143,7 +152,7 @@ class DemoReply(serializers.Serializer):
 class DemoCommandRequest(DemoContext):
     action = serializers.ChoiceField(choices=[
         *ACTIONS, "restore", "send_passenger", "resume", "earnings_step", "earnings_stop",
-        "smart_enable", "smart_disable", "cancel_trip", "request_finish", "dismiss_trip_prompt",
+        "smart_enable", "smart_disable", "cancel_trip", "request_finish", "dismiss_trip_prompt", "shift_pause", "break_later",
     ])
     order = serializers.RegexField(r"^(?:market|theatre|[0-9]+)$", max_length=24, required=False)
     value = serializers.IntegerField(required=False)
@@ -170,6 +179,7 @@ def result(ride, answer, status="ok", speech=None, audio_url=None, *, end_conver
     mode = state.get("earnings", {})
     ranked = order_scoring.ranked_offers(candidates, orders, mode, work_area.DRIVER_START)
     snapshot = DemoSnapshot({**state, "earnings": {**earnings.initial_mode(), **mode, **mode.get("pending_preferences", {})},
+                             "break_due": shift_summary.break_due(state, time.time()),
                              "revision": ride.revision, "smart_order_ids": [key for key, _, _ in ranked]}).data
     payload = {"answer": answer, "state": snapshot, "status": status}
     if speech:
@@ -484,6 +494,8 @@ def commit_demo(ride, context, cmd, reply, speech, transcript=None):
                 reply = "Смена завершена. Начни заново."
             else:
                 if smart_enabled:
+                    if ride.state.get("work_state") == "paused":
+                        ride.state["break_due_at"] = now + shift_summary.BREAK_INTERVAL
                     ride.state.pop("work_state", None)
                 reply = "Уведомления о новых заказах " + ("включены." if smart_enabled else "отключены.")
         elif cmd and cmd["action"] == "feed_refresh":
@@ -502,6 +514,19 @@ def commit_demo(ride, context, cmd, reply, speech, transcript=None):
             reply = "Пропустила рекомендацию."
         elif cmd and cmd["action"] == "shift_summary":
             reply = report_shift(ride.state, now)
+        elif cmd and cmd["action"] == "break_advice":
+            if ride.state.get("work_state") or ride.state.get("replay_ended"):
+                reply = "Смена на паузе." if ride.state.get("work_state") == "paused" else "Смена завершена."
+            else:
+                ride.state["break_due_at"] = now
+                reply = ("Остановись в безопасном месте. Между заказами скажи «Пауза в смене» "
+                         "или «Напомни об отдыхе позже».")
+        elif cmd and cmd["action"] == "break_later":
+            if shift_summary.break_due(ride.state, now):
+                ride.state["break_due_at"] = now + shift_summary.BREAK_SNOOZE
+                reply = "Напомню через полчаса между заказами."
+            else:
+                reply = "Сейчас нет напоминания о перерыве."
         elif cmd and cmd["action"] in ("shift_pause", "shift_close"):
             state = ride.state
             if state["stage"] not in ("offer", "completed") or state["earnings"]["offer"]:
@@ -541,6 +566,7 @@ def commit_demo(ride, context, cmd, reply, speech, transcript=None):
             reply = demand.apply(ride.state, cmd, context)
         elif cmd:
             previous_stage = ride.state["stage"]
+            previous_order = ride.state.get("order")
             before = set(ride.state["visible"])
             mode = ride.state["earnings"]
             previous_preferences = {key: mode.get(key) for key in earnings.PREFERENCE_FIELDS}
@@ -569,6 +595,12 @@ def commit_demo(ride, context, cmd, reply, speech, transcript=None):
                 if updates:
                     ride.state.pop("proactive_offer", None)
             if previous_stage != ride.state["stage"]:
+                ride.state.pop("zone_advice", None)
+                shift = ride.state.get("replay", {})
+                if (previous_stage == "completed" and ride.state["stage"] == "offer" and shift.get("shift_id")
+                        and not mode.get("offer") and not ride.state.get("work_state") and not ride.state.get("replay_ended")):
+                    area = ride.state["orders"].get(previous_order, {}).get("dropoff_area")
+                    ride.state["zone_advice"] = zone_relocation.after_dropoff(shift, area, now)
                 ride.state.pop("trip_prompt", None)
                 ride.state["stage_started_at_ms"] = round(now * 1000)
             if cmd.get("proactive") and (ride.state["earnings"].get("offer") or ride.state["stage"] != "offer"):

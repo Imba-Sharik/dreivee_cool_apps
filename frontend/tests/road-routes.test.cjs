@@ -12,11 +12,21 @@ require.extensions[".ts"] = (module, filename) => {
 };
 
 const { driverStart, orderRoute, rideRoutes } = require("../app/ride-routes.ts");
-const { driveTo, drivePosition, routeFrom, travelDuration } = require("../app/district-navigation.ts");
+const { afterDropoff, driveTo, drivePosition, routeFrom, travelDuration } = require("../app/district-navigation.ts");
 const geography = require("../app/shift/data/yakutsk-demo-routes.json");
 const districts = require("../app/shift/data/yakutsk-districts.json");
 const { events } = require("../app/shift/data/events.json");
 const data = require("../app/yakutsk-road-paths.json");
+
+test("relocation accounts for pickup demand, driving time and district preferences", () => {
+  const park = orderRoute("111", true).trip.at(-1);
+  const pickups = ["Центр", "Центр", "Автодорожный"];
+  assert.equal(afterDropoff(park, "Автодорожный", pickups).district, "Центр");
+  assert.equal(afterDropoff(park, "Автодорожный", [...pickups, "Автодорожный"]).district, undefined);
+  assert.equal(afterDropoff(park, "Автодорожный", pickups, "Автодорожный").district, undefined);
+  const airport = orderRoute("109", true).trip.at(-1);
+  assert.equal(afterDropoff(airport, "Аэропорт", ["Центр", "Центр"]).district, undefined);
+});
 const edges = new Set();
 function record(path) {
   for (let i = 1; i < path.length; i++) edges.add(path[i - 1] + "/" + path[i]);

@@ -10,6 +10,47 @@ from .shift_summary import archived_idle
 
 
 class ShiftSummaryTests(TestCase):
+    def test_break_reminder_threshold_snooze_and_resume_survive_reopening(self):
+        session = uuid4()
+        feed = f"/api/demo/feed/{session}/"
+        with patch("voice.demo_api.time.time", return_value=10000) as clock:
+            def snapshot():
+                return self.client.put(feed).json()["state"]
+
+            def command(action):
+                return self.client.post("/api/demo/command/", {
+                    "session": session, "revision": snapshot()["revision"], "request_id": str(uuid4()), "action": action,
+                }, content_type="application/json").json()["state"]
+
+            self.assertFalse(snapshot()["break_due"])
+            clock.return_value += 7199
+            self.assertFalse(snapshot()["break_due"])
+            clock.return_value += 1
+            self.assertTrue(snapshot()["break_due"])
+            self.assertFalse(command("break_later")["break_due"])
+            clock.return_value += 1799
+            self.assertFalse(snapshot()["break_due"])
+            clock.return_value += 1
+            self.assertTrue(snapshot()["break_due"])
+            self.assertEqual(command("shift_pause")["work_state"], "paused")
+            clock.return_value += 8000
+            self.assertFalse(snapshot()["break_due"])
+            self.assertFalse(command("smart_enable")["break_due"])
+            clock.return_value += 7200
+            self.assertTrue(snapshot()["break_due"])
+
+    def test_fatigue_report_during_pickup_preserves_the_order(self):
+        session = uuid4()
+        state = self.client.put(f"/api/demo/feed/{session}/").json()["state"]
+        for action in ("accept", "earnings_step"):
+            state = run_demo(dict(session=session, revision=state["revision"], request_id=uuid4()),
+                             {"action": action, "order": "market"})["state"]
+        result = run_demo(dict(session=session, revision=state["revision"], request_id=uuid4()), transcript="Я устал")
+        self.assertIn("безопасном месте", result["answer"])
+        self.assertEqual(result["state"]["stage"], "pickup")
+        self.assertFalse(result["state"]["break_due"])
+        self.assertNotIn("work_state", result["state"])
+
     def test_transcription_variant_still_requests_the_summary(self):
         self.assertEqual(local_intent("Отведи итоги смены.", {"stage": "offer"}),
                          {"action": "shift_summary"})

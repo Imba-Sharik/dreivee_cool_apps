@@ -141,12 +141,14 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
       setShiftChoice(null);
     }
   }
-  async function toggleDriverStatus() {
+  async function changeWorkStatus(action: "smart_enable" | "smart_disable" | "shift_pause" | "break_later") {
     setStatusPending(true);
     try {
-      const result = await ride.command({ action: free ? "smart_disable" : "smart_enable" });
+      const result = await ride.command({ action });
       if (result?.smart_enabled !== undefined) {
         setSmartStatus(result.smart_enabled, result.state, result.answer);
+      } else if (result?.answer) {
+        setStatusToast(result.answer);
       }
     } finally {
       setStatusPending(false);
@@ -386,6 +388,32 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     return () => window.clearInterval(timer);
   }, [active, speaking, processing, announcements, input.capturingSpeech]);
   const proactivePending = useRef(false);
+  const spokenRelocation = useRef<Ride["relocation"]>(null);
+  const canReadRelocation = useEffectEvent((advice: Ride["relocation"]) => Boolean((voiceAdvice || listening) && ride.relocation === advice &&
+    !driverDrawerOpen && !processing && !speaking && !shiftChoice && !choosingMode && !input.capturingSpeech.current &&
+    !document.hidden && !workspace.current?.querySelector('[role="dialog"]') &&
+    workspace.current?.querySelector('[aria-label="Совет Драйви после высадки"]')?.getClientRects().length));
+  const readRelocation = useEffectEvent(async () => {
+    const advice = ride.relocation;
+    if (!advice || proactivePending.current || spokenRelocation.current === advice || !canReadRelocation(advice)) return;
+    spokenRelocation.current = advice;
+    conversation.announce(advice.detail, advice.speech);
+    proactivePending.current = true;
+    try {
+      await play(advice.speech, undefined, undefined, undefined, 8000, undefined,
+        async () => canReadRelocation(advice));
+    } finally {
+      proactivePending.current = false;
+    }
+  });
+  useEffect(() => {
+    if (!ride.relocation || (!voiceAdvice && !listening)) return;
+    const timer = window.setInterval(() => {
+      if (spokenRelocation.current === ride.relocation) window.clearInterval(timer);
+      else void readRelocation();
+    }, 350);
+    return () => window.clearInterval(timer);
+  }, [ride.relocation, voiceAdvice, listening]);
   const betweenConversations = voiceAdvice && !active && !assistantOpen && !driverDrawerOpen && !processing &&
     !choosingMode && !shiftChoice && !statusPending && !ride.workState &&
     !mode?.enabled && !mode?.configuring && !mode?.offer && ride.stage === "offer" &&
@@ -394,7 +422,8 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
   const stillQuiet = useEffectEvent(() => canSuggest && !document.hidden);
   const canAwaitReply = useEffectEvent(() => betweenConversations && !document.hidden);
   const suggestOrder = useEffectEvent(async () => {
-    if (proactivePending.current || !stillQuiet()) return;
+    if (proactivePending.current || !stillQuiet() ||
+        (ride.relocation && spokenRelocation.current !== ride.relocation && canReadRelocation(ride.relocation))) return;
     proactivePending.current = true;
     const voiceSession = session.current;
     const request = async (extra: Record<string, string | number> = {}, signal?: AbortSignal) =>
@@ -551,7 +580,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
             <header className="demo-driver-header">
               <button type="button" aria-label="Меню" onClick={() => openDriverDrawer("menu")}><Menu size={19} aria-hidden="true" /></button>
               <button type="button" className="demo-driver-status" role="switch" aria-label="Уведомления о новых заказах"
-                aria-checked={free} disabled={statusPending} onClick={() => void toggleDriverStatus()}><span>{free ? "Свободен" : "Занят"}</span></button>
+                aria-checked={free} disabled={statusPending} onClick={() => void changeWorkStatus(free ? "smart_disable" : "smart_enable")}><span>{free ? "Свободен" : "Занят"}</span></button>
               <button type="button" aria-label="Настройки" onClick={() => openDriverDrawer("settings")}><Settings size={19} aria-hidden="true" /></button>
             </header>
             {driverTab === 0 && <div className="demo-driver-filters" role="group" aria-label="Тип заказов">
@@ -561,7 +590,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
           ) : !districtDriveOpen && <div className="demo-device-top" aria-hidden="true"><span className="demo-device-island" /></div>}
           <div className="orders-screen" hidden={assistantOpen}>
             <DriverOrders key={ride.stage === "offer" ? (ride.replay || ride.visibleOrders.length ? "offers" : "empty") : ride.order.id}
-              ride={ride} startVoice={startCompactVoice} assistantOpen={assistantOpen}
+              ride={ride} startVoice={startCompactVoice} assistantOpen={assistantOpen} onBreakChoice={changeWorkStatus} statusPending={statusPending}
               startSmartVoice={() => changeView("voice")} endVoice={endMapVoice}
               wakePhrase={wakePhrase}
               smartEnabled={free} courierOnly={filter === "Курьер"} panel={driverPanel} statusToast={showDriverChrome ? statusToast : undefined}

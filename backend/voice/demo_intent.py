@@ -125,6 +125,10 @@ def local_intent(text, state):
             if request in {"да", "подтверждаю", "причина отмены"}:
                 return {"action": "request_cancel"}
     if "?" not in text:
+        if request in {"я устал", "я устала", "устал", "устала", "хочу отдохнуть"}:
+            return {"action": "break_advice"}
+        if request in {"напомни об отдыхе позже", "отложи перерыв", "напомни о перерыве позже"}:
+            return {"action": "break_later"}
         if request in {"отмени поездку", "отменить поездку", "отмени заказ", "отменить заказ"}:
             return {"action": "request_cancel"}
         if request in {"пауза в смене", "поставь смену на паузу", "поставить смену на паузу"}:
