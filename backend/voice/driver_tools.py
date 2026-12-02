@@ -15,6 +15,10 @@ class DriverTool:
 
 TOOL_GROUPS = {
     "conversation": (
+        DriverTool("break_advice",
+                   "Предложить водителю безопасно остановиться и сделать перерыв. "
+                   "Открывает напоминание в ленте между заказами. Статус смены не меняется.",
+                   ("evidence",)),
         DriverTool("conversation_end",
                    "Завершить разговор с помощником по явной просьбе, включая вежливые и косвенные формулировки. "
                    "Применяй только к диалогу с помощником, например «На этом закончим, дальше сам»."),
@@ -65,6 +69,7 @@ ACTIONS = tuple(tool.action for group, tools in TOOL_GROUPS.items()
                 if group not in ("earnings", "conversation") for tool in tools)
 
 PARAMETERS = {
+    "evidence": {"type": "string", "description": "Дословная цитата из текущей реплики о собственной усталости, сонливости или желании отдохнуть сейчас."},
     "weekday": {"type": ["integer", "null"], "minimum": 0, "maximum": 6, "description": "День недели, от понедельника (0) до воскресенья (6)."},
     "hour": {"type": ["integer", "null"], "minimum": 0, "maximum": 23, "description": "Начало часового интервала по местному времени."},
     "period": {"type": "integer", "enum": [0, 30]},
