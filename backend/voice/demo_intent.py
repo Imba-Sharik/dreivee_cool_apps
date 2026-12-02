@@ -329,7 +329,7 @@ def prepare_recommendation(text, state, *, use_model, request_id, streaming=Fals
     if not model or not os.getenv("OPENAI_API_KEY"):
         return {**cmd, "selection_unavailable": True}
     preferences = {key: (state.get("earnings") or {}).get(key)
-                   for key in ("min_fare", "max_pickup", "max_pickup_m", "home_direction", "work_area")}
+                   for key in earnings.PREFERENCE_FIELDS}
     if cmd.get("direction"):
         preferences["requested_direction"] = cmd["direction"]
     data = json.dumps({"request": text, "candidates": candidates, "preferences": preferences}, ensure_ascii=False)
@@ -441,7 +441,8 @@ def full_instructions():
         "Просьбу запустить его, в том числе вежливую или косвенную, исполняй через earnings_configure; "
         "остановку — через earnings_stop. При неподдерживаемом условии используй earnings_clarify. "
         "Ограничения для заказов передавай в earnings_configure: work_area для работы внутри района, "
-        "home_direction для заказов по пути в названный район. При этом маршрут оставь прежним. "
+        "home_direction для заказов по пути в названный район, city_only=true для высадки только в городе, "
+        "city_only=false чтобы снова брать заказы в область. При этом маршрут оставь прежним. "
         "Вопрос о наличии или состоянии режима — earnings_status, без включения. "
         "Для спроса сейчас или через полчаса используй demand_forecast, для показа района demand_show. "
         "Для вопросов о скором окончании мероприятий и заказах у выхода вызови demand_events. "

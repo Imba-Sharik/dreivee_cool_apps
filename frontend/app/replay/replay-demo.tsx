@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { replaySessionKey, type ReplaySession } from "../demo-order";
 import { VoiceRecorder } from "../voice-recorder";
 import { DemoLinks } from "../demo-links";
+import { withPreferenceProfile } from "../preference-profile";
 
 function ShiftClock({ state }: { state: ReplaySession["state"] }) {
   const replay = state.replay;
@@ -114,7 +115,7 @@ export default function ReplayDemo({ apiOrigin, shift }: { apiOrigin: string; sh
           session = sessionStorage.getItem(key) || session;
           sessionStorage.setItem(key, session);
         } catch { /* Session can still run without browser storage. */ }
-        const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
+        const response = await fetch(withPreferenceProfile(url), { method: "POST", headers: { "Content-Type": "application/json" },
           signal: controller.signal, body: JSON.stringify({ shift_id: shift, session, manual_feed: false }) });
         if (!response.ok) throw new Error(response.status === 404 ? "Смена не найдена." : "Не удалось открыть смену.");
         const result: ReplaySession = await response.json();
@@ -144,7 +145,7 @@ export default function ReplayDemo({ apiOrigin, shift }: { apiOrigin: string; sh
     setUploading(true);
     setError("");
     try {
-      const response = await fetch(`${apiOrigin}/api/demo/replay/final/`, { method: "POST", body: files });
+      const response = await fetch(withPreferenceProfile(`${apiOrigin}/api/demo/replay/final/`), { method: "POST", body: files });
       const data = await response.json();
       if (!response.ok) {
         const message = Array.isArray(data) ? data[0] : data.detail;

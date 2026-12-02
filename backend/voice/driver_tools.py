@@ -41,7 +41,7 @@ TOOL_GROUPS = {
         DriverTool("cancel", "Отменить черновик сообщения или ожидающее уточнение заказа."),
     ),
     "earnings": (
-        DriverTool("earnings_configure", "Настроить автоотклики. work_area — подача и высадка внутри района, home_direction — поездки по пути в район. Неназванные условия передать как null.", ("min_fare", "max_pickup", "max_pickup_m", "work_area", "home_direction")),
+        DriverTool("earnings_configure", "Настроить автоотклики. work_area — подача и высадка внутри района, home_direction — поездки по пути в район, city_only — высадка только в городе. Неназванные условия передать как null.", ("min_fare", "max_pickup", "max_pickup_m", "work_area", "home_direction", "city_only")),
         DriverTool("earnings_stop", "Выключить автоотклик по просьбе водителя."),
         DriverTool("earnings_clarify", "Приостановить автоотклики и уточнить непонятное или неподдерживаемое условие водителя."),
         DriverTool("earnings_status", "Сообщить, доступен ли автоотклик, включён ли он и как его включить."),
@@ -69,6 +69,7 @@ PARAMETERS = {
     "period": {"type": "integer", "enum": [0, 30]},
     "district": {"type": ["string", "null"], "enum": [*DISTRICTS, None]},
     "work_area": {"type": ["string", "null"], "enum": [*DISTRICTS, None]},
+    "city_only": {"type": ["boolean", "null"]},
     "home_direction": {"type": ["string", "null"], "enum": [*DISTRICTS, None]},
     "order": {"type": ["string", "null"], "enum": [*ORDERS, None],
               "description": "ID указанного заказа. Если заказ не назван, передай null."},
@@ -117,6 +118,10 @@ def command_from_tool(tool, arguments, orders=ORDERS):
         raise AssistantUnavailable("Invalid message text")
     if tool.action == "earnings_configure":
         limits = {key: val for key, val in arguments.items() if val is not None}
+        if "city_only" in limits and type(limits["city_only"]) is not bool:
+            return {"action": "earnings_clarify"}
+        if set(limits) == {"city_only"}:
+            limits["preference_only"] = True
         if limits.get("work_area") and limits.get("home_direction"):
             return {"action": "earnings_clarify"}
         for key in ("work_area", "home_direction"):

@@ -219,6 +219,21 @@ class ReplayTests(TestCase):
                 self.assertIn("Зона 22", second["answer"])
                 self.assertNotIn("рублей", second["answer"])
 
+    def test_final_upload_restores_city_only_and_filters_outside_notice(self):
+        profile = uuid4()
+        from .models import DemoDriverPreferences
+        DemoDriverPreferences.objects.create(pk=profile, conditions={"city_only": True})
+        with TemporaryDirectory() as folder:
+            write_replay_files(folder)
+            uploads = {file.stem: SimpleUploadedFile(file.name, file.read_bytes().replace(b",21,28,", b",21,other,"))
+                       for file in Path(folder).glob("*.csv")}
+            response = self.client.post(f"/api/demo/replay/final/?preference_profile={profile}", uploads)
+        self.assertEqual(response.status_code, 201, response.content)
+        state = response.json()["state"]
+        self.assertTrue(state["earnings"]["city_only"])
+        self.assertEqual(state["notification_ids"], ["102"])
+        self.assertEqual(state["smart_order_ids"], [])
+
     def test_final_rejects_misaligned_snapshot(self):
         response = self.client.post("/api/demo/replay/final/", {
             "feed_snapshots": SimpleUploadedFile("feed_snapshots.csv",

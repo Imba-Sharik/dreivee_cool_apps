@@ -19,6 +19,44 @@ class EarningsDemoTests(TestCase):
         self.revision = result["state"]["revision"]
         return result
 
+    def test_confirmed_preferences_follow_browser_profile_to_new_shift(self):
+        profile = uuid4()
+
+        def open_shift(session, browser_profile=profile):
+            return self.client.put(f"/api/demo/feed/{session}/?preference_profile={browser_profile}").json()["state"]
+
+        self.revision = open_shift(self.session)["revision"]
+        self.turn("Включи автоотклик, не дальше 3 км и в область не беру")
+        draft = open_shift(uuid4())["earnings"]
+        self.assertIsNone(draft["max_pickup_m"])
+        self.assertFalse(draft["city_only"])
+        self.turn("Да")
+        restored = open_shift(uuid4())["earnings"]
+        self.assertFalse(restored["enabled"])
+        self.assertTrue(restored["city_only"])
+        self.assertEqual(restored["max_pickup_m"], 3000)
+        self.assertIsNotNone(restored["min_fare"])
+        self.assertFalse(open_shift(uuid4(), uuid4())["earnings"]["city_only"])
+        self.turn("В область можно")
+        self.assertFalse(open_shift(uuid4())["earnings"]["city_only"])
+
+    def test_city_only_checks_dropoff_for_recommendations_and_automatic_replies(self):
+        from .demo_ride import ORDERS
+
+        state = initial_state()
+        state["orders"] = {
+            "market": {**ORDERS["market"], "pickup_area": "other", "dropoff_area": 37},
+            "theatre": {**ORDERS["theatre"], "pickup_area": 37, "dropoff_area": "other"},
+        }
+        DemoRide.objects.create(pk=self.session, state=state)
+        mode = self.turn("В область не беру")["state"]["earnings"]
+        self.assertTrue(mode["city_only"])
+        self.assertFalse(mode["enabled"])
+        self.assertEqual(self.turn("Какой заказ лучше?")["log_details"]["order_id"], "market")
+        self.turn("Включи автоотклик, от 300 рублей")
+        self.assertIsNone(self.turn(action="earnings_step", order="theatre")["state"]["earnings"]["offer"])
+        self.assertEqual(self.turn(action="earnings_step")["state"]["earnings"]["offer"]["order"], "market")
+
     def test_counter_and_passenger_confirmation_are_separate(self):
         mode = self.turn("Включи режим заработка")["state"]["earnings"]
         self.assertTrue(mode["configuring"])

@@ -20,11 +20,14 @@ TOWARD = re.compile(r"еду (?:домой )?в (\w+) бери (?:заказы )
 
 
 def describe(mode):
+    parts = []
     if mode.get("work_area"):
-        return f'Подача и высадка только в {LOCAL_NAMES[mode["work_area"]]}.'
-    if mode.get("home_direction"):
-        return f'Беру заказы по пути в {mode["home_direction"]}.'
-    return ""
+        parts.append(f'Подача и высадка только в {LOCAL_NAMES[mode["work_area"]]}.')
+    elif mode.get("home_direction"):
+        parts.append(f'Беру заказы по пути в {mode["home_direction"]}.')
+    if mode.get("city_only"):
+        parts.append("Высадка только в городе.")
+    return " ".join(parts)
 
 
 def distance_km(a, b):
@@ -33,6 +36,10 @@ def distance_km(a, b):
 
 
 def matches(mode, item, origin):
+    if mode.get("city_only"):
+        zone = item.get("dropoff_area")
+        if not (type(zone) is int or (isinstance(zone, str) and (zone.isdecimal() or zone in DISTRICTS))):
+            return False
     if mode.get("work_area"):
         return item["pickup_area"] == item["dropoff_area"] == mode["work_area"]
     if not mode.get("home_direction"):

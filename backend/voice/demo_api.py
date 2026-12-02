@@ -15,7 +15,7 @@ from .demo_intent import asks_shift_income, asks_shift_summary, interpret, local
 from .demo_ride import apply_command, existing_bid_reply, initial_state, order_book
 from .driver_tools import ACTIONS
 from .llm_service import AssistantUnavailable
-from .models import DemoRide, FinalReplay
+from .models import DemoDriverPreferences, DemoRide, FinalReplay
 from .prepared_speech import select_clip
 from .history import reply_for_driver
 from .rag import service as rag_service
@@ -63,6 +63,7 @@ class SubmittedOffer(serializers.Serializer):
 
 
 class EarningsMode(serializers.Serializer):
+    city_only = serializers.BooleanField(required=False)
     work_area = serializers.CharField(required=False, allow_null=True)
     home_direction = serializers.CharField(required=False, allow_null=True)
     enabled = serializers.BooleanField()
@@ -164,8 +165,10 @@ def result(ride, answer, status="ok", speech=None, audio_url=None, *, end_conver
     dismissed = state.get("dismissed_notices", {})
     candidates = [key for key in state.get("notification_ids", ()) if key in orders
                   and orders[key].get("notification_expires_at_ms") != dismissed.get(key)]
-    ranked = order_scoring.ranked_offers(candidates, orders, state.get("earnings", {}), work_area.DRIVER_START)
-    snapshot = DemoSnapshot({**state, "revision": ride.revision, "smart_order_ids": [key for key, _, _ in ranked]}).data
+    mode = state.get("earnings", {})
+    ranked = order_scoring.ranked_offers(candidates, orders, mode, work_area.DRIVER_START)
+    snapshot = DemoSnapshot({**state, "earnings": {**earnings.initial_mode(), **mode, **mode.get("pending_preferences", {})},
+                             "revision": ride.revision, "smart_order_ids": [key for key, _, _ in ranked]}).data
     payload = {"answer": answer, "state": snapshot, "status": status}
     if speech:
         payload["tts_text"] = speech
@@ -392,6 +395,24 @@ def report_shift(state, now):
     return shift_summary.answer(state, now, metadata, idle)
 
 
+def new_shift_state(request):
+    state = initial_state()
+    profile = request.query_params.get("preference_profile")
+    if profile is not None:
+        profile_id = serializers.UUIDField().run_validation(profile)
+        conditions = DemoDriverPreferences.objects.filter(pk=profile_id).values_list("conditions", flat=True).first()
+        state.update(preference_profile=str(profile_id), earnings=earnings.initial_mode(conditions))
+    return state
+
+
+def save_preferences(state, updates):
+    if not updates or "preference_profile" not in state:
+        return
+    profile, _ = DemoDriverPreferences.objects.select_for_update().get_or_create(pk=state["preference_profile"])
+    profile.conditions.update(updates)
+    profile.save(update_fields=["conditions"])
+
+
 def commit_demo(ride, context, cmd, reply, speech, transcript=None):
     with transaction.atomic():
         ride = DemoRide.objects.select_for_update().get(pk=ride.pk)
@@ -434,6 +455,7 @@ def commit_demo(ride, context, cmd, reply, speech, transcript=None):
             ride.state.pop("demand", None)
             ride.state.update(focus=None, pending=None, draft=None)
             ride.state.setdefault("earnings", earnings.initial_mode()).update(enabled=False, configuring=False, suggested_fare=None)
+            ride.state["earnings"].pop("pending_preferences", None)
             reply = "Состояние поездки восстановлено."
         elif cmd and cmd["action"] == "earnings_stop":
             reply = apply_command(ride.state, cmd)
@@ -513,6 +535,9 @@ def commit_demo(ride, context, cmd, reply, speech, transcript=None):
             reply = demand.apply(ride.state, cmd, context)
         elif cmd:
             before = set(ride.state["visible"])
+            mode = ride.state["earnings"]
+            previous_preferences = {key: mode.get(key) for key in earnings.PREFERENCE_FIELDS}
+            pending_preferences = set(mode.get("pending_preferences", {}))
             previous_offer = ride.state["earnings"].get("offer")
             if cmd["action"] == "earnings_step" and not ride.state["earnings"].get("offer") and any(
                 "fare_paused_at_ms" in saved["item"] for saved in ride.state.get("fare_reservations", {}).values()
@@ -523,6 +548,18 @@ def commit_demo(ride, context, cmd, reply, speech, transcript=None):
                                   origin=context.get("driver_position", work_area.DRIVER_START),
                                   smart_enabled=context.get("smart_enabled", True),
                                   destination_zone=context.get("destination_zone"))
+            if cmd["action"] == "earnings_configure" and not ride.state.get("work_state"):
+                updates = {key: mode.get(key) for key, old in previous_preferences.items() if mode.get(key) != old}
+                if mode["enabled"] and not cmd.get("preference_only"):
+                    pending_preferences.update(cmd)
+                    updates.update({key: mode.get(key) for key in earnings.PREFERENCE_FIELDS if key in pending_preferences})
+                elif cmd.get("preference_only"):
+                    updates["city_only"] = mode["city_only"]
+                if "work_area" in updates or "home_direction" in updates:
+                    updates.update(work_area=mode["work_area"], home_direction=mode["home_direction"])
+                save_preferences(ride.state, updates)
+                if updates:
+                    ride.state.pop("proactive_offer", None)
             if cmd.get("proactive") and (ride.state["earnings"].get("offer") or ride.state["stage"] != "offer"):
                 ride.state.pop("proactive_offer", None)
             if (cmd["action"] in ("recommend", "select_order") and ride.state.get("focus") or ride.state["earnings"]["enabled"]
@@ -609,7 +646,7 @@ def start_replay(request):
     metadata = replay.archive_shift(shift_id) if archived else catalog[shift_id][1]
     if metadata is None:
         return Response({"detail": "Смена не найдена."}, status=404)
-    state = initial_state()
+    state = new_shift_state(request)
     state["completed_fares"] = {}
     state["replay"] = {"shift_id": metadata["shift_id"], "start": metadata["start"],
                        "end": metadata.get("preview_end", metadata["end"]), "started_at": time.time()}
@@ -628,6 +665,12 @@ def start_replay(request):
     if ride.state.get("replay", {}).get("shift_id") != shift_id:
         return Response({"detail": "Эта сессия относится к другому демо."}, status=409)
     if not created:
+        if "preference_profile" in state and "preference_profile" not in ride.state:
+            with transaction.atomic():
+                ride = DemoRide.objects.select_for_update().get(pk=session)
+                if "preference_profile" not in ride.state:
+                    ride.state["preference_profile"] = state["preference_profile"]
+                    ride.save(update_fields=["state"])
         shift = ride.state["replay"]
         if ((manual_feed and "manual_feed_at" not in shift) or
                 (snapshot_feed and not shift.get("snapshot_feed"))):
@@ -656,7 +699,7 @@ def start_replay(request):
 def upload_final_replay(request):
     timeline = final_replay.import_fragment(request.FILES)
     session = uuid4()
-    state = initial_state()
+    state = new_shift_state(request)
     state["completed_fares"] = {}
     state["replay"] = {**timeline[0], "final_session": str(session), "started_at": time.time()}
     with transaction.atomic():
@@ -670,8 +713,14 @@ def upload_final_replay(request):
 @api_view(["PUT"])
 def open_demo_feed(request, session):
     with transaction.atomic():
-        ride, _ = DemoRide.objects.select_for_update().get_or_create(pk=session, defaults={"state": initial_state()})
+        ride, _ = DemoRide.objects.select_for_update().get_or_create(pk=session, defaults={"state": lambda: new_shift_state(request)})
         state = ride.state
+        if "replay" in state and state["replay"]["shift_id"] != 0:
+            return Response(status=409)
+        if "preference_profile" not in state and "preference_profile" in request.query_params:
+            profile_id = serializers.UUIDField().run_validation(request.query_params["preference_profile"])
+            state["preference_profile"] = str(profile_id)
+            ride.save(update_fields=["state"])
         if "replay" not in state:
             state["replay"] = replay.demo_clock(time.time())
             state["replay_hidden"] = sorted(set(order_book(state)) - set(state["visible"]))
@@ -681,8 +730,6 @@ def open_demo_feed(request, session):
             if not ride.revision:
                 state["completed_fares"] = {}
             ride.save(update_fields=["state"])
-        elif state["replay"]["shift_id"] != 0:
-            return Response(status=409)
         replay.refresh(state)
         return Response({"session": str(ride.pk), **result(ride, "")})
 

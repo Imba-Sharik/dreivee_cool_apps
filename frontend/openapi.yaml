@@ -777,6 +777,8 @@ components:
     EarningsMode:
       type: object
       properties:
+        city_only:
+          type: boolean
         work_area:
           type: string
           nullable: true

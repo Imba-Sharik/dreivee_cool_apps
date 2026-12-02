@@ -2,6 +2,7 @@
 
 import { Fragment, type ReactNode, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { homeDemoSessionKey, restartHomeDemo } from "./home-demo-reset";
+import { withPreferenceProfile } from "./preference-profile";
 import { drivePosition, driveTo, isDistrict, positionAlong, routeFrom, travelDuration, type DistrictDrive, type EventId } from "./district-navigation";
 import { driverStart, findRouteDestination, isOrderOnTheWay, orderRoute, rideRouteColors, routeDestinations, type RidePoint, type RouteDestination } from "./ride-routes";
 import type { YakutskDistrict } from "./yakutsk-map";
@@ -219,7 +220,7 @@ export function useDemoRide(apiOrigin: string, replaySession: ReplaySession | un
     const saved = sessionStorage.getItem(homeDemoSessionKey);
     session.current = saved || crypto.randomUUID();
     sessionStorage.setItem(homeDemoSessionKey, session.current);
-    resume.current = fetch(`${apiOrigin}/api/demo/feed/${session.current}/`, { method: "PUT" })
+    resume.current = fetch(withPreferenceProfile(`${apiOrigin}/api/demo/feed/${session.current}/`), { method: "PUT" })
       .then(async response => {
         if (!response.ok) throw new Error();
         sync(((await response.json()) as ReplaySession).state);

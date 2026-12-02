@@ -16,6 +16,11 @@ class FinalReplay(models.Model):
     timeline = models.JSONField()
 
 
+class DemoDriverPreferences(models.Model):
+    id = models.UUIDField(primary_key=True)
+    conditions = models.JSONField(default=dict)
+
+
 class Event(models.Model):
     class Status(models.TextChoices):
         SCHEDULED = "scheduled", "Scheduled"

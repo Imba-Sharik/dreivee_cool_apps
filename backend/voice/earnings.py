@@ -2,10 +2,13 @@
 import re
 from . import order_scoring, work_area
 
+PREFERENCE_FIELDS = ("min_fare", "max_pickup", "max_pickup_m", "work_area", "home_direction", "city_only")
 
-def initial_mode():
-    return dict(enabled=False, configuring=False, min_fare=None, max_pickup=None, max_pickup_m=None,
-                work_area=None, home_direction=None, offer=None)
+
+def initial_mode(preferences=None):
+    return {**dict(enabled=False, configuring=False, min_fare=None, max_pickup=None, max_pickup_m=None,
+                   work_area=None, home_direction=None, city_only=False, offer=None),
+            **{key: value for key, value in (preferences or {}).items() if key in PREFERENCE_FIELDS}}
 
 
 MODE = r"(?:режим (?:заработка|заработок)|авто ?отклик(?:и)?)"
@@ -26,6 +29,11 @@ WORDS = {
 FARE = re.compile(r"(?:(?:заказы?|ставка|цена|цена поездки) )?(?:от|не ниже|не дешевле|минимум) (\d+)(?: руб\w*)?")
 PICKUP = re.compile(r"(?:(?:с )?подач\w* )(?:до|не более|не дольше|максимум) (\d+)(?: мин\w*)?")
 DISTANCE = re.compile(r"(?:подач\w* )?(?:не дальше|не более|до) (\d+) (км|километр\w*|м|метр\w*)(?= |$)")
+CITY_ONLY = re.compile(r"(?:в область не беру|не бери(?: заказы)? в область|только по городу|в область (?:теперь )?можно|бери(?: заказы)? и в область)\b")
+
+
+def city_only_value(match):
+    return not (match[0].endswith("можно") or match[0].startswith("бери"))
 
 
 def earnings_intent(phrase, state):
@@ -44,7 +52,11 @@ def earnings_intent(phrase, state):
         if phrase.split() and (phrase.split()[0].isdigit() or phrase.split()[0] in WORDS):
             phrase = "от " + phrase
     start = START.match(phrase)
-    location = phrase.startswith(("работаю только", "работаем только", "бери заказы только")) or bool(work_area.TOWARD.match(phrase))
+    city = CITY_ONLY.fullmatch(phrase)
+    if city:
+        return {"action": "earnings_configure", "city_only": city_only_value(city), "preference_only": True}
+    location = (phrase.startswith(("работаю только", "работаем только", "бери заказы только"))
+                or bool(work_area.TOWARD.match(phrase) or CITY_ONLY.match(phrase)))
     distance = bool(DISTANCE.match(phrase))
     if not start and not (mode["enabled"] or mode["configuring"] or location or distance):
         return None
@@ -75,6 +87,13 @@ def earnings_intent(phrase, state):
     rest = " ".join(numbers)
     cmd = {"action": "earnings_configure"}
     while rest:
+        city = CITY_ONLY.match(rest)
+        if city:
+            if "city_only" in cmd:
+                return {"action": "earnings_clarify"}
+            cmd["city_only"] = city_only_value(city)
+            rest = rest[city.end():].strip().removeprefix("и ")
+            continue
         distance_match = DISTANCE.match(rest)
         if distance_match:
             amount, unit = distance_match.groups()
@@ -108,28 +127,36 @@ def earnings_intent(phrase, state):
 
 def configure(mode, cmd, available, origin):
     if cmd["action"] == "earnings_stop":
+        mode.pop("pending_preferences", None)
         mode.update(enabled=False, configuring=False, suggested_fare=None)
         return "Автоотклики выключены."
-    limits = {key: cmd[key] for key in ("min_fare", "max_pickup", "max_pickup_m") if key in cmd}
     if cmd["action"] == "earnings_clarify":
+        mode.pop("pending_preferences", None)
         mode.update(enabled=False, configuring=True, suggested_fare=None)
         return "Автоотклики на паузе. Назовите минимальную цену или время подачи."
-    mode.update(limits)
+    if cmd.get("preference_only"):
+        mode["city_only"] = cmd["city_only"]
+        mode.get("pending_preferences", {}).pop("city_only", None)
+        return "Только поездки с высадкой в городе." if mode["city_only"] else "Поездки в область снова подходят."
+    limits = {**mode.get("pending_preferences", {}),
+              **{key: cmd[key] for key in PREFERENCE_FIELDS if key in cmd}}
     if "work_area" in cmd or "home_direction" in cmd:
-        mode.update(work_area=cmd.get("work_area"), home_direction=cmd.get("home_direction"))
-    location = work_area.describe(mode)
+        limits.update(work_area=cmd.get("work_area"), home_direction=cmd.get("home_direction"))
+    proposed = {**mode, **limits}
+    location = work_area.describe(proposed)
     prefix = location + " " if location else ""
     if not mode["enabled"] and "min_fare" not in limits:
         eligible = [min(item.get("suggested_fare", item["counter_limit"]), item["counter_limit"]) for item in available
-                    if work_area.matches(mode, item, origin)
-                    and order_scoring.matches_pickup(mode, item)]
+                    if work_area.matches(proposed, item, origin)
+                    and order_scoring.matches_pickup(proposed, item)]
         saved = mode["min_fare"]
         suggested = saved or min(eligible, default=550)
-        mode.update(configuring=True, suggested_fare=suggested)
+        mode.update(configuring=True, suggested_fare=suggested, pending_preferences=limits)
         if saved:
             return prefix + f"Оставим прежний минимум {saved} рублей? Можно назвать другую сумму."
         return prefix + f"От какой суммы брать заказы? Советую от {suggested} рублей. Подходит?"
-    mode.update(enabled=True, configuring=False, suggested_fare=None)
+    mode.pop("pending_preferences", None)
+    mode.update(limits, enabled=True, configuring=False, suggested_fare=None)
     summary = []
     if mode["min_fare"]:
         summary.append(f'от {mode["min_fare"]} рублей')
