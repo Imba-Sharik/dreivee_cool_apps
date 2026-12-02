@@ -1,13 +1,65 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { playSpeech, prepareSpeechPlayer, SynthesisError } from "./play-speech";
 import type { VoiceTiming } from "./voice-timing";
 import type { DemoLogEntryWriter } from "./demo-log";
 import preloadClips from "../public/voice/preload.json";
 import { scheduleWaitCue } from "./wait-cue";
 
-export function useReplySpeech(apiOrigin: string) {
+function trackSpeechLevel(audio: HTMLAudioElement, context: AudioContext | null, workspace: HTMLElement | null) {
+  const player = audio as HTMLAudioElement & { captureStream?: () => MediaStream };
+  if (!workspace) return;
+  const fallback = () => {
+    workspace.dataset.speechPlaying = "true";
+    const clear = () => {
+      delete workspace.dataset.speechPlaying;
+      audio.removeEventListener("pause", clear);
+      audio.removeEventListener("ended", clear);
+    };
+    audio.addEventListener("pause", clear);
+    audio.addEventListener("ended", clear);
+    return clear;
+  };
+  if (!context || context.state !== "running" || !player.captureStream) return fallback();
+
+  let stream: MediaStream | undefined;
+  let source: MediaStreamAudioSourceNode | undefined;
+  let analyser: AnalyserNode;
+  try {
+    // Measure a copy so the original playback path works even without Web Audio.
+    stream = player.captureStream();
+    source = context.createMediaStreamSource(stream);
+    analyser = context.createAnalyser();
+    analyser.fftSize = 512;
+    source.connect(analyser);
+  } catch {
+    source?.disconnect();
+    stream?.getTracks().forEach(track => track.stop());
+    return fallback();
+  }
+
+  const samples = new Uint8Array(analyser.fftSize);
+  let frame: number;
+  const update = () => {
+    analyser.getByteTimeDomainData(samples);
+    let sum = 0;
+    for (const sample of samples) sum += ((sample - 128) / 128) ** 2;
+    const rms = audio.paused || audio.ended ? 0 : Math.sqrt(sum / samples.length);
+    workspace.style.setProperty("--speech-level", String(Math.max(0, Math.min(1, (rms - .012) * 8))));
+    frame = requestAnimationFrame(update);
+  };
+  frame = requestAnimationFrame(update);
+  return () => {
+    cancelAnimationFrame(frame);
+    source?.disconnect();
+    analyser.disconnect();
+    stream?.getTracks().forEach(track => track.stop());
+    workspace.style.removeProperty("--speech-level");
+  };
+}
+
+export function useReplySpeech(apiOrigin: string, workspace: RefObject<HTMLElement | null>) {
   const current = useRef<AbortController | null>(null);
   const player = useRef<HTMLAudioElement | null>(null);
   const warmed = useRef(false);
@@ -87,6 +139,8 @@ export function useReplySpeech(apiOrigin: string) {
     current.current = controller;
     if (!beforePlay) setSpeaking(true);
     let started = false;
+    let stopMeter: (() => void) | undefined;
+    signal.addEventListener("abort", () => stopMeter?.(), { once: true });
     const timeout = timeoutMs === undefined ? undefined : window.setTimeout(() => controller.abort(), timeoutMs);
     try {
       const audio = player.current ??= new Audio();
@@ -98,6 +152,8 @@ export function useReplySpeech(apiOrigin: string) {
           const spoken = chunk.trim();
           await playSpeech(audio, apiOrigin, spoken, controller, previous, source => {
             started = true;
+            stopMeter?.();
+            stopMeter = trackSpeechLevel(audio, cueContext.current, workspace.current);
             if (beforePlay) setSpeaking(true);
             log?.spoken(spoken);
             timing?.finish("playing", source);
