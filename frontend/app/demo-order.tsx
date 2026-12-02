@@ -14,7 +14,7 @@ import Image, { type StaticImageData } from "next/image";
 import dynamic from "next/dynamic";
 import { MapFallback } from "./map-fallback";
 import { ArrowLeft, AudioLines, CarFront, ChevronRight, ClipboardList, MapPinned, MessageCircle, MessageSquareText, Mic, MicOff, Route, SendHorizontal, ShieldCheck, Star, X } from "lucide-react";
-import { BanknoteArrowUp, EllipsisVertical, Pencil } from "lucide-react";
+import { BanknoteArrowUp, EllipsisVertical, MapPin, Pencil } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { Button } from "@/shared/ui/button";
 import { applyDemoCommand } from "@/shared/api/generated/clients/applyDemoCommand";
@@ -807,8 +807,8 @@ function SmartNotifications({ items, renderCard }: {
   return cards.map(item => <Fragment key={item.id + ":" + item.noticeDeadline}>{renderCard(item)}</Fragment>);
 }
 
-export function DriverOrders({ ride, mapVoice, startVoice, startSmartVoice, endVoice, openChat, wakePhrase, smartEnabled, courierOnly, panel, statusToast, onMapViewChange }: MapAssistantProps & {
-  ride: Ride; smartEnabled?: boolean; courierOnly?: boolean; panel?: ReactNode; statusToast?: string; onMapViewChange?: () => void;
+export function DriverOrders({ ride, mapVoice, startVoice, startSmartVoice, endVoice, openChat, wakePhrase, smartEnabled, courierOnly, panel, statusToast, showEnRoute, onMapViewChange }: MapAssistantProps & {
+  ride: Ride; smartEnabled?: boolean; courierOnly?: boolean; panel?: ReactNode; statusToast?: string; showEnRoute?: boolean; onMapViewChange?: () => void;
   startSmartVoice: () => void;
 }) {
   const [chat, setChat] = useState(false);
@@ -826,6 +826,11 @@ export function DriverOrders({ ride, mapVoice, startVoice, startSmartVoice, endV
   const drive = ride.drive;
   const waitingForPassenger = Boolean(ride.earnings?.offer);
   const offers = drive ? ride.visibleOrders.filter(item => item.id === drive.orderId && (drive.phase === "offered" || waitingForPassenger)) : ride.visibleOrders;
+  const [enRouteOpen, setEnRouteOpen] = useState(false);
+  const [enRouteDraft, setEnRouteDraft] = useState("");
+  const [enRouteDestination, setEnRouteDestination] = useState("");
+  const enRouteTrigger = useRef<HTMLButtonElement>(null);
+  const enRouteCancel = useRef<HTMLButtonElement>(null);
   const displayed = ride.replay && ride.submittedOrder ? [ride.submittedOrder] : offers;
   const replaying = Boolean(ride.replay?.shift_id);
   const smartOrders = ride.smartOrderIds.flatMap(id => {
@@ -838,7 +843,7 @@ export function DriverOrders({ ride, mapVoice, startVoice, startSmartVoice, endV
     .sort((first, second) => (feedRank.get(first.id) ?? -1) - (feedRank.get(second.id) ?? -1)) : displayed;
   const toast = statusToast || (stage === "offer" ? ride.driveNotice : "");
   const detailsOpen = offers.some(item => item.id === localDetailsId || item.pausedAt !== undefined);
-  const smartOrder = smartEnabled && !drive && stage === "offer" && !waitingForPassenger && !detailsOpen ? smartOrders[0] : undefined;
+  const smartOrder = smartEnabled && !drive && stage === "offer" && !waitingForPassenger && !detailsOpen && !enRouteOpen ? smartOrders[0] : undefined;
   const smartId = smartOrder?.id;
   const smartDeadline = smartOrder?.noticeDeadline;
   const shownNotice = ride.shownNotice;
@@ -880,7 +885,7 @@ export function DriverOrders({ ride, mapVoice, startVoice, startSmartVoice, endV
     if (ride.onRide || drive) { setPreviewId(null); }
   }, [ride.onRide, drive?.startedAt]);
   const switchLabel = showDemand ? "Вернуться в ленту" : "Открыть карту спроса";
-  const SwitchIcon = showDemand ? ClipboardList : Route;
+  const SwitchIcon = showDemand ? ClipboardList : MapPinned;
   const assistant = <MapAssistant mapVoice={mapVoice} startVoice={startVoice} endVoice={endVoice} openChat={openChat} wakePhrase={wakePhrase}>
     {!ride.onRide && !drive && stage !== "completed" && <MapControlTooltip label={switchLabel}>
       <button type="button" className="map-view-switch" aria-label={switchLabel} onClick={() => { onMapViewChange?.(); ride.toggleDemand(); }}>
@@ -929,10 +934,11 @@ export function DriverOrders({ ride, mapVoice, startVoice, startSmartVoice, endV
       <div className="ride-map-area">
         {showDemand && !drive && !ride.onRide ? <section className={shiftStyles.workingDemand} aria-label="Карта спроса и заработка">
           <DemandView mapControls={assistant} instruction={ride.mapInstruction} onTarget={ride.rememberDistrict}
+  const enRouteVisible = showEnRoute && stage === "offer" && !drive && !showDemand && !ride.replayEnded;
             onDepart={district => { void ride.command({ action: "demand_depart", district }); }} />
         </section> : <>{(stage !== "offer" || drive) && <OrderMap ride={ride} preview={preview} />}{assistant}</>}
       </div>
-      {smartEnabled && !drive && stage === "offer" && !waitingForPassenger && !detailsOpen && (
+      {smartEnabled && !drive && stage === "offer" && !waitingForPassenger && !detailsOpen && !enRouteOpen && (
         <SmartNotifications items={smartOrder ? [smartOrder] : []} renderCard={item => (
           <OfferCard smart item={item} ride={ride} previewId={null} onPreview={() => {}} sheetContainer={sheetContainer}
             smartVoice={{ active: Boolean(mapVoice), toggle: mapVoice ? endVoice : startSmartVoice }}
@@ -995,3 +1001,47 @@ export function DriverOrders({ ride, mapVoice, startVoice, startSmartVoice, endV
     </div>
   </section>;
 }
+      {enRouteVisible && sheetContainer && <Dialog.Root open={enRouteOpen} onOpenChange={setEnRouteOpen}>
+        <div className="enroute-control" data-active={Boolean(enRouteDestination)}>
+          {enRouteDestination ? <>
+            <div role="status"><strong>Найти заказы по пути</strong><small>{enRouteDestination}</small></div>
+            <button type="button" ref={enRouteCancel} aria-label="Выключить заказы по пути" onClick={() => {
+              setEnRouteDestination("");
+              requestAnimationFrame(() => enRouteTrigger.current?.focus({ preventScroll: true }));
+            }}>
+              <X size={12} aria-hidden="true" />
+            </button>
+          </> : <Dialog.Trigger ref={enRouteTrigger} type="button">
+            <Route size={19} aria-hidden="true" /> Заказы по пути
+          </Dialog.Trigger>}
+        </div>
+        <Dialog.Portal container={sheetContainer}>
+          <Dialog.Overlay className="fare-sheet-scrim" />
+          <Dialog.Content asChild aria-describedby={undefined} onCloseAutoFocus={event => {
+            const target = enRouteCancel.current ?? enRouteTrigger.current;
+            if (target) {
+              event.preventDefault();
+              target.focus({ preventScroll: true });
+            }
+          }}>
+            <MapSheet className="fare-picker demo-order-sheet enroute-sheet">
+              <Dialog.Title>Заказы по пути</Dialog.Title>
+              <form onSubmit={event => {
+                event.preventDefault();
+                const destination = enRouteDraft.trim();
+                if (!destination) return;
+                setEnRouteDestination(destination);
+                setEnRouteOpen(false);
+              }}>
+                <label className="enroute-address">
+                  <span className="sr-only">Адрес назначения</span>
+                  <MapPin size={18} aria-hidden="true" />
+                  <input type="text" value={enRouteDraft} onChange={event => setEnRouteDraft(event.target.value)}
+                    placeholder="Укажите адрес" autoComplete="off" enterKeyHint="go" required />
+                </label>
+                <Button type="submit" disabled={!enRouteDraft.trim()}>Поехать</Button>
+              </form>
+            </MapSheet>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>}

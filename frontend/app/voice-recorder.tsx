@@ -525,6 +525,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
               startSmartVoice={() => changeView("voice")} endVoice={endMapVoice}
               wakePhrase={wakePhrase}
               smartEnabled={free} courierOnly={filter === "Курьер"} panel={driverPanel} statusToast={showDriverChrome ? statusToast : undefined}
+              showEnRoute={showDriverChrome && driverTab === 0}
               onMapViewChange={() => setDriverTab(0)}
               mapVoice={active && !assistantOpen ? {
                 expanded: !compactVoice, expand: () => setCompactVoice(false),
