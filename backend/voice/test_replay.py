@@ -588,6 +588,25 @@ class ReplayVoiceCommandsTests(TestCase):
         self.turn("Возьми первый", feed_order_ids=["102"])
         self.assertEqual(self.state["earnings"]["offer"]["order"], "102")
 
+    def test_quick_trip_commands_explain_what_the_driver_is_waiting_for(self):
+        self.turn("Возьми первый", feed_order_ids=["101"])
+        self.assertIn("Ждём подтверждения", self.turn("Я на месте"))
+        self.assertEqual(self.state["stage"], "offer")
+        self.turn()
+        self.assertIn("Когда подъедешь", self.turn("Начни поездку"))
+        self.assertEqual(self.state["stage"], "pickup")
+        self.turn("Я на месте")
+        self.assertIn("Прибытие уже отмечено", self.turn("Я на месте"))
+        self.turn("Начни поездку")
+        self.assertEqual(self.state["stage"], "trip")
+
+    def test_district_notice_takes_precedence_over_old_feed_focus_while_busy(self):
+        self.turn("Первый", feed_order_ids=["101"])
+        district = dict(district_drive=True, enroute_order="102", shown_notice="102",
+                        shown_notice_deadline=10015000, smart_enabled=False)
+        self.assertIn("отправлен", self.turn("Бери", **district))
+        self.assertEqual(self.state["earnings"]["offer"]["order"], "102")
+
     def test_position_in_bid_clarification(self):
         self.assertIn("номер", self.turn("Предложи 500", smart_enabled=False))
         self.turn("Вторую заявку", feed_order_ids=["101", "102"])

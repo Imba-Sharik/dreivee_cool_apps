@@ -245,7 +245,7 @@ def demo_events(context, cmd=None, transcript=None, history=(), *, streaming=Tru
         cmd = {**cmd, "action": "request_finish"}
     elif transcript and cmd and cmd["action"] == "confirm_finish" and ride.state.get("trip_prompt") == "finish":
         cmd = {"action": "finish", "order": ride.state["order"]}
-    if transcript and cmd and not cmd.get("order") and ride.state["stage"] == "offer":
+    if transcript and cmd and not cmd.get("order") and ride.state["stage"] == "offer" and not context.get("district_drive"):
         if ride.state.get("proactive_offer"):
             if cmd["action"] == "bid":
                 cmd = {**cmd, "action": "proactive_bid"}
@@ -256,11 +256,11 @@ def demo_events(context, cmd=None, transcript=None, history=(), *, streaming=Tru
     if (transcript and cmd and cmd["action"] in ("accept", "decline", "bid") and context.get("shown_notice")
             and context.get("shown_notice_deadline") and cmd.get("order") in (None, context["shown_notice"])):
         cmd = {**cmd, "order": context["shown_notice"],
-               "action": "notice_skip" if cmd["action"] == "decline" else cmd["action"]}
+               "action": "notice_skip" if cmd["action"] == "decline" and not context.get("district_drive") else cmd["action"]}
         context = {**context, "notification_expires_at_ms": context["shown_notice_deadline"]}
     if (cmd and "replay" in ride.state and cmd["action"] in ("accept", "decline", "bid")
             and cmd.get("order") is None and cmd.get("expected_fare") is None
-            and ride.state["stage"] == "offer" and ride.state.get("focus")):
+            and ride.state["stage"] == "offer" and ride.state.get("focus") and not context.get("district_drive")):
         cmd = {**cmd, "order": ride.state["focus"]}
     yield "answer", commit_demo(ride, context, cmd, reply, speech, transcript)
 

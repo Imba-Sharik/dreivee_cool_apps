@@ -120,7 +120,8 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     conversation.turns.some(turn => turn.reply === undefined);
   const mode = ride.earnings;
   const showDriverWorkspace = !assistantOpen && (ride.stage === "offer" || ride.stage === "completed");
-  const showDriverChrome = showDriverWorkspace && !ride.showDemand;
+  const districtDriveOpen = showDriverWorkspace && !ride.showDemand && Boolean(ride.drive);
+  const showDriverChrome = showDriverWorkspace && !ride.showDemand && !ride.drive;
   useEffect(() => {
     if (ride.onRide) setDriverTab(0);
   }, [ride.onRide]);
@@ -557,7 +558,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
               {["Все", "Город", "Курьер"].map(label => <button key={label} type="button" aria-pressed={filter === label} onClick={() => setFilter(label)}>{label}</button>)}
             </div>}
             </>
-          ) : <div className="demo-device-top" aria-hidden="true"><span className="demo-device-island" /></div>}
+          ) : !districtDriveOpen && <div className="demo-device-top" aria-hidden="true"><span className="demo-device-island" /></div>}
           <div className="orders-screen" hidden={assistantOpen}>
             <DriverOrders key={ride.stage === "offer" ? (ride.replay || ride.visibleOrders.length ? "offers" : "empty") : ride.order.id}
               ride={ride} startVoice={startCompactVoice} assistantOpen={assistantOpen}

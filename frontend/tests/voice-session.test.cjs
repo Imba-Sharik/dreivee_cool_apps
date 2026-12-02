@@ -732,6 +732,43 @@ test("offer cards overlay a fixed map; declining and replaying offers works at m
   }
 });
 
+test("district drive hides the header, filters and bottom navigation until the driver cancels the route", async t => {
+  const page = await setup(t, { startOnMap: true, waitForAvatar: true });
+  const nav = page.getByRole("navigation", { name: "Разделы приложения" });
+  await nav.waitFor();
+  const url = new URL(page.url());
+  url.searchParams.set("district", "Центр");
+  await page.goto(url.href, { waitUntil: "domcontentloaded" });
+  const cancel = page.getByRole("button", { name: "Отменить маршрут" });
+  await cancel.waitFor();
+  assert.equal(await page.locator(".demo-driver-header, .demo-driver-filters, .demo-driver-footer, .demo-device-top").count(), 0);
+  await cancel.click();
+  await cancel.waitFor({ state: "hidden" });
+  await nav.getByRole("button", { name: "Лента заказов" }).waitFor();
+  await page.getByRole("switch", { name: "Уведомления о новых заказах" }).waitFor();
+  await page.getByRole("group", { name: "Тип заказов" }).waitFor();
+});
+
+test("district drive uses the full smart notice while busy and continues after a skip", async t => {
+  const page = await setup(t, { startOnMap: true, waitForAvatar: true });
+  const url = new URL(page.url());
+  url.searchParams.set("district", "Центр");
+  await page.goto(url.href, { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "Отменить маршрут" }).waitFor();
+  const notice = page.getByRole("dialog", { name: "Новый заказ" });
+  await notice.waitFor({ timeout: 30000 });
+  await notice.locator(".demo-order-sheet-map").waitFor();
+  await notice.getByRole("button", { name: "Голосовой помощник" }).waitFor();
+  assert.equal(await notice.locator(".demo-order-countdown").count(), 1);
+  assert.equal(await notice.getByRole("group", { name: "Предложить свою цену" }).getByRole("button").count(), 3);
+  await notice.getByRole("button", { name: "Пропустить" }).click();
+  await notice.waitFor({ state: "hidden" });
+  await page.getByRole("button", { name: "Отменить маршрут" }).waitFor();
+  await notice.waitFor({ timeout: 30000 });
+  await notice.getByRole("button", { name: /^Принять за/ }).click();
+  await page.getByText("Двигайтесь к пассажиру", { exact: true }).waitFor();
+});
+
 test("driver confirms the trip and rates the order from the feed", async t => {
   const page = await setup(t, { width: 360, startOnMap: true, waitForAvatar: true });
   const button = name => page.getByRole("button", { name, exact: true });

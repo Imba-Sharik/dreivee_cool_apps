@@ -272,4 +272,14 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, ne
     if action == "cancel":
         state.update(draft=None, pending=None)
         return "Отменено."
-    return "На этом этапе команда недоступна."
+    if stage == "offer" and mode["offer"]:
+        return "Отклик уже отправлен. Ждём подтверждения пассажира."
+    if stage == "pickup":
+        return "Сейчас едем к пассажиру. Когда подъедешь, скажи «Я на месте»."
+    if stage == "waiting":
+        return "Прибытие уже отмечено. Когда пассажир сядет, скажи «Начни поездку»."
+    if stage == "trip":
+        return "Поездка уже началась. Когда довезёшь пассажира, скажи «Заверши поездку»."
+    if stage == "completed":
+        return "Поездка завершена. Назови число звёзд или скажи «Пропусти оценку»."
+    return "Сейчас нет активной поездки. Скажи «Какой заказ лучше?», чтобы выбрать заказ."

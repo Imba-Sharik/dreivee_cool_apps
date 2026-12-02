@@ -14,8 +14,8 @@ import shiftStyles from "./shift-insights.module.css";
 import Image, { type StaticImageData } from "next/image";
 import dynamic from "next/dynamic";
 import { MapFallback } from "./map-fallback";
-import { ArrowLeft, AudioLines, CarFront, ChevronRight, ClipboardList, MapPinned, MessageCircle, MessageSquareText, Mic, MicOff, Route, SendHorizontal, Star, X } from "lucide-react";
-import { BanknoteArrowUp, Check, EllipsisVertical, Gavel, MapPin, MessageCircleMore, Pencil, Phone } from "lucide-react";
+import { ArrowLeft, CarFront, ChevronRight, ClipboardList, MapPinned, MessageCircle, MessageSquareText, Mic, MicOff, Route, SendHorizontal, Star, X } from "lucide-react";
+import { Check, EllipsisVertical, Gavel, MapPin, MessageCircleMore, Pencil, Phone } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { Button } from "@/shared/ui/button";
 import { applyDemoCommand } from "@/shared/api/generated/clients/applyDemoCommand";
@@ -187,7 +187,7 @@ export function useDemoRide(apiOrigin: string, replaySession: ReplaySession | un
       return Boolean(item && (!filter || item.fare_paused_at_ms !== undefined ||
         matchesRouteFilter(filter, position, item, state.replay?.shift_id === 0)));
     }
-    const currentNotice = smartEnabled ? shownNotice.current : null;
+    const currentNotice = (smartEnabled || route) ? shownNotice.current : null;
     const notice = currentNotice && (!filter || matches(state.orders?.[currentNotice.id])) ? currentNotice : null;
     let feedOrderIds: string[] | undefined;
     if (state.replay && state.stage === "offer") {
@@ -694,8 +694,8 @@ function FeedCountdown({ deadline, startedAt }: { deadline: number; startedAt: n
   }} />;
 }
 
-function OfferCard({ item, ride, previewId, onPreview, sheetContainer, smart = false, smartVoice, openLocalDetails, closeLocalDetails, localDetailsOpen }: {
-  item: Order; ride: Ride; previewId: string | null; onPreview: () => void; sheetContainer?: HTMLElement | null; smart?: boolean;
+function OfferCard({ item, ride, sheetContainer, smart = false, smartVoice, openLocalDetails, closeLocalDetails, localDetailsOpen }: {
+  item: Order; ride: Ride; sheetContainer?: HTMLElement | null; smart?: boolean;
   smartVoice?: { active: boolean; toggle: () => void };
   openLocalDetails?: () => void; closeLocalDetails?: () => void; localDetailsOpen?: boolean;
 }) {
@@ -707,10 +707,9 @@ function OfferCard({ item, ride, previewId, onPreview, sheetContainer, smart = f
   const fareTrigger = useRef<HTMLButtonElement>(null);
   const workspace = sheetContainer ?? fareTrigger.current?.closest<HTMLElement>(".ride-workspace");
   const [sendingFare, setSendingFare] = useState(false);
-  const compact = !ride.drive;
   const csvOrder = Boolean(ride.replay?.shift_id);
-  const fullscreen = compact && fareInput === null;
-  const dialogContainer = compact ? workspace?.closest<HTMLElement>(".demo-device-screen") ?? workspace : workspace;
+  const fullscreen = fareInput === null;
+  const dialogContainer = workspace?.closest<HTMLElement>(".demo-device-screen") ?? workspace;
   const [closing, setClosing] = useState(false);
   useEffect(() => {
     if (!choosingFare) setClosing(false);
@@ -746,7 +745,6 @@ function OfferCard({ item, ride, previewId, onPreview, sheetContainer, smart = f
     ])].filter(price => price > 0).sort((a, b) => a - b);
     const closeSheet = () => {
       if (sendingFare || closing) return;
-      if (!closeLocalDetails && !compact) { void ride.setFarePaused(item, false); return; }
       setClosing(true);
       window.setTimeout(async () => {
         if (closeLocalDetails) closeLocalDetails();
@@ -760,8 +758,8 @@ function OfferCard({ item, ride, previewId, onPreview, sheetContainer, smart = f
           event.preventDefault();
           fareTrigger.current.focus({ preventScroll: true });
         }
-      }}><MapSheet className={`fare-picker ${compact ? "demo-order-sheet" : ""} ${fullscreen ? "demo-order-fullscreen" : ""} ${fareInput === null ? "" : "fare-manual"}`}>
-      <Dialog.Title>{fareInput === null ? (smart ? "Новый заказ" : compact ? "Заказ" : "Предложить цену") : "Своя цена"}</Dialog.Title>
+      }}><MapSheet className={`fare-picker demo-order-sheet ${fullscreen ? "demo-order-fullscreen" : ""} ${fareInput === null ? "" : "fare-manual"}`}>
+      <Dialog.Title>{fareInput === null ? (smart ? "Новый заказ" : "Заказ") : "Своя цена"}</Dialog.Title>
       {smartVoice && fullscreen && <button type="button" className="smart-order-voice" aria-label="Голосовой помощник"
         aria-pressed={smartVoice.active} onClick={smartVoice.toggle}><Mic size={17} aria-hidden="true" /></button>}
       {fullscreen ? <>
@@ -784,13 +782,7 @@ function OfferCard({ item, ride, previewId, onPreview, sheetContainer, smart = f
             <button key={price} type="button" disabled={sendingFare} onClick={() => void sendOffer(price)}>{price} ₽</button>)}
           <button type="button" disabled={sendingFare} aria-label="Ввести свою сумму" onClick={() => setFareInput("")}><Pencil size={16} /></button>
         </div>
-        {compact ? <Button type="button" variant="secondary" disabled={sendingFare} onClick={closeSheet}>{smart ? "Пропустить" : "Закрыть"}</Button> :
-        <Button type="button" variant="secondary" disabled={sendingFare} onClick={async () => {
-          if (sendingFare) return;
-          setSendingFare(true);
-          try { await ride.dismiss(item.id, item.noticeDeadline); closeLocalDetails?.(); }
-          finally { setSendingFare(false); }
-        }}>Пропустить</Button>}
+        <Button type="button" variant="secondary" disabled={sendingFare} onClick={closeSheet}>{smart ? "Пропустить" : "Закрыть"}</Button>
       </> : <form className="counter-fare-form" onSubmit={event => {
         event.preventDefault();
         if (validFare) void sendOffer(amount);
@@ -811,7 +803,7 @@ function OfferCard({ item, ride, previewId, onPreview, sheetContainer, smart = f
     </MapSheet></Dialog.Content></Dialog.Portal></Dialog.Root>;
   }
   if (smart) return sheet;
-  if (compact) return <article className="offer-card demo-order-row" data-csv-order={csvOrder || undefined}
+  return <article className="offer-card demo-order-row" data-csv-order={csvOrder || undefined}
     aria-label={`Заказ · ${item.passenger}`}>
     {sheet}
     <button ref={fareTrigger} type="button" className="demo-order-row-trigger"
@@ -829,40 +821,6 @@ function OfferCard({ item, ride, previewId, onPreview, sheetContainer, smart = f
       </span>
       <span className="demo-order-more"><EllipsisVertical size={17} aria-hidden="true" /></span>
     </button>
-  </article>;
-  return <article className="offer-card" aria-label={`Заказ · ${item.passenger}`}>
-    {sheet}
-    <div className="offer-map-row"><p className="offer-tip"><AudioLines size={13} aria-hidden="true" /><span className="sr-only">Подсказка помощника. </span>{item.reason}</p>
-      {ride.drive ? <strong className="enroute-label">Заявка по пути</strong> : <button type="button" className="offer-preview" aria-label={`Маршрут: ${item.pickup} — ${item.destination}`}
-        aria-pressed={previewId === item.id} onClick={onPreview}><Route size={13} aria-hidden="true" />Маршрут</button>}
-    </div>
-    <div className="offer-person">
-      <Portrait photo={item.photo} />
-      <div>
-        {!csvOrder && <strong>{item.passenger}</strong>}
-        <small><span className="sr-only">Откуда: </span>{item.pickup}</small>
-        <small><span aria-hidden="true"> → </span><span className="sr-only">Куда: </span>{item.destination}</small>
-      </div>
-      <div className="offer-distance"><span className="sr-only">До подачи: </span>{ride.replay?.shift_id ? "≈ " : ""}{item.minutes} мин<small>{item.distance}</small></div>
-    </div>
-    <div className="offer-fare">
-      <strong>{item.fare} ₽</strong>
-    </div>
-    <div className="order-actions">
-      {ride.earnings?.offer?.order === item.id ? (
-        <p className="offer-response" role="status">Отклик {ride.earnings.offer.price} ₽ · ждём пассажира</p>
-      ) : <>
-        <Button variant="secondary" disabled={waitingForPassenger} onClick={() => { if (canRespond()) void ride.dismiss(item.id, item.noticeDeadline); }}>{ride.drive ? "Пропустить" : "Отклонить"}</Button>
-        <Button className={deadline ? "feed-accept" : undefined} disabled={waitingForPassenger}
-          onClick={() => { if (canRespond()) void ride.respond(item); }}>
-          <span>{ride.drive && !item.noticeDeadline ? "Откликнуться" : "Принять"}</span>
-          {deadline && <FeedCountdown key={deadline} deadline={deadline} startedAt={item.feedStartedAt ?? deadline - offerLifetimeMs} />}
-        </Button>
-        <Button ref={fareTrigger} type="button" className="p-0"
-          aria-label="Предложить свою цену" title="Предложить свою цену" aria-haspopup="dialog" aria-expanded={choosingFare}
-          disabled={waitingForPassenger || sendingFare} onClick={openFare}><BanknoteArrowUp size={20} aria-hidden="true" /></Button>
-      </>}
-    </div>
   </article>;
 }
 
@@ -901,7 +859,6 @@ export function DriverOrders({ ride, mapVoice, startVoice, startSmartVoice, endV
   const pendingAction = useRef(false);
   const [expanded, setExpanded] = useState(false);
   const { showDemand } = ride;
-  const [previewId, setPreviewId] = useState<Order["id"] | null>(null);
   const [sheetContainer, setSheetContainer] = useState<HTMLDivElement | null>(null);
   const [localDetailsId, setLocalDetailsId] = useState<Order["id"] | null>(null);
   const [enRouteOpen, setEnRouteOpen] = useState(false);
@@ -933,9 +890,9 @@ export function DriverOrders({ ride, mapVoice, startVoice, startSmartVoice, endV
     .sort((first, second) => (feedRank.get(first.id) ?? -1) - (feedRank.get(second.id) ?? -1)) : displayed;
   const toast = ride.driveNotice || statusToast;
   const detailsOpen = offers.some(item => item.id === localDetailsId || item.pausedAt !== undefined);
-  const showSmart = smartEnabled && !assistantOpen && !drive && (stage === "offer" || stage === "trip") && !waitingForPassenger &&
+  const showSmart = (Boolean(drive) || smartEnabled) && !assistantOpen && (stage === "offer" || stage === "trip") && !waitingForPassenger &&
     !detailsOpen && !enRouteOpen && !chat && !prompt && toast !== "Спасибо за оценку";
-  const smartOrder = showSmart ? smartOrders[0] : undefined;
+  const smartOrder = showSmart ? (drive ? offers.find(item => item.id === drive.orderId) : smartOrders[0]) : undefined;
   const smartId = smartOrder?.id;
   const smartDeadline = smartOrder?.noticeDeadline;
   const shownNotice = ride.shownNotice;
@@ -966,16 +923,11 @@ export function DriverOrders({ ride, mapVoice, startVoice, startSmartVoice, endV
     pullStart.current = null;
     void refreshOrders();
   }
-  const renderCard = (item: Order) => <OfferCard key={item.id} item={item} ride={ride} previewId={previewId}
+  const renderCard = (item: Order) => <OfferCard key={item.id} item={item} ride={ride}
     sheetContainer={sheetContainer}
     openLocalDetails={item.feedDeadline ? undefined : () => setLocalDetailsId(item.id)}
     closeLocalDetails={item.feedDeadline ? undefined : () => setLocalDetailsId(null)}
-    localDetailsOpen={!item.feedDeadline && localDetailsId === item.id}
-    onPreview={() => setPreviewId(current => current === item.id ? null : item.id)} />;
-  const preview = stage === "offer" && !drive ? displayed.find(item => item.id === previewId) : undefined;
-  useEffect(() => {
-    if (ride.onRide || drive) { setPreviewId(null); }
-  }, [ride.onRide, drive?.startedAt]);
+    localDetailsOpen={!item.feedDeadline && localDetailsId === item.id} />;
   const switchLabel = showDemand ? "Вернуться в ленту" : "Открыть карту спроса";
   const SwitchIcon = showDemand ? ClipboardList : MapPinned;
   const assistant = <MapAssistant mapVoice={mapVoice} startVoice={startVoice} endVoice={endVoice} openChat={openChat} wakePhrase={wakePhrase}>
@@ -1066,14 +1018,14 @@ export function DriverOrders({ ride, mapVoice, startVoice, startSmartVoice, endV
             : <DemandView mapControls={assistant} instruction={ride.mapInstruction} onTarget={ride.rememberDistrict}
                 onPlan={(weekday, hour) => void ride.command({ action: "demand_plan", weekday, hour })}
                 onDepart={district => { void ride.command({ action: "demand_depart", district }); }} />}
-        </section> : <>{(!feedVisible || drive) && <OrderMap ride={ride} preview={preview} />}
+        </section> : <>{(!feedVisible || drive) && <OrderMap ride={ride} />}
           {ride.onRide && <TripStatus ride={ride} />}{assistant}</>}
       </div>
       {showSmart && (
         <SmartNotifications items={smartOrder ? [smartOrder] : []} renderCard={item => (
-          <OfferCard smart item={item} ride={ride} previewId={null} onPreview={() => {}} sheetContainer={sheetContainer}
+          <OfferCard smart item={item} ride={ride} sheetContainer={sheetContainer}
             smartVoice={{ active: Boolean(mapVoice), toggle: mapVoice ? endVoice : startSmartVoice }}
-            closeLocalDetails={() => ride.dismissSmartOrder(item)} />
+            closeLocalDetails={() => drive ? void ride.dismiss(item.id, item.noticeDeadline) : ride.dismissSmartOrder(item)} />
         )} />
       )}
       {drive && <MapSheet className="district-drive-sheet" aria-label="Маршрут в район"><div className="district-drive-bar">
@@ -1090,7 +1042,7 @@ export function DriverOrders({ ride, mapVoice, startVoice, startSmartVoice, endV
         <Button className="ride-next" disabled={submitting} onClick={() => trip ? void changePrompt("request_finish") : void submitStage("advance")}>
           {trip ? "Завершить поездку" : stage === "waiting" ? "Начать поездку" : "Я на месте"}
         </Button>
-      </MapSheet> : (!showDemand || drive) && (!drive || displayed.length > 0) && <div className="order-feed"
+      </MapSheet> : !showDemand && !drive && <div className="order-feed"
         role="region" aria-label="Предложения пассажиров" tabIndex={feed.length > 2 ? 0 : undefined}
         onTouchStart={!drive ? event => {
           pullStart.current = event.currentTarget.scrollTop <= 0 && event.touches.length === 1 ? event.touches[0].clientY : null;
