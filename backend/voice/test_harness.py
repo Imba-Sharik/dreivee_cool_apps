@@ -8,8 +8,10 @@ from uuid import uuid4
 from django.test import TestCase
 
 from .demo_api import demo_events, run_demo
-from .demo_intent import can_confirm_early
+from .demo_intent import can_confirm_early, first_phrase
+from .demo_ride import initial_state
 from .harness import ObservationTool
+from .models import DemoRide
 
 
 def tool_call(name, arguments="{}", call_id="call_1"):
@@ -25,6 +27,18 @@ class HarnessTests(TestCase):
 
     def turn(self):
         return run_demo(self.context, transcript="Что сейчас доступно?")
+
+    def test_generic_model_refusal_becomes_pickup_hint(self, openai):
+        DemoRide.objects.create(pk=self.context["session"], state={**initial_state(), "stage": "pickup", "order": "market"})
+        output = json.dumps({"text": "На этом этапе команда недоступна.",
+                             "tts_text": "[дружелюбно] На этом этапе команда недоступна."}, ensure_ascii=False)
+        openai.return_value.responses.create.return_value = SimpleNamespace(status="completed", output=[], output_text=output)
+        self.assertIsNone(first_phrase(json.dumps({"tts_text": "[дружелюбно] На этом этапе команда недоступна."},
+                                                  ensure_ascii=False)))
+        result = self.turn()
+        self.assertIn("скажи «Я на месте»", result["answer"])
+        self.assertEqual(result["state"]["stage"], "pickup")
+        self.assertTrue(result["audio_url"].endswith(".mp3"))
 
     def test_unregistered_tool_cannot_execute(self, openai):
         create = openai.return_value.responses.create

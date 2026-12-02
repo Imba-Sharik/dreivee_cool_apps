@@ -176,6 +176,9 @@ class DemoThrottle(AnonRateThrottle):
 
 
 def result(ride, answer, status="ok", speech=None, audio_url=None, *, end_conversation=False, log_details=None, smart_enabled=None):
+    if status == "ok" and not audio_url and not end_conversation:
+        prepared, audio_url = select_clip(speech or answer, {})
+        speech = prepared or speech
     state = ride.state
     orders = order_book(state)
     dismissed = state.get("dismissed_notices", {})

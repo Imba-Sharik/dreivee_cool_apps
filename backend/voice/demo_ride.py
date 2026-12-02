@@ -12,6 +12,8 @@ ORDERS = {
 }
 ACTIVE = ("pickup", "waiting", "trip")
 ORDER_IDS = tuple(ORDERS)
+PICKUP_HINT = "Сейчас едем к пассажиру. Когда подъедешь, скажи «Я на месте»."
+PAUSED_HINT = "Смена на паузе. Выбери «Свободен»."
 
 
 def order_book(state):
@@ -122,7 +124,7 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, ne
             return "Автоотклики на паузе. Назовите минимальную цену или время подачи."
         return "Автоотклик доступен. Чтобы запустить его, скажи «Включи автоотклик»."
     if state.get("work_state") and action in ("earnings_configure", "accept", "bid"):
-        return "Смена завершена. Начни заново." if state["work_state"] == "ended" else "Смена на паузе. Выбери «Свободен»."
+        return next_step_reply(state)
     if action == "earnings_step":
         return earnings.advance(state, orders, cmd.get("order"), origin, destination_zone)
     if action in ("earnings_configure", "earnings_clarify", "earnings_stop"):
@@ -274,13 +276,24 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, ne
     if action == "cancel":
         state.update(draft=None, pending=None)
         return "Отменено."
-    if stage == "offer" and mode["offer"]:
+    return next_step_reply(state)
+
+
+def next_step_reply(state):
+    if state.get("work_state") == "ended":
+        return "Смена завершена. Начни заново."
+    if state.get("work_state") == "paused":
+        return PAUSED_HINT
+    stage = state["stage"]
+    if stage == "offer" and state.get("earnings", {}).get("offer"):
         return "Отклик уже отправлен. Ждём подтверждения пассажира."
     if stage == "pickup":
-        return "Сейчас едем к пассажиру. Когда подъедешь, скажи «Я на месте»."
+        return PICKUP_HINT
     if stage == "waiting":
         return "Прибытие уже отмечено. Когда пассажир сядет, скажи «Начни поездку»."
     if stage == "trip":
+        if state.get("trip_prompt") == "finish":
+            return "Скажи «Да», если поездка завершена, или «Нет», чтобы продолжить."
         return "Поездка уже началась. Когда довезёшь пассажира, скажи «Заверши поездку»."
     if stage == "completed":
         return "Поездка завершена. Назови число звёзд или скажи «Пропусти оценку»."

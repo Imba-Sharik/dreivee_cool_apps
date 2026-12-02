@@ -25,7 +25,7 @@ class AssistantReplyTests(SimpleTestCase):
 
         self.assertEqual(assistant_answer("Далеко подавать?"), {
             "answer": "Подача — 800 м.",
-            "tts_text": "[спокойно] Подача — восемьсот метров.",
+            "tts_text": "Подача — восемьсот метров.",
             "status": "ok",
         })
         output_format = create.call_args.kwargs["text"]["format"]

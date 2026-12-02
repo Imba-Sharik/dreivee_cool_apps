@@ -8,8 +8,9 @@ from openai import APIError
 
 from . import demand, earnings, harness, prompt_profiles, work_area
 from .driver_tools import COMMAND_SCHEMAS, schemas_for_orders
-from .demo_ride import order_book, recommendation_options
+from .demo_ride import next_step_reply, order_book, recommendation_options
 from .llm_service import AssistantUnavailable, REPLY_FORMAT, get_openai_client, reasoning_options, system_instructions
+from .synthesis import spoken_text
 
 
 def normalize(text):
@@ -259,6 +260,12 @@ SPEECH_FIRST_FORMAT = {
 }
 
 
+GENERIC_UNAVAILABLE = re.compile(
+    r"\b(?:на этом этапе (?:эта )?команда недоступна|команда недоступна на этом этапе)\b"
+    r"|^\s*(?:эта )?команда недоступна[.!]?\s*$", re.I,
+)
+
+
 def first_phrase(output):
     field = re.match(r'^\s*\{\s*"tts_text"\s*:\s*', output)
     if not field:
@@ -275,8 +282,10 @@ def first_phrase(output):
             speech = json.loads(raw[:boundary.end()] + '"')
         except ValueError:
             return None
-    if isinstance(speech, str) and speech.strip():
-        return re.split(r'(?<=[.!?…])\s+', speech.strip(), maxsplit=1)[0]
+    if isinstance(speech, str) and (speech := spoken_text(speech)):
+        phrase = re.split(r'(?<=[.!?…])\s+', speech, maxsplit=1)[0]
+        if not GENERIC_UNAVAILABLE.search(phrase):
+            return phrase
 
 
 def log_model_usage(response, request_id, profile, ttft_ms=None, first_phrase_ms=None):
@@ -443,6 +452,9 @@ def interpret(text, state, history, streaming, request_id):
                 raise AssistantUnavailable("Bid does not match the driver's request")
         if cmd and cmd["action"] == "recommend":
             cmd = yield from prepare_recommendation(phrase, state, use_model=False, request_id=request_id)
+        if cmd is None and reply and any(GENERIC_UNAVAILABLE.search(value) for value in reply.values()):
+            hint = next_step_reply(state)
+            reply = {"text": hint, "tts_text": hint}
         return cmd, reply
     except (APIError, OSError, ValueError, AssistantUnavailable) as exc:
         raise AssistantUnavailable() from exc
