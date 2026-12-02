@@ -37,10 +37,14 @@ def available_order_ids(state, route_order=None):
                  or state["orders"][key].get("notification_expires_at_ms") != dismissed[key])]
 
 
-def ranked_offers(order_ids, orders, mode, origin):
+def matches_destination_zone(order, destination_zone):
+    return destination_zone is None or str(order.get("dropoff_area")) == str(destination_zone)
+
+
+def ranked_offers(order_ids, orders, mode, origin, destination_zone=None):
     candidates = []
     for key in order_ids:
-        if key in orders:
+        if key in orders and matches_destination_zone(orders[key], destination_zone):
             terms = offer_terms(orders[key], mode, origin)
             if terms:
                 hourly, price = terms

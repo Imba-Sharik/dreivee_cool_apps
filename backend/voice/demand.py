@@ -1,7 +1,9 @@
 """District demand and hourly recommendations from the map's demo history."""
 import json
 import re
+from datetime import date
 from pathlib import Path
+from . import shift_planning
 
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "frontend/app/shift/data"
@@ -26,7 +28,10 @@ def local_intent(phrase, state):
         r"(?: и где (?:будет|ждать) больше заказов)?", phrase
     ):
         return {"action": "demand_events"}
-    plan = re.fullmatch(PLAN_QUESTION + PLAN_FILTERS, phrase)
+    prompt = re.sub(r"\bсегодня\b", "", phrase)
+    prompt = " ".join(prompt.split())
+    question = rf"(?:{PLAN_QUESTION}|когда и где (?:мне )?выйти на линию|где (?:мне )?выйти на линию)"
+    plan = re.fullmatch(question + PLAN_FILTERS, prompt)
     previous = state.get("demand") or {}
     if not plan and previous.get("action") == "demand_plan" and phrase.startswith("а в"):
         plan = re.fullmatch("а" + PLAN_FILTERS, phrase)
@@ -34,7 +39,7 @@ def local_intent(phrase, state):
         weekday = DAY_NAMES.index(plan["day"]) if plan["day"] else None
         if phrase.startswith("а в") and weekday is None:
             weekday = previous.get("weekday")
-        return {"action": "demand_plan", "weekday": weekday,
+        return {"action": "demand_plan", "weekday": weekday, "today": "сегодня" in phrase,
                 "hour": int(plan["hour"]) if plan["hour"] is not None else None}
     if re.fullmatch(r"(?:отмени|отменить|сбрось) (?:этот )?маршрут(?: в район)?", phrase):
         return {"action": "demand_cancel_route"}
@@ -61,22 +66,55 @@ def local_intent(phrase, state):
 
 def plan_earnings(state, cmd, sequence):
     day, hour = cmd.get("weekday"), cmd.get("hour")
-    days = range(len(DAY_NAMES)) if day is None else (day,)
+    now = shift_planning.clock(state)
+    today = cmd.get("today", False)
+    if today:
+        day = now.weekday()
+    shift = state.get("replay") or {}
+    csv_shift = bool(shift.get("shift_id"))
+    counts, new_orders = shift_planning.visible_pickups(state, now)
     slots = (
-        (weekday, name, FIRST_HOUR + index, (rate * HISTORY["weekdayPercent"][weekday] + 500) // 1000 * 10)
-        for weekday in days
+        (weekday, name, FIRST_HOUR + index, (rate * HISTORY["weekdayPercent"][weekday] + 500) // 1000 * 10,
+         zone["typicalOrders"][index])
+        for weekday in range(len(DAY_NAMES))
         for name, zone in DISTRICTS.items()
         for index, rate in enumerate(zone["rates"])
-        if hour is None or FIRST_HOUR + index == hour
     )
-    best = max(slots, key=lambda slot: slot[3], default=None)
+    if csv_shift:
+        slots = shift_planning.archive_slots(date.fromisoformat(shift["start"][:10]))
+    best = shift_planning.choose(slots, day, hour, now, counts, today)
     if best is None:
-        return "На этот час нет истории заработка в демоданных."
-    weekday, name, start, rate = best
+        if not shift:
+            return "На этот час нет истории заработка в демоданных."
+        answer = ("Для этого времени мало истории завершённых смен." if csv_shift
+                  else "На этот час нет истории заработка в демоданных.")
+        name = ""
+        if counts and day in (None, now.weekday()) and hour in (None, now.hour):
+            name, count = counts.most_common(1)[0]
+            answer += f" {name}. Видимых заказов сейчас — {count}."
+        state["demand"] = dict(action="demand_plan", sequence=sequence, period=0,
+                               district=name if csv_shift else "", plan_text=answer)
+        if day is not None:
+            state["demand"]["weekday"] = day
+        if hour is not None:
+            state["demand"]["hour"] = hour
+        return answer
+    weekday, name, start, rate, typical_orders = best
     state["demand"] = dict(action="demand_plan", sequence=sequence, period=0,
                            district=name, weekday=weekday, hour=start)
     preposition = "Во" if weekday == 1 else "В"
-    return f"{preposition} {DAY_NAMES[weekday]} с {start} до {start + 1} в районе «{name}» обычно около {rate} рублей в час."
+    if csv_shift:
+        answer = f"{preposition} {DAY_NAMES[weekday]} в {start}:00 — {name.lower()}. По таким сменам около {rate} рублей в час."
+    else:
+        answer = f"{preposition} {DAY_NAMES[weekday]} с {start} до {start + 1} в районе «{name}» обычно около {rate} рублей в час."
+    if (weekday, start) == (now.weekday(), now.hour) and counts[name]:
+        if typical_orders is not None and new_orders[name] > typical_orders:
+            answer += f" Новых заказов уже {new_orders[name]}, обычно за час — {typical_orders:g}."
+        else:
+            answer += f" Видимых заказов сейчас — {counts[name]}."
+    if shift:
+        state["demand"]["plan_text"] = answer
+    return answer
 
 
 def show_upcoming_event(state, sequence):
@@ -113,6 +151,9 @@ def apply(state, cmd, context):
         return "Вы уже едете в район. Сначала завершите или отмените маршрут."
     if action == "demand_plan":
         return plan_earnings(state, cmd, previous.get("sequence", 0) + 1)
+    if (action == "demand_depart" and not cmd.get("district") and previous.get("action") == "demand_plan"
+            and previous.get("district", "").startswith("Зона ")):
+        return "Для этой зоны в CSV нет координат маршрута."
     if action == "demand_events":
         return show_upcoming_event(state, previous.get("sequence", 0) + 1)
     period = cmd.get("period", context.get("map_period", previous.get("period", 0)))

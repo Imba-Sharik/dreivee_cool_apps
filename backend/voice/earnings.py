@@ -141,7 +141,7 @@ def configure(mode, cmd, available, origin):
     return ("Автоотклик включён. " + ", ".join(summary).capitalize() + ". " + location).strip()
 
 
-def advance(state, orders, order_id=None, origin=work_area.DRIVER_START):
+def advance(state, orders, order_id=None, origin=work_area.DRIVER_START, destination_zone=None):
     mode = state["earnings"]
     visible = state["visible"]
     if state["stage"] != "offer":
@@ -167,7 +167,7 @@ def advance(state, orders, order_id=None, origin=work_area.DRIVER_START):
     if state.get("work_state") or not mode["enabled"] or not visible or (order_id and order_id not in visible):
         return ""
     candidates = order_scoring.available_order_ids(state, order_id)
-    ranked = order_scoring.ranked_offers(candidates, orders, mode, origin)
+    ranked = order_scoring.ranked_offers(candidates, orders, mode, origin, destination_zone)
     if not ranked:
         return ""
     target, _, price = ranked[0]

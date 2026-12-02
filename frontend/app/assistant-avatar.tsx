@@ -6,7 +6,6 @@ import { useId } from "react";
 const animations = {
   idle: "idle",
   listening: "listening",
-  transcribing: "reading",
   thinking: "idle",
   speaking: "streaming",
 } as const;
@@ -34,10 +33,8 @@ function ThinkingHand() {
 export function AssistantAvatar({ state = "idle", large = false, paused = false }: {
   state?: AvatarState; large?: boolean; paused?: boolean;
 }) {
-  const processing = state === "transcribing" || state === "thinking";
-
   return <span className="voice-orb" data-avatar-state={state} aria-hidden="true">
-    <Character state={animations[state]} lookAt={!paused && processing ? thinkingGaze : undefined}
+    <Character state={animations[state]} lookAt={!paused && state === "thinking" ? thinkingGaze : undefined}
       size={large ? 180 : 42} style={{ width: "100%", height: "100%" }}
       paused={paused} settleAfterMs={state === "thinking" ? 500 : state === "idle" ? 3500 : 0} />
     {!paused && state === "listening" &&

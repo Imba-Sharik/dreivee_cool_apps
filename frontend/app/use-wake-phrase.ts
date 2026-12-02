@@ -62,13 +62,13 @@ async function detect(frames: Int16Array[], signal: AbortSignal, csrfToken: stri
 export function useWakePhrase(blocked: boolean, onWake: () => void) {
   const [status, setStatus] = useState<"off" | "starting" | "listening" | "error">("off");
   const [available, setAvailable] = useState(false);
-  const enabled = useRef(true);
+  const [enabled, setEnabled] = useState(true);
   const release = useRef<(() => void) | null>(null);
   const csrfToken = useRef<string | null>(null);
   const wake = useRef(onWake);
   useEffect(() => { wake.current = onWake; }, [onWake]);
   const resume = useEffectEvent(() => {
-    if (available && enabled.current && !document.hidden && !release.current) void start();
+    if (available && enabled && !document.hidden && !release.current) void start();
   });
 
   function stop() {
@@ -109,12 +109,12 @@ export function useWakePhrase(blocked: boolean, onWake: () => void) {
   }, [available, blocked]);
 
   async function toggle() {
-    if (release.current) {
-      enabled.current = false;
+    if (enabled && status !== "error") {
+      setEnabled(false);
       stop();
       return;
     }
-    enabled.current = true;
+    setEnabled(true);
     await start();
   }
 
@@ -212,5 +212,5 @@ export function useWakePhrase(blocked: boolean, onWake: () => void) {
     }
   }
 
-  return { available, status, toggle };
+  return { available, enabled, status, toggle };
 }

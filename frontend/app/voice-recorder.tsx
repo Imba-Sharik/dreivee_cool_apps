@@ -18,6 +18,7 @@ import { endsConversation, farewell, farewellClip, waitForFarewell } from "./con
 import { DriverOrders, useDemoRide, type ReplaySession, type Ride } from "./demo-order";
 import greetings from "../public/voice/greetings.json";
 import modeReplies from "../public/voice/mode-replies.json";
+import { findRouteDestination, type RouteDestination } from "./ride-routes";
 import driverPhoto from "./portraits/driver.jpg";
 import yanPhoto from "./portraits/market-passenger.jpg";
 import igorPhoto from "./portraits/support-1.jpg";
@@ -66,6 +67,8 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
   const [error, setError] = useState("");
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [compactVoice, setCompactVoice] = useState(false);
+  const [enRouteDestination, setEnRouteDestination] = useState<RouteDestination | null>(null);
+  const awaitingRouteDestination = useRef(false);
   const [endingConversation, setEndingConversation] = useState(false);
   const greetingIndex = useRef(0);
   const [introduced, setIntroduced] = useState(false);
@@ -86,7 +89,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     const timer = window.setTimeout(() => setStatusToast(""), 2600);
     return () => window.clearTimeout(timer);
   }, [statusToast]);
-  const ride = useDemoRide(apiOrigin, replaySession, { smartEnabled: free, showFeed: driverTab === 0 && filter !== "Курьер" });
+  const ride = useDemoRide(apiOrigin, replaySession, { smartEnabled: free, showFeed: driverTab === 0 && filter !== "Курьер", enRouteDestination });
   const introKey = ride.sessionId && `drive-mode-intro-${ride.sessionId}`;
   useEffect(() => {
     if (!introKey) return;
@@ -246,7 +249,39 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
       </CircleDollarSign>
     )}
   </button>;
-  function sendDriverReply(text: string, context = ride.context(), timing?: VoiceTiming) {
+  async function sendDriverReply(text: string, context = ride.context(), timing?: VoiceTiming) {
+    const command = text.toLowerCase().trim().replace(/[.!?]+$/u, "");
+    const cancelRoute = /^(?:отмени|выключи|отключи|сними|останови) (?:поиск |фильтр )?(?:заказов|заказы) по пути$/u.test(command);
+    const routeRequest = /^(?:найди|найти|ищи|покажи|включи поиск) заказы по пути(?:\s+(.+))?$/u.exec(command);
+    const routeWithZone = /^еду в (зону .+?)[,.]? (?:найди|ищи|покажи) заказы по пути$/u.exec(command);
+    const startRoute = routeRequest ?? routeWithZone;
+    if (cancelRoute || startRoute || awaitingRouteDestination.current) {
+      const destinationName = startRoute ? startRoute[1]?.replace(/^(?:до|к|в|на)\s+/u, "") : command;
+      const byZone = Boolean(ride.replay?.shift_id);
+      const destination = destinationName && findRouteDestination(destinationName, byZone);
+      let reply: { text: string; url?: string };
+      if (cancelRoute) {
+        awaitingRouteDestination.current = false;
+        setEnRouteDestination(null);
+        reply = modeReplies.route_off;
+      } else if (ride.drive || ride.stage !== "offer" || ride.replayEnded) {
+        awaitingRouteDestination.current = false;
+        reply = { text: "Поиск по пути доступен между поездками." };
+      } else if (destination) {
+        awaitingRouteDestination.current = false;
+        setEnRouteDestination(destination);
+        reply = modeReplies.route_on;
+      } else {
+        awaitingRouteDestination.current = true;
+        reply = byZone
+          ? { text: destinationName ? "Не поняла номер зоны. Повторите его." : "В какую зону вы едете? Назовите её номер." }
+          : destinationName ? modeReplies.route_unknown : modeReplies.route_destination;
+      }
+      conversation.announce(reply.text, reply.text, reply.url);
+      timing?.answerReady();
+      if (active) await play(reply.text, undefined, timing, reply.url);
+      return;
+    }
     const claim = adviceReply.current;
     adviceReply.current = null;
     return conversation.send(text, claim ? context.then(value => ({ ...value, advice_claim: claim })) : context, timing);
@@ -406,7 +441,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
   const voiceStatus = transcribing ? "Распознаю речь…" : speaking ? "Отвечаю" : processing ? "Готовлю ответ" :
     muted ? "Микрофон выключен" : input.manual ? "Скажите команду и нажмите «Отправить»" :
       input.connected ? "Слушаю вас" : "Включаем микрофон…";
-  const avatarState = !active ? "idle" : speaking ? "speaking" : transcribing ? "transcribing" : processing ? "thinking" :
+  const avatarState = !active ? "idle" : speaking ? "speaking" : processing ? "thinking" :
     listening && input.connected ? "listening" : "idle";
 
   function toggleMic() {
@@ -417,6 +452,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
 
   function changeView(next: VoiceView) {
     if (next === "chat") {
+      awaitingRouteDestination.current = false;
       adviceReply.current = null;
       setCompactVoice(false);
       setChoosingMode(false);
@@ -526,6 +562,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
               wakePhrase={wakePhrase}
               smartEnabled={free} courierOnly={filter === "Курьер"} panel={driverPanel} statusToast={showDriverChrome ? statusToast : undefined}
               showEnRoute={showDriverChrome && driverTab === 0}
+              enRouteDestination={enRouteDestination} setEnRouteDestination={setEnRouteDestination}
               onMapViewChange={() => setDriverTab(0)}
               mapVoice={active && !assistantOpen ? {
                 expanded: !compactVoice, expand: () => setCompactVoice(false),

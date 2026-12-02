@@ -1,12 +1,39 @@
+from datetime import date, datetime
 from unittest.mock import patch
 from uuid import uuid4
 
 from django.test import TestCase
 
 from .demo_api import run_demo
+from . import demand, shift_planning
 
 
 class DemandTests(TestCase):
+    def test_baseline_weights_each_shift_once_and_excludes_unfinished_cohorts(self):
+        first, second, cutoff = (date(2025, 12, n) for n in (5, 12, 19))
+        cohorts = [(first, first, 18, "Зона 7", (100, 200, 300, 400), 8),
+                   (second, second, 18, "Зона 7", (3000,), 10),
+                   (cutoff, second, 18, "Зона 7", (4000, 5000), 10)]
+        with patch.object(shift_planning, "archive_cohorts", return_value=cohorts):
+            self.assertEqual(shift_planning.archive_slots.__wrapped__(cutoff),
+                             [(4, "Зона 7", 18, 300, 9)])
+
+    def test_csv_planning_uses_historical_rate_and_unique_observed_pickups(self):
+        slots = [(4, "Зона 12", 18, 800, 2), (4, "Зона 7", 18, 780, 1)]
+        state = {"replay": {"shift_id": -1, "start": "2026-11-27 17:59:00"},
+                 "visible": ["1", "2"], "feed_ids": ["1", "2"], "notification_ids": ["1"],
+                 "orders": {key: {"pickup_area": 7, "created_offset": 65} for key in ("1", "2")}}
+        with patch.object(shift_planning, "clock", return_value=datetime(2026, 11, 27, 18, 5)), \
+             patch.object(shift_planning, "archive_slots", return_value=slots) as history:
+            answer = demand.plan_earnings(state, {"weekday": 4, "hour": 18}, 1)
+            history.assert_called_once_with(date(2026, 11, 27))
+            self.assertIn("зона 7", answer)
+            self.assertIn("780 рублей", answer)
+            self.assertIn("Новых заказов уже 2", answer)
+            self.assertEqual(state["demand"]["plan_text"], answer)
+            state["orders"]["2"]["created_offset"] = 0
+            self.assertNotIn("обычно за час", demand.plan_earnings(state, {"today": True}, 2))
+
     def setUp(self):
         self.session = uuid4()
         self.revision = 0

@@ -321,7 +321,7 @@ def prepare_recommendation(text, state, *, use_model, request_id, streaming=Fals
 
     origin = state.get("driver_position", work_area.DRIVER_START)
     candidates, _ = recommendation_options(
-        state, cmd, origin, state.get("district_drive"), state.get("enroute_order")
+        state, cmd, origin, state.get("district_drive"), state.get("enroute_order"), state.get("destination_zone")
     )
     if not candidates:
         return cmd

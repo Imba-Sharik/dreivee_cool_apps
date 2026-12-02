@@ -370,6 +370,8 @@ components:
     DemandSelection:
       type: object
       properties:
+        plan_text:
+          type: string
         sequence:
           type: integer
         action:
@@ -472,6 +474,10 @@ components:
     DemoCommandRequestRequest:
       type: object
       properties:
+        destination_zone:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
         driver_position:
           type: array
           items:
@@ -571,6 +577,10 @@ components:
     DemoContextRequest:
       type: object
       properties:
+        destination_zone:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
         driver_position:
           type: array
           items:
