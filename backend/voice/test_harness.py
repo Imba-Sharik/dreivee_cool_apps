@@ -46,7 +46,7 @@ class HarnessTests(TestCase):
 
     def test_conversational_request_enables_auto_replies(self, openai):
         create = openai.return_value.responses.create
-        create.return_value = tool_call("earnings_configure", '{"min_fare":600,"max_pickup":null,"max_pickup_m":null,"work_area":null,"home_direction":null}')
+        create.return_value = tool_call("earnings_configure", '{"min_fare":600,"max_pickup":null,"max_pickup_m":null,"work_area":null,"home_direction":null,"city_only":null}')
         result = run_demo(self.context, transcript="Давай ты сама будешь откликаться от шестисот рублей.")
         self.assertTrue(result["state"]["earnings"]["enabled"])
         self.assertEqual(result["state"]["earnings"]["min_fare"], 600)
@@ -175,7 +175,7 @@ class HarnessTests(TestCase):
 
     def test_model_cannot_start_with_invalid_limit(self, openai):
         create = openai.return_value.responses.create
-        create.return_value = tool_call("earnings_configure", '{"min_fare":-500,"max_pickup":null,"max_pickup_m":null,"work_area":null,"home_direction":null}')
+        create.return_value = tool_call("earnings_configure", '{"min_fare":-500,"max_pickup":null,"max_pickup_m":null,"work_area":null,"home_direction":null,"city_only":null}')
         result = self.turn()
         self.assertFalse(result["state"]["earnings"]["enabled"])
         self.assertTrue(result["state"]["earnings"]["configuring"])
