@@ -1106,3 +1106,5 @@
   .phone-compose { gap: 5px; padding-inline: 8px; }
   .phone-compose input { padding-inline: 9px; font-size: 1rem; }
 }
+.driver-voice-setting { display: grid; gap: 8px; padding: 12px 0; font-size: .875rem; }
+.driver-voice-setting p { line-height: 1.35; }

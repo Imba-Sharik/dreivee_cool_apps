@@ -19,7 +19,7 @@ async function setup(t, options = {}) {
   t.after(async () => { await page.close(); assert.deepEqual(errors, []); });
   page.setDefaultTimeout(6000);
   page.setDefaultNavigationTimeout(30000);
-  await page.addInitScript(({ slowPermission, denied, holdSpeech, realPlayer }) => {
+  await page.addInitScript(({ slowPermission, denied, holdSpeech, realPlayer, cabinBackground }) => {
     window.tracks = [];
     window.requests = 0;
     window.playedSources = [];
@@ -32,6 +32,17 @@ async function setup(t, options = {}) {
       const context = window.testAudio ??= new AudioContext();
       await context.resume();
       const destination = context.createMediaStreamDestination();
+      if (cabinBackground) {
+        for (const hz of [196, 247, 294]) {
+          const note = context.createOscillator();
+          const volume = context.createGain();
+          volume.gain.value = 0.012;
+          note.frequency.value = hz;
+          note.connect(volume).connect(destination);
+          note.start();
+        }
+        window.testMic = destination;
+      }
       const tone = context.createOscillator();
       const gain = context.createGain();
       gain.gain.value = 0;
@@ -406,6 +417,139 @@ async function speak(page) {
   await page.waitForTimeout(650);
   await page.evaluate(() => { window.level.value = 0; });
 }
+
+test("noisy cabin ignores an unaddressed bid, then sends the addressed bid once", async t => {
+  const page = await setup(t, { startOnMap: true, waitForAvatar: true, cabinBackground: true });
+  const commands = [];
+  let recognized = "Ставь 700";
+  await page.route("**/api/voice/transcribe/**", route => route.fulfill({
+    json: { transcript: recognized, model: "test", stt_latency_ms: 20 },
+  }));
+  await page.route("**/api/voice/answer/**", async route => {
+    commands.push(route.request().postDataJSON().transcript);
+    await route.fulfill({ json: { status: "ok", answer: "Предложение отправлено." } });
+  });
+  await page.getByRole("button", { name: "Настройки", exact: true }).click();
+  await page.getByRole("checkbox", { name: /Шумный салон/ }).check();
+  await page.getByRole("button", { name: "Закрыть", exact: true }).click();
+  await page.locator(".assistant-entry").click();
+  const hint = page.getByText("Начните с «Драйви»", { exact: true });
+  await hint.waitFor();
+  async function utterance() {
+    await page.waitForTimeout(350);
+    await page.evaluate(async () => {
+      const context = window.testAudio;
+      const clip = await fetch("/voice/af8558060c81b32be5416e9f.mp3");
+      const voice = context.createBufferSource();
+      voice.buffer = await context.decodeAudioData(await clip.arrayBuffer());
+      voice.connect(window.testMic);
+      await new Promise(resolve => { voice.onended = resolve; voice.start(); });
+      voice.disconnect();
+    });
+  }
+  const ignored = page.waitForRequest(req => req.url().includes("/voice/timing/") && req.postDataJSON().outcome === "cancelled");
+  await utterance();
+  await ignored;
+  assert.deepEqual(commands, []);
+  recognized = "Драйви, ставь 550";
+  const answer = page.waitForResponse(res => res.url().includes("/voice/answer/"));
+  await hint.waitFor();
+  await utterance();
+  await answer;
+  assert.deepEqual(commands, ["ставь 550"]);
+});
+
+test("driver voice enrollment gates the full microphone turn and survives reload", async t => {
+  const page = await setup(t, { startOnMap: true, waitForAvatar: true });
+  const settings = page.getByRole("button", { name: "Настройки", exact: true });
+  const close = page.getByRole("button", { name: "Закрыть", exact: true });
+  const commands = [];
+  let probes = 0;
+  let plainUploads = 0;
+  await page.route("**/api/voice/transcribe/**", route => { plainUploads++; return route.abort(); });
+  await page.route("**/api/voice/driver/**", route => {
+    const payload = route.request().postDataBuffer();
+    assert.ok(payload.includes(Buffer.from("RIFF")));
+    if (!payload.includes(Buffer.from('name="profile"'))) {
+      return route.fulfill({ json: { decision: "enrolled", profile: "test-profile" } });
+    }
+    assert.ok(payload.includes(Buffer.from("test-profile")));
+    probes++;
+    return route.fulfill({ json: probes === 1 ? { decision: "uncertain" } :
+      { decision: "matched", transcript: probes === 2 ? "Погода сегодня хорошая. Бери." : "Ставь 550",
+        speech_overlap: probes === 2, stt_latency_ms: 10 } });
+  });
+  await page.route("**/api/voice/answer/**", route => {
+    const { demo, transcript, history } = route.request().postDataJSON();
+    if (demo.speech_overlap) {
+      assert.equal(transcript, "Погода сегодня хорошая. Бери.");
+      return route.fulfill({ json: { status: "ok", answer: "Слышу несколько голосов. Повторите команду, пожалуйста." } });
+    }
+    assert.ok(history.every(turn => !turn.content.includes("Бери.")));
+    commands.push(transcript);
+    return route.fulfill({ json: { status: "ok", answer: "Предложение отправлено." } });
+  });
+  await settings.click();
+  await page.getByRole("checkbox", { name: /Шумный салон/ }).check();
+  await page.getByRole("button", { name: "Записать мой голос" }).click();
+  const remove = page.getByRole("button", { name: "Удалить голосовой профиль" });
+  await remove.waitFor({ timeout: 16000 });
+  await page.reload();
+  await settings.click();
+  await remove.waitFor();
+  await close.click();
+  await page.locator(".assistant-entry").click();
+  await page.getByText("Слушаю водителя", { exact: true }).waitFor();
+  async function say() {
+    await page.waitForTimeout(300);
+    await page.evaluate(() => { window.level.value = 0.4; });
+    await page.waitForTimeout(650);
+    await page.evaluate(() => { window.level.value = 0; });
+  }
+  await say();
+  await page.getByText("Голос не подтверждён", { exact: true }).waitFor();
+  assert.deepEqual(commands, []);
+  const mixed = page.waitForResponse(res => res.url().includes("/voice/answer/"));
+  await say();
+  await mixed;
+  await page.getByText("Слушаю водителя", { exact: true }).waitFor();
+  assert.deepEqual(commands, []);
+  const answered = page.waitForResponse(res => res.url().includes("/voice/answer/"));
+  await say();
+  await answered;
+  assert.deepEqual(commands, ["Ставь 550"]);
+  assert.equal(plainUploads, 0);
+  await settings.click();
+  await remove.click();
+  await page.getByRole("button", { name: "Записать мой голос" }).waitFor();
+  assert.equal(await page.evaluate(() => localStorage.getItem("drive-driver-voice-campplus-v1")), null);
+});
+
+test("lost transcription upload asks to repeat and the next utterance works", async t => {
+  const page = await setup(t, { startOnMap: true, waitForAvatar: true });
+  await page.evaluate(() => window.history.replaceState(null, "", "?early_stt=0"));
+  const commands = [];
+  let connected = false;
+  await page.route("**/api/voice/transcribe/**", route => connected
+    ? route.fulfill({ json: { transcript: "Где выше спрос?", model: "test", stt_latency_ms: 20 } })
+    : route.abort("internetdisconnected"));
+  await page.route("**/api/voice/answer/**", async route => {
+    commands.push(route.request().postDataJSON().transcript);
+    await route.fulfill({ json: { status: "ok", answer: "В центре." } });
+  });
+  await page.locator(".assistant-entry").click();
+  await speak(page);
+  await page.getByText("Связь прервалась. Проверьте сеть и повторите команду.", { exact: true }).waitFor();
+  assert.deepEqual(commands, []);
+  connected = true;
+  await page.waitForTimeout(250);
+  const answer = page.waitForResponse(res => res.url().includes("/voice/answer/"));
+  await page.evaluate(() => { window.level.value = 0.4; });
+  await page.waitForTimeout(520);
+  await page.evaluate(() => { window.level.value = 0; });
+  await answer;
+  assert.deepEqual(commands, ["Где выше спрос?"]);
+});
 
 test("a corrected bid gets a second early upload and dispatches only the complete command", async t => {
   const page = await setup(t, { startOnMap: true });

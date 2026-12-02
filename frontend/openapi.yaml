@@ -207,6 +207,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/VoiceError'
           description: ''
+  /api/voice/driver/:
+    post:
+      operationId: checkDriverVoice
+      tags:
+      - voice
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SpeakerRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpeakerResult'
+          description: ''
   /api/voice/synthesize/:
     post:
       operationId: synthesizeVoice
@@ -331,6 +351,20 @@ components:
       - completed_at
       - destination
       - pickup
+    DecisionEnum:
+      enum:
+      - enrolled
+      - short
+      - uncertain
+      - invalid_profile
+      - matched
+      type: string
+      description: |-
+        * `enrolled` - enrolled
+        * `short` - short
+        * `uncertain` - uncertain
+        * `invalid_profile` - invalid_profile
+        * `matched` - matched
     DemandDistrictEnum:
       enum:
       - Центр
@@ -486,6 +520,8 @@ components:
     DemoCommandRequestRequest:
       type: object
       properties:
+        speech_overlap:
+          type: boolean
         map_zone:
           type: integer
           maximum: 9007199254740991
@@ -595,6 +631,8 @@ components:
     DemoContextRequest:
       type: object
       properties:
+        speech_overlap:
+          type: boolean
         map_zone:
           type: integer
           maximum: 9007199254740991
@@ -920,6 +958,34 @@ components:
       description: |-
         * `user` - user
         * `assistant` - assistant
+    SpeakerRequestRequest:
+      type: object
+      properties:
+        audio:
+          type: string
+          format: binary
+        profile:
+          type: string
+          minLength: 1
+          maxLength: 4096
+      required:
+      - audio
+    SpeakerResult:
+      type: object
+      properties:
+        decision:
+          $ref: '#/components/schemas/DecisionEnum'
+        profile:
+          type: string
+        transcript:
+          type: string
+        stt_latency_ms:
+          type: number
+          format: double
+        speech_overlap:
+          type: boolean
+      required:
+      - decision
     StageEnum:
       enum:
       - offer
@@ -1001,6 +1067,8 @@ components:
           format: double
         fast_end:
           type: boolean
+        speech_overlap:
+          type: boolean
         answer:
           type: string
         tts_text:
@@ -1048,6 +1116,8 @@ components:
           type: number
           format: double
         fast_end:
+          type: boolean
+        speech_overlap:
           type: boolean
       required:
       - model

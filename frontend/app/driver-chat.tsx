@@ -13,6 +13,7 @@ type Turn = {
   sentAt: number;
   notice?: string;
   failed?: boolean;
+  speechOverlap?: boolean;
   reply?: string;
   speech?: string;
   clipUrl?: string;
@@ -38,17 +39,17 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
   setSmartStatus: (enabled: boolean, state?: { work_state?: Ride["workState"]; stage: Ride["stage"] }, answer?: string) => void) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const pending = useRef(false);
-  async function send(text: string, capturedContext = ride.context(), timing?: VoiceTiming) {
+  async function send(text: string, capturedContext = ride.context(), timing?: VoiceTiming, speechOverlap = false) {
     const question = text.trim();
     if (!question || pending.current) return timing?.finish("cancelled");
     pending.current = true;
     const voiceSession = session.current;
     const sentAt = Date.now();
-    const history = turns.filter(turn => turn.question && turn.reply && !turn.failed).slice(-50).flatMap(turn => [
+    const history = turns.filter(turn => turn.question && turn.reply && !turn.failed && !turn.speechOverlap).slice(-50).flatMap(turn => [
       { role: "user" as const, content: turn.question },
       { role: "assistant" as const, content: turn.reply! },
     ]);
-    setTurns(previous => [...previous, { question, sentAt }]);
+    setTurns(previous => [...previous, { question, sentAt, speechOverlap }]);
     let reply = "Не удалось получить ответ помощника. Попробуйте ещё раз.";
     let speech: string | undefined;
     let clipUrl: string | undefined;
@@ -59,7 +60,8 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
     const voiceActive = () => active && session.current === voiceSession;
     try {
       const demo = await capturedContext;
-      const payload = { transcript: question, demo: timing ? { ...demo, request_id: timing.requestId } : demo, history };
+      const payload = { transcript: question, demo: { ...demo, ...(timing && { request_id: timing.requestId }),
+        ...(speechOverlap && { speech_overlap: true }) }, history };
       const result = voiceActive() ? await streamAnswer(apiOrigin, payload, phrase => {
         if (!voiceActive() || prefix || !phrase) return;
         cancelCue?.();

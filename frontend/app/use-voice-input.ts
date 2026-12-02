@@ -5,6 +5,7 @@ import type { VoiceTranscript } from "@/shared/api/generated/types";
 import { createEarlyTranscription, earlyPauseMs } from "./early-transcription";
 import { endsConversation } from "./conversation-end";
 import { withWebmDuration } from "./webm-duration";
+import { createCabinSpeechGate } from "./cabin-noise";
 
 const formats = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"];
 const vadPollMs = 20;
@@ -15,9 +16,10 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
   onAudio: (audio: File, speechEnd: number, source: "vad" | "manual", early?: Promise<EarlyResult | undefined>) => void,
   onFailure: (message: string) => void,
   onEarlyAudio: (audio: File, signal: AbortSignal) => Promise<VoiceTranscript>,
-  sharedAudioContext?: RefObject<AudioContext | null>) {
+  sharedAudioContext: RefObject<AudioContext | null>, noisyCabin: boolean, verifySpeaker: boolean) {
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [manual, setManual] = useState(false);
+  const [recordingCycle, setRecordingCycle] = useState(0);
   const [visible, setVisible] = useState(true);
   const finish = useRef<(() => void) | null>(null);
   const capturingSpeech = useRef(false);
@@ -90,7 +92,7 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
     let lastVoice = 0;
     let manualEnd: number | undefined;
     let started = performance.now();
-    const earlyDelay = earlyPauseMs(mimeType, window.location.search);
+    const earlyDelay = verifySpeaker ? undefined : earlyPauseMs(mimeType, window.location.search);
     const early = createEarlyTranscription<EarlyResult>();
     let requestedEarly = false;
     let flushAt: number | undefined;
@@ -166,6 +168,7 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
       updateDetection();
       void audioContext.resume().catch(() => {});
       let lastMeterPaint = 0;
+      const aboveBackground = createCabinSpeechGate();
       timer = window.setInterval(() => {
         if (recorder.state !== "recording" || audioContext.state !== "running") return;
         meter.getFloatTimeDomainData(samples);
@@ -177,7 +180,8 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
           workspace?.style.setProperty("--voice-level", String(Math.min(1, Math.max(0, (db + 60) / 54))));
           lastMeterPaint = now;
         }
-        loudSince = db > -42 ? loudSince ?? now : undefined;
+        const loud = noisyCabin ? aboveBackground(db, hasSpeech) : db > -42;
+        loudSince = loud ? loudSince ?? now : undefined;
         capturingSpeech.current = hasSpeech || loudSince !== undefined;
         if (loudSince !== undefined && (hasSpeech || now - loudSince >= speechOnsetMs)) {
           hasSpeech = true;
@@ -217,8 +221,8 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
         if (context !== sharedAudioContext?.current) void context.close().catch(() => {});
       }
     };
-  }, [enabled, visible, stream, waiting, workspaceRef, sharedAudioContext]);
+  }, [enabled, visible, stream, waiting, workspaceRef, sharedAudioContext, noisyCabin, verifySpeaker, recordingCycle]);
 
   return { connected: Boolean(stream?.active), capturingSpeech, manual: manual && enabled && !waiting && Boolean(stream?.active),
-    finishPhrase: () => finish.current?.() };
+    listenAgain: () => setRecordingCycle(cycle => cycle + 1), finishPhrase: () => finish.current?.() };
 }

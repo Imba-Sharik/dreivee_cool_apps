@@ -12,6 +12,8 @@ import { DriverIncome } from "./driver-income";
 import { useReplySpeech } from "./use-reply-speech";
 import { useVoiceInput } from "./use-voice-input";
 import { useWakePhrase } from "./use-wake-phrase";
+import { addressedCommand } from "./cabin-noise";
+import { checkRecording, DriverVoiceSetting, driverVoiceKey } from "./driver-voice";
 import { startVoiceTiming } from "./voice-timing";
 import type { VoiceTiming } from "./voice-timing";
 import { endsConversation, farewell, farewellClip, waitForFarewell } from "./conversation-end";
@@ -74,6 +76,29 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
   const [introduced, setIntroduced] = useState(false);
   const [choosingMode, setChoosingMode] = useState(false);
   const [voiceAdvice, setVoiceAdvice] = useState(false);
+  const [noisyCabin, setNoisyCabin] = useState(false);
+  const [driverVoice, setDriverVoice] = useState<string | null>(null);
+  const [enrollingVoice, setEnrollingVoice] = useState(false);
+  const [checkingVoice, setCheckingVoice] = useState(false);
+  const [speakerHint, setSpeakerHint] = useState("");
+  const voiceCheck = useRef<AbortController | null>(null);
+  useEffect(() => {
+    try { setNoisyCabin(localStorage.getItem("drive-noisy-cabin") === "1"); } catch { /* Storage may be disabled. */ }
+    try { setDriverVoice(localStorage.getItem(driverVoiceKey)); } catch { /* Storage may be disabled. */ }
+    const syncProfile = (event: StorageEvent) => {
+      if (event.key !== null && event.key !== driverVoiceKey) return;
+      session.current++;
+      voiceCheck.current?.abort();
+      setSpeakerHint("");
+      setDriverVoice(event.newValue);
+    };
+    window.addEventListener("storage", syncProfile);
+    return () => { window.removeEventListener("storage", syncProfile); voiceCheck.current?.abort(); };
+  }, []);
+  const microphoneCommand = useEffectEvent((text: string, verified: boolean) => {
+    if (driverVoice) return verified ? addressedCommand(text) ?? text : undefined;
+    return noisyCabin ? addressedCommand(text) : text;
+  });
   const adviceReply = useRef<string | null>(null);
   const [shiftChoice, setShiftChoice] = useState<"queued" | "asking" | null>(null);
   const [free, setFree] = useState(startFree && !replaySession?.state.work_state);
@@ -104,19 +129,20 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
   const session = useRef(0);
   useEffect(() => () => { session.current++; }, []);
   const { mutateAsync, reset, isPending, error: uploadError } = useTranscribeVoice({
-    client: { baseURL: apiOrigin },
-    mutation: { retry: false, networkMode: "always" },
+    mutation: { retry: false, networkMode: "always",
+      mutationFn: ({ data }) => transcribeVoice(data, { baseURL: apiOrigin, signal: AbortSignal.timeout(15000) }),
+    },
   });
   const active = view !== "chat";
   const { speaking, speechError, prepare, play, stop, waitingCue, audioContext } = useReplySpeech(apiOrigin, workspace);
   const conversation = useConversation(ride, apiOrigin, session, active, play, stop, waitingCue, finishVoiceConversation, setSmartStatus);
-  const listening = active && !muted && !endingConversation;
+  const listening = active && !muted && !endingConversation && !enrollingVoice;
   useEffect(() => {
     if (listening) void fetch(apiOrigin + "/api/voice/warmup/", { method: "POST" }).catch(() => {});
   }, [apiOrigin, listening]);
   const [waitingForEarly, setWaitingForEarly] = useState(false);
   const transcribing = isPending || waitingForEarly;
-  const processing = transcribing || endingConversation ||
+  const processing = checkingVoice || transcribing || endingConversation ||
     conversation.turns.some(turn => turn.reply === undefined);
   const mode = ride.earnings;
   const showDriverWorkspace = !assistantOpen && (ride.stage === "offer" || ride.stage === "completed");
@@ -295,9 +321,20 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
   const input = useVoiceInput(listening, processing || speaking, workspace, async (audio, speechEnd, source, early) => {
     const id = session.current;
     const context = ride.context();
-    async function dispatch(transcript: string, timing: VoiceTiming) {
+    async function dispatch(text: string, timing: VoiceTiming, verified = false, overlap = false) {
       if (id !== session.current) return timing.finish("cancelled");
+      const transcript = microphoneCommand(text, verified);
+      if (!transcript) {
+        input.listenAgain();
+        return timing.finish("cancelled");
+      }
       timing.log.command(transcript);
+      if (overlap) {
+        const claim = adviceReply.current;
+        const captured = context.then(value => ({ ...value, ...(claim ? { advice_claim: claim } : {}) }));
+        void conversation.send(transcript, captured, timing, true);
+        return;
+      }
       const choice = transcript.toLowerCase().replace(/[.!?,]+$/u, "").trim();
       if (shiftChoice === "asking") {
         if (/^(?:пауза|перерыв|давай паузу|пауза в смене)$/u.test(choice)) {
@@ -326,28 +363,60 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
       }
       await finishVoiceConversation(timing);
     }
+    if (driverVoice) {
+      const controller = new AbortController();
+      voiceCheck.current?.abort();
+      voiceCheck.current = controller;
+      setSpeakerHint("");
+      setCheckingVoice(true);
+      const timing = startVoiceTiming(apiOrigin, speechEnd, source);
+      try {
+        const result = await checkRecording(apiOrigin, audio, driverVoice, AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]));
+        if (controller.signal.aborted || session.current !== id) return timing.finish("cancelled");
+        if (result.decision === "matched" && result.transcript) {
+          timing.recognized(result.stt_latency_ms ?? 0);
+          void dispatch(result.transcript, timing, true, result.speech_overlap);
+        } else if (result.speech_overlap) {
+          const prompt = "Слышу несколько голосов. Повторите команду, пожалуйста.";
+          setSpeakerHint(prompt);
+          conversation.announce(prompt);
+          await play(prompt, undefined, timing);
+        } else {
+          setSpeakerHint(result.decision === "invalid_profile" ? "Запишите профиль заново в настройках." :
+            result.decision === "short" ? "Повторите команду целиком" : "Голос не подтверждён");
+          timing.finish("cancelled");
+        }
+      } catch {
+        if (!controller.signal.aborted && session.current === id) setSpeakerHint("Не удалось проверить голос. Повторите команду.");
+        timing.finish("stt_error");
+      } finally {
+        if (voiceCheck.current === controller) { voiceCheck.current = null; setCheckingVoice(false); }
+      }
+      return;
+    }
     if (early) {
       setWaitingForEarly(true);
       const result = await early;
       setWaitingForEarly(false);
       if (id !== session.current) return;
       if (result) {
+        if (uploadError) reset();
         const timing = startVoiceTiming(apiOrigin, speechEnd, source, result.upload);
         timing.recognized(result.reply.stt_latency_ms, result.received);
-        void dispatch(result.reply.transcript, timing);
+        void dispatch(result.reply.transcript, timing, false, result.reply.speech_overlap);
         return;
       }
     }
     const timing = startVoiceTiming(apiOrigin, speechEnd, source);
     void mutateAsync({ data: { audio } }).then(result => {
       timing.recognized(result.stt_latency_ms);
-      void dispatch(result.transcript, timing);
+      void dispatch(result.transcript, timing, false, result.speech_overlap);
     }, () => timing.finish("stt_error"));
   }, message => {
     setError(message);
     setMuted(true);
   }, (audio, signal) => transcribeVoice({ audio }, { baseURL: apiOrigin, signal }),
-  audioContext);
+  audioContext, noisyCabin, Boolean(driverVoice));
   const sayModePrompt = useEffectEvent((prompt: "intro" | "shift_question") => {
     const clip = modeReplies[prompt];
     if (prompt === "intro") {
@@ -378,7 +447,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     if (ride.stage !== "offer" && ride.stage !== "completed") setShiftChoice(null);
   }, [ride.stage]);
   useEffect(() => {
-    if (!active || speaking || processing || !announcements.length) return;
+    if (!active || enrollingVoice || speaking || processing || !announcements.length) return;
     const timer = window.setInterval(() => {
       if (input.capturingSpeech.current || document.hidden) return;
       window.clearInterval(timer);
@@ -386,7 +455,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
       setAnnouncements(previous => previous.slice(1));
     }, 120);
     return () => window.clearInterval(timer);
-  }, [active, speaking, processing, announcements, input.capturingSpeech]);
+  }, [active, enrollingVoice, speaking, processing, announcements, input.capturingSpeech]);
   const proactivePending = useRef(false);
   const spokenRelocation = useRef<Ride["relocation"]>(null);
   const canReadRelocation = useEffectEvent((advice: Ride["relocation"]) => Boolean((voiceAdvice || listening) && ride.relocation === advice &&
@@ -467,17 +536,20 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
   }, [canSuggest]);
   const status = uploadError?.response?.status;
   const message = error || (uploadError && (
+    !status ? "Связь прервалась. Проверьте сеть и повторите команду." :
     status === 413 ? "Запись слишком большая. Запишите фразу покороче." :
     status === 429 ? "Слишком много запросов. Попробуйте через минуту." :
     "Не удалось распознать запись. Попробуйте ещё раз."
   ));
-  const voiceStatus = transcribing ? "Распознаю речь…" : speaking ? "Отвечаю" : processing ? "Готовлю ответ" :
+  const voiceStatus = checkingVoice ? "Проверяю голос…" : transcribing ? "Распознаю речь…" : speaking ? "Отвечаю" : processing ? "Готовлю ответ" :
     muted ? "Микрофон выключен" : input.manual ? "Скажите команду и нажмите «Отправить»" :
-      input.connected ? "Слушаю вас" : "Включаем микрофон…";
+      input.connected ? (driverVoice ? speakerHint || "Слушаю водителя" : noisyCabin ? "Начните с «Драйви»" : "Слушаю вас") : "Включаем микрофон…";
   const avatarState = !active ? "idle" : speaking ? "speaking" : processing ? "thinking" :
     listening && input.connected ? "listening" : "idle";
 
   function toggleMic() {
+    voiceCheck.current?.abort();
+    setSpeakerHint("");
     setError("");
     if (uploadError) reset();
     setMuted(value => !value);
@@ -485,6 +557,8 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
 
   function changeView(next: VoiceView) {
     if (next === "chat") {
+      voiceCheck.current?.abort();
+      setSpeakerHint("");
       awaitingRouteDestination.current = false;
       adviceReply.current = null;
       setCompactVoice(false);
@@ -527,7 +601,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     if (source === "assistant-button") void play(farewell, undefined, undefined, farewellClip, 2500);
   }
 
-  const wakePhrase = useWakePhrase(active || assistantOpen || speaking || processing, startCompactVoice);
+  const wakePhrase = useWakePhrase(active || assistantOpen || speaking || processing || enrollingVoice, startCompactVoice);
 
   function confirmManualMode(timing?: VoiceTiming) {
     setVoiceAdvice(true);
@@ -603,7 +677,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
                   ride.workState === "ended" ? "Смена завершена" : ride.workState === "paused" ? "Смена на паузе" :
                   mode?.enabled ? `Автоотклик включён · ${voiceStatus}` : mode?.suggested_fare ? `От какой суммы? Советую ${mode.suggested_fare} ₽` :
                   mode?.configuring ? "Автоотклики на паузе · уточните условия" : voiceStatus),
-                avatarState, voiceStatus, muted, toggleMic, manual: input.manual, finishPhrase: input.finishPhrase, earningsControl,
+                avatarState, voiceStatus: message || voiceStatus, muted, toggleMic, manual: input.manual, finishPhrase: input.finishPhrase, earningsControl,
                 modeChoice: choosingMode ? (
                   <section className="assistant-mode-choice" aria-label="Режим работы помощницы">
                     <p>{modeGreeting.text}</p>
@@ -644,6 +718,26 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
               <Dialog.Content className="demo-driver-drawer" data-side={driverDrawer === "settings" ? "right" : "left"} aria-describedby={undefined}>
                 {driverDrawer === "settings" ? <>
                   <Dialog.Title>Настройки</Dialog.Title>
+                  <DriverVoiceSetting origin={apiOrigin} profile={driverVoice} enrolling={enrollingVoice} onEnroll={setEnrollingVoice}
+                    onStart={() => { session.current++; voiceCheck.current?.abort(); stop(); }}
+                    onProfile={profile => {
+                      session.current++;
+                      voiceCheck.current?.abort();
+                      setSpeakerHint("");
+                      setDriverVoice(profile);
+                      try {
+                        if (profile) localStorage.setItem(driverVoiceKey, profile);
+                        else localStorage.removeItem(driverVoiceKey);
+                      } catch { /* The profile can still be used for this page session. */ }
+                    }} />
+                  <label className="voice-advice-setting">
+                    <input type="checkbox" checked={noisyCabin} onChange={event => {
+                      const enabled = event.target.checked;
+                      setNoisyCabin(enabled);
+                      try { localStorage.setItem("drive-noisy-cabin", enabled ? "1" : "0"); } catch { /* Optional persistence. */ }
+                    }} />
+                    {driverVoice ? "Шумный салон" : "Шумный салон · начинайте команды с «Драйви»"}
+                  </label>
                   <label className="voice-advice-setting">
                     <input type="checkbox" checked={voiceAdvice} onChange={event => {
                       const enabled = event.target.checked;

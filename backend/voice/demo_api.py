@@ -1,3 +1,4 @@
+import re
 import time
 from datetime import datetime
 from uuid import uuid4
@@ -16,12 +17,14 @@ from .demo_ride import apply_command, existing_bid_reply, initial_state, order_b
 from .driver_tools import ACTIONS
 from .llm_service import AssistantUnavailable
 from .models import DemoDriverPreferences, DemoRide, FinalReplay
+from .overlap import REPEAT
 from .prepared_speech import select_clip
 from .history import reply_for_driver
 from .rag import service as rag_service
 
 
 class DemoContext(serializers.Serializer):
+    speech_overlap = serializers.BooleanField(required=False)
     map_zone = serializers.IntegerField(min_value=1, max_value=9007199254740991, required=False)
     destination_zone = serializers.IntegerField(min_value=1, max_value=9007199254740991, required=False)
     driver_position = serializers.ListField(child=serializers.FloatField(min_value=-180, max_value=180),
@@ -200,9 +203,21 @@ def run_demo(context, cmd=None, transcript=None, history=()):
     return next(demo_events(context, cmd, transcript, history, streaming=False))[1]
 
 
+# Catch a separate passenger imperative even if the interpreter treats the
+# combined transcript as small talk. Resolved actions are guarded separately.
+ORDER_VERB = re.compile(r"\b(?:бери|беру|возьми|принимай|прими|откликнись|ставь|"
+                        r"(?:отмени|отклони) (?:этот |эту )?(?:заказ|поездку|заявку))\b")
+ORDER_ACTIONS = {"accept", "bid", "decline", "proactive_accept", "proactive_bid", "proactive_skip",
+                 "request_cancel", "cancel_trip", "earnings_configure", "clarify_bid"}
+
+
 def demo_events(context, cmd=None, transcript=None, history=(), *, streaming=True):
     ride, _ = DemoRide.objects.get_or_create(pk=context["session"], defaults={"state": initial_state()})
     replay.refresh(ride.state)
+    caution = bool(transcript and context.get("speech_overlap"))
+    if caution and ORDER_VERB.search(normalize(transcript)):
+        yield "answer", result(ride, REPEAT, speech=REPEAT)
+        return
     if transcript and agenda.matches_question(normalize(transcript)):
         answer = agenda.answer_question(transcript)
         yield "answer", result(ride, answer["text"], speech=answer["tts_text"])
@@ -246,12 +261,15 @@ def demo_events(context, cmd=None, transcript=None, history=(), *, streaming=Tru
                           "destination_zone": context.get("destination_zone")}
             if "feed_order_ids" in context:
                 turn_state["feed_order_ids"] = context["feed_order_ids"]
-            cmd, model_reply = yield from interpret(transcript, turn_state, history, streaming, context["request_id"])
+            cmd, model_reply = yield from interpret(transcript, turn_state, history, streaming and not caution, context["request_id"])
             if model_reply:
                 reply, speech = model_reply["text"], model_reply["tts_text"]
         except AssistantUnavailable:
             yield "answer", result(ride, "Не разобрала фразу. Попробуй ещё раз.", "partial")
             return
+    if caution and cmd and cmd["action"] in ORDER_ACTIONS:
+        yield "answer", result(ride, REPEAT, speech=REPEAT)
+        return
     if transcript and cmd and cmd["action"] == "finish":
         cmd = {**cmd, "action": "request_finish"}
     elif transcript and cmd and cmd["action"] == "confirm_finish" and ride.state.get("trip_prompt") == "finish":

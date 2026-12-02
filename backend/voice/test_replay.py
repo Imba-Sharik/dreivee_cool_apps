@@ -588,6 +588,34 @@ class ReplayVoiceCommandsTests(TestCase):
         self.turn("Возьми первый", feed_order_ids=["102"])
         self.assertEqual(self.state["earnings"]["offer"]["order"], "102")
 
+    def test_shared_microphone_requires_new_turn_before_offer_or_acceptance(self):
+        self.client.defaults["REMOTE_ADDR"] = "192.0.2.31"
+        notice = {"shown_notice": "102", "shown_notice_deadline": 10015000}
+        revision = self.state["revision"]
+        for phrase in ("Ставь 550", "Погода сегодня хорошая. Бери.", "Прими заказ"):
+            with self.subTest(phrase=phrase):
+                self.assertIn("Повторите команду", self.turn(phrase, speech_overlap=True, **notice))
+                self.assertIsNone(self.state["earnings"]["offer"])
+                self.assertEqual(self.state["revision"], revision)
+        self.turn("Ставь 550", **notice)
+        self.assertEqual(self.state["earnings"]["offer"], {"order": "102", "price": 550})
+
+    def test_shared_microphone_guards_resolved_action_and_cancel_reason(self):
+        self.client.defaults["REMOTE_ADDR"] = "192.0.2.32"
+        # A number alone completes a pending bid without an explicit order verb.
+        self.turn("Предложи 500", smart_enabled=False)
+        self.assertIn("Повторите команду", self.turn("Вторую заявку", speech_overlap=True, feed_order_ids=["101", "102"]))
+        self.assertIsNone(self.state["earnings"]["offer"])
+        self.turn("Возьми первый", feed_order_ids=["101"])
+        self.turn()
+        self.assertIn("Повторите команду", self.turn("Отмени поездку", speech_overlap=True))
+        self.assertNotIn("trip_prompt", self.state)
+        self.turn("Отмени поездку")
+        self.assertIn("Повторите команду", self.turn("Сломалась машина", speech_overlap=True))
+        self.assertEqual(self.state["trip_prompt"], "cancel")
+        self.turn("Сломалась машина")
+        self.assertEqual(self.state["stage"], "offer")
+
     def test_quick_trip_commands_explain_what_the_driver_is_waiting_for(self):
         self.turn("Возьми первый", feed_order_ids=["101"])
         self.assertIn("Ждём подтверждения", self.turn("Я на месте"))
