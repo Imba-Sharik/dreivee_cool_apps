@@ -110,7 +110,23 @@ def local_intent(text, state):
     phrase = normalize(text)
     stage = state["stage"]
     request = REQUEST_PREFIX.sub("", phrase)
+    prompt = state.get("trip_prompt")
+    if prompt and "?" not in text:
+        if request in {"нет", "отмена", "не отменяй", "продолжить поездку", "продолжаем поездку"}:
+            return {"action": "dismiss_trip_prompt"}
+        if prompt == "finish" and request in {"да", "подтверждаю", "да выполнил", "заказ выполнен"}:
+            return {"action": "confirm_finish"}
+        if prompt == "cancel":
+            if request in {"отказываюсь выполнить заказ", "ложный вызов", "сломалась машина", "неверный адрес"}:
+                return {"action": "cancel_trip", "order": state["order"], "text": request.capitalize()}
+            reason = re.fullmatch(r"\s*причина(?: отмены)?\s*[:,—-]?\s+(.+?)\s*", text, re.I)
+            if reason and phrase not in {"причина", "причина отмены"} and len(reason[1].strip()) <= 500:
+                return {"action": "cancel_trip", "order": state["order"], "text": reason[1]}
+            if request in {"да", "подтверждаю", "причина отмены"}:
+                return {"action": "request_cancel"}
     if "?" not in text:
+        if request in {"отмени поездку", "отменить поездку", "отмени заказ", "отменить заказ"}:
+            return {"action": "request_cancel"}
         if request in {"пауза в смене", "поставь смену на паузу", "поставить смену на паузу"}:
             return {"action": "shift_pause"}
         if request in {"закончить смену", "закончи смену", "заканчиваем смену", "заканчиваю смену",

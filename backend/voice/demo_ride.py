@@ -75,7 +75,7 @@ def existing_bid_reply(state, cmd, enroute_order=None):
     return None
 
 
-def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, origin=work_area.DRIVER_START, smart_enabled=True,
+def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, next_notice=False, origin=work_area.DRIVER_START, smart_enabled=True,
                   destination_zone=None):
     action = cmd["action"]
     stage = state["stage"]
@@ -148,7 +148,9 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, or
         if item["bid"] > item["fare"]:
             return f'{pickup}. Предложи {item["bid"]} рублей, всего {item["minutes"]} минут с подачей.'
         return f'{pickup}. {item["fare"]} рублей за {item["minutes"]} минут с подачей.'
-    if action in ("accept", "decline", "bid") and stage == "offer":
+    next_trip = (stage == "trip" and next_notice and smart_enabled and cmd.get("order") != current
+                 and cmd.get("order") in state.get("notification_ids", ()))
+    if action in ("accept", "decline", "bid") and (stage == "offer" or next_trip):
         if on_district_route:
             if not enroute_order or enroute_order not in visible:
                 return "Сейчас нет заявки по пути."
@@ -200,6 +202,23 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, or
         return f'Заказ принят за {price} рублей. Подача: {item["pickup"]}.'
     if cmd.get("order") and cmd["order"] != current:
         return "Команда относится к другому заказу."
+    if action in ("request_finish", "request_cancel") and stage in ACTIVE:
+        if action == "request_finish" and stage != "trip":
+            return "Поездка ещё не началась."
+        state["trip_prompt"] = "finish" if action == "request_finish" else "cancel"
+        state.update(draft=None, pending=None)
+        return "Вы выполнили заказ?" if action == "request_finish" else "Почему отменяете заказ? Назовите причину или скажите «Отмена»."
+    if action == "dismiss_trip_prompt" and state.pop("trip_prompt", None):
+        return "Продолжаем текущий заказ."
+    if action == "cancel_trip" and stage in ACTIVE:
+        if cmd.get("text"):
+            state.setdefault("cancellation_reasons", {})[current] = cmd["text"]
+        if current in visible:
+            visible.remove(current)
+        if "replay" in state and current not in state.setdefault("replay_hidden", []):
+            state["replay_hidden"].append(current)
+        state.update(stage="offer", order=None, focus=None, pending=None, messages=[], draft=None, price=0)
+        return "Поездка отменена."
     if action == "arrive" and stage == "pickup":
         state["stage"] = "waiting"
         return "Прибытие отмечено. Ожидаем пассажира."
@@ -228,6 +247,8 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, or
         if action in ("meeting", "destination"):
             return order[action] + "."
         if action in ("draft_support", "draft_passenger", "send_passenger"):
+            if action.startswith("draft_"):
+                state.pop("trip_prompt", None)
             recipient = "support" if action == "draft_support" else "passenger"
             body = (cmd.get("text") or "").strip()
             if len(body) > 500:

@@ -9,6 +9,7 @@ from django.test import SimpleTestCase, TestCase
 
 from .demo_api import run_demo
 from .demo_intent import stream_reply
+from .models import DemoRide
 from .views import assistant_answer
 
 
@@ -109,13 +110,47 @@ class DemoRideTests(TestCase):
         self.turn("Я на месте")
         self.assertEqual(self.turn("Я на месте")["stage"], "waiting")
         self.assertEqual(self.turn("Начни поездку")["stage"], "trip")
-        self.assertEqual(self.turn("Заверши поездку")["stage"], "completed")
+        self.assertEqual(self.turn("Заверши поездку")["trip_prompt"], "finish")
+        self.assertEqual(self.turn("Нет")["stage"], "trip")
+        self.assertEqual(self.turn("Заверши поездку")["stage"], "trip")
+        self.assertEqual(self.turn("Да")["stage"], "completed")
         self.assertEqual(self.turn("Четыре звезды")["ratings"], {"market": 4})
         self.assertEqual(self.turn("Предложи Ивану 650")["price"], 650)
         self.turn("Я на месте")
         self.turn("Начинай поездку")
         self.turn("Заверши поездку")
+        self.turn("Подтверждаю")
         self.assertEqual(self.turn("Пропусти оценку")["ratings"], {"market": 4})
+
+    def test_cancel_prompt_shared_with_buttons_and_stale_reason_ignored(self):
+        self.turn("Прими заказ у театра")
+        def context():
+            return dict(session=self.session, revision=self.revision, request_id=uuid4())
+
+        opened = run_demo(context(), cmd={"action": "request_cancel", "order": "theatre"})["state"]
+        self.assertEqual(opened["trip_prompt"], "cancel")
+        self.revision = opened["revision"]
+        self.assertEqual(self.turn("Да")["stage"], "pickup")
+        stale = context()
+        self.assertNotIn("trip_prompt", self.turn("Отмена"))
+        retry = run_demo(stale, transcript="Неверный адрес")["state"]
+        self.assertEqual(retry["stage"], "pickup")
+        self.assertNotIn("theatre", DemoRide.objects.get(pk=self.session).state.get("cancellation_reasons", {}))
+        self.turn("Отмени поездку")
+        self.assertEqual(self.turn("Причина отмены: дорога закрыта")["stage"], "offer")
+        self.assertEqual(DemoRide.objects.get(pk=self.session).state["cancellation_reasons"],
+                         {"theatre": "дорога закрыта"})
+
+    def test_named_cancellation_reason_closes_only_active_order(self):
+        self.turn("Какой заказ лучше?")
+        self.turn("Бери его")
+        self.turn("Я на месте")
+        self.assertEqual(self.turn("Отмени заказ")["trip_prompt"], "cancel")
+        state = self.turn("Сломалась машина")
+        self.assertEqual(state["stage"], "offer")
+        self.assertEqual(DemoRide.objects.get(pk=self.session).state["cancellation_reasons"], {"market": "Сломалась машина"})
+        self.assertNotIn("trip_prompt", state)
+        self.assertNotIn("market", state.get("completed_fares", {}))
 
     def test_clarify_target_and_reject_stale_turn(self):
         self.assertEqual(self.turn("Прими заказ")["stage"], "offer")

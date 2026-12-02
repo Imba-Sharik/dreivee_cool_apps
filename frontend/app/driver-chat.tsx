@@ -109,13 +109,13 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
     const now = Date.now();
     setTurns(previous => [...previous, { question: "", sentAt: now, reply: text, speech, clipUrl, repliedAt: now }]);
   }
-  return { turns, send, announce, stage: ride.stage, notified: ride.notified, draftMessage: ride.draft };
+  return { turns, send, announce, stage: ride.stage, tripPrompt: ride.tripPrompt, notified: ride.notified, draftMessage: ride.draft };
 }
 
 export type VoiceView = "voice" | "transcript" | "chat";
 
 type Conversation = ReturnType<typeof useConversation>;
-type DriverChatProps = Pick<Conversation, "turns" | "send" | "stage" | "notified" | "draftMessage"> & {
+type DriverChatProps = Pick<Conversation, "turns" | "send" | "stage" | "tripPrompt" | "notified" | "draftMessage"> & {
   play: (text: string, clipUrl?: string) => void;
   backToOrders: () => void;
   avatarState: AvatarState;
@@ -134,15 +134,18 @@ type DriverChatProps = Pick<Conversation, "turns" | "send" | "stage" | "notified
   earningsControl: ReactNode;
 };
 
-export function DriverChat({ turns, send, play, stage, notified, draftMessage, backToOrders, avatarState,
+export function DriverChat({ turns, send, play, stage, tripPrompt, notified, draftMessage, backToOrders, avatarState,
   view, changeView, muted, toggleMic, connected, manual,
   finishPhrase, transcribing, recordingError, speaking, voiceStatus, speechError, earningsControl }: DriverChatProps) {
   const showChat = view !== "voice";
   const active = view !== "chat";
-  const suggestions = draftMessage?.text ? ["Отправь", "Отмена"] :
+  const suggestions = tripPrompt === "finish" ? ["Да", "Нет"] :
+    tripPrompt === "cancel" ? ["Отказываюсь выполнить заказ", "Ложный вызов", "Сломалась машина", "Неверный адрес", "Отмена"] :
+    draftMessage?.text ? ["Отправь", "Отмена"] :
     stage === "completed" ? ["Пять звёзд", "Пропусти оценку"] :
     stage === "trip" ? ["Куда ехать?", "Заверши поездку"] :
-    stage === "pickup" || stage === "waiting" ? (notified ? [pickupQuestion] : [pickupQuestion, arrivalCommand]) : betweenOrders;
+    stage === "pickup" ? ["Я на месте", pickupQuestion, ...(notified ? [] : [arrivalCommand]), "Отмени поездку"] :
+    stage === "waiting" ? ["Начни поездку", ...(notified ? [] : [arrivalCommand]), "Отмени поездку"] : betweenOrders;
   const [draft, setDraft] = useState("");
   const history = useRef<HTMLDivElement>(null);
   const orbSlot = useRef<HTMLSpanElement>(null);

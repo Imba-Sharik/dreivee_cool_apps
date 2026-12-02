@@ -420,6 +420,7 @@ components:
       - arrive
       - start
       - finish
+      - request_cancel
       - rate
       - skip_rating
       - meeting
@@ -441,6 +442,9 @@ components:
       - earnings_stop
       - smart_enable
       - smart_disable
+      - cancel_trip
+      - request_finish
+      - dismiss_trip_prompt
       type: string
       description: |-
         * `recommend` - recommend
@@ -450,6 +454,7 @@ components:
         * `arrive` - arrive
         * `start` - start
         * `finish` - finish
+        * `request_cancel` - request_cancel
         * `rate` - rate
         * `skip_rating` - skip_rating
         * `meeting` - meeting
@@ -471,13 +476,17 @@ components:
         * `earnings_stop` - earnings_stop
         * `smart_enable` - smart_enable
         * `smart_disable` - smart_disable
+        * `cancel_trip` - cancel_trip
+        * `request_finish` - request_finish
+        * `dismiss_trip_prompt` - dismiss_trip_prompt
     DemoCommandRequestRequest:
       type: object
       properties:
         destination_zone:
           type: integer
-          minimum: 1
           maximum: 9007199254740991
+          minimum: 1
+          format: int64
         driver_position:
           type: array
           items:
@@ -579,8 +588,9 @@ components:
       properties:
         destination_zone:
           type: integer
-          minimum: 1
           maximum: 9007199254740991
+          minimum: 1
+          format: int64
         driver_position:
           type: array
           items:
@@ -711,6 +721,10 @@ components:
           type: integer
         stage:
           $ref: '#/components/schemas/StageEnum'
+        stage_started_at_ms:
+          type: integer
+        trip_prompt:
+          $ref: '#/components/schemas/TripPromptEnum'
         visible:
           type: array
           items:
@@ -912,6 +926,14 @@ components:
       required:
       - order
       - price
+    TripPromptEnum:
+      enum:
+      - finish
+      - cancel
+      type: string
+      description: |-
+        * `finish` - finish
+        * `cancel` - cancel
     VoiceAnswerRequestRequest:
       type: object
       properties:

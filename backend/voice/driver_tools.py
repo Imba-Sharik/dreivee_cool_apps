@@ -28,7 +28,8 @@ TOOL_GROUPS = {
     "trip": (
         DriverTool("arrive", "Отметить прибытие к пассажиру.", ("order",)),
         DriverTool("start", "Начать поездку с пассажиром.", ("order",)),
-        DriverTool("finish", "Завершить активную поездку.", ("order",)),
+        DriverTool("finish", "Запросить подтверждение завершения активной поездки.", ("order",)),
+        DriverTool("request_cancel", "Спросить причину отмены текущей поездки по просьбе водителя.", ("order",)),
         DriverTool("rate", "Поставить пассажиру оценку от 1 до 5.", ("order", "value")),
         DriverTool("skip_rating", "Пропустить оценку пассажира.", ("order",)),
         DriverTool("meeting", "Узнать место встречи с пассажиром.", ("order",)),

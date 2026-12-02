@@ -119,8 +119,11 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
   const processing = transcribing || endingConversation ||
     conversation.turns.some(turn => turn.reply === undefined);
   const mode = ride.earnings;
-  const showDriverWorkspace = !assistantOpen && ride.stage === "offer";
+  const showDriverWorkspace = !assistantOpen && (ride.stage === "offer" || ride.stage === "completed");
   const showDriverChrome = showDriverWorkspace && !ride.showDemand;
+  useEffect(() => {
+    if (ride.onRide) setDriverTab(0);
+  }, [ride.onRide]);
   function setSmartStatus(enabled: boolean,
     state?: { work_state?: Ride["workState"]; stage: Ride["stage"] }, answer?: string) {
     const workState = state?.work_state;
@@ -206,7 +209,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
   });
   useEffect(() => {
     if (!canAdvance || stepBlocked) return;
-    const delay = ride.error ? 5000 : resolvingReplayOffer ? 900 : mode?.offer ? 2200 : 650;
+    const delay = ride.error ? 5000 : mode?.offer ? 2400 : 650;
     const timer = window.setTimeout(() => void runStep(), delay);
     return () => window.clearTimeout(timer);
   }, [canAdvance, offeredOnWay, stepBlocked, retry, mode?.offer?.order, mode?.offer?.price, resolvingReplayOffer, ride.error]);
@@ -275,7 +278,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
         awaitingRouteDestination.current = true;
         reply = byZone
           ? { text: destinationName ? "Не поняла номер зоны. Повторите его." : "В какую зону вы едете? Назовите её номер." }
-          : destinationName ? modeReplies.route_unknown : modeReplies.route_destination;
+          : destinationName ? { text: "Не нашла это место. Уточните адрес или назовите район." } : modeReplies.route_destination;
       }
       conversation.announce(reply.text, reply.text, reply.url);
       timing?.answerReady();
@@ -557,7 +560,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
           ) : <div className="demo-device-top" aria-hidden="true"><span className="demo-device-island" /></div>}
           <div className="orders-screen" hidden={assistantOpen}>
             <DriverOrders key={ride.stage === "offer" ? (ride.replay || ride.visibleOrders.length ? "offers" : "empty") : ride.order.id}
-              ride={ride} startVoice={startCompactVoice}
+              ride={ride} startVoice={startCompactVoice} assistantOpen={assistantOpen}
               startSmartVoice={() => changeView("voice")} endVoice={endMapVoice}
               wakePhrase={wakePhrase}
               smartEnabled={free} courierOnly={filter === "Курьер"} panel={driverPanel} statusToast={showDriverChrome ? statusToast : undefined}

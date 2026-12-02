@@ -37,7 +37,7 @@ class HarnessTests(TestCase):
             "orders_recommend", "orders_accept", "orders_decline", "orders_bid",
             "conversation_end",
             "trip_arrive", "trip_start", "trip_finish", "trip_rate", "trip_skip_rating",
-            "trip_meeting", "trip_destination", "messages_draft_passenger", "messages_draft_support",
+            "trip_meeting", "trip_destination", "trip_request_cancel", "messages_draft_passenger", "messages_draft_support",
             "messages_confirm", "messages_cancel",
             "earnings_configure", "earnings_stop", "earnings_clarify", "earnings_status",
             "demand_forecast", "demand_plan", "demand_events", "demand_show", "demand_depart", "demand_cancel_route",
@@ -97,7 +97,7 @@ class HarnessTests(TestCase):
         for phrase in ("Не, дорого, скинь полтинник", "Что по заказам вокруг?"):
             result = run_demo(self.context, transcript=phrase)
             args = create.call_args.kwargs
-            self.assertEqual(len(args["tools"]), 26)
+            self.assertEqual(len(args["tools"]), 27)
             self.assertNotIn('"visible"', args["instructions"])
             payload = json.loads(args["input"][-1]["content"])
             self.assertEqual(payload["request"], phrase)
@@ -223,12 +223,16 @@ class HarnessTests(TestCase):
             ("Ну, на месте.", "waiting"),
             ("Я приехал. Можем начать поездку?", "trip"),
             ("На месте.", "trip"),
-            ("Мы завершили поездку.", "completed"),
+            ("Мы завершили поездку.", "trip"),
+            ("Да.", "completed"),
             ("Поставь 5 звёзд.", "offer"),
         ):
             result = run_demo(self.context, transcript=transcript)
             self.assertEqual(result["state"]["stage"], expected, transcript)
-            self.assertTrue(result.get("audio_url"), transcript)
+            if result["state"].get("trip_prompt"):
+                self.assertEqual(result["answer"], "Вы выполнили заказ?")
+            else:
+                self.assertTrue(result.get("audio_url"), transcript)
             self.context.update(revision=result["state"]["revision"], request_id=uuid4())
         self.assertEqual(result["state"]["ratings"], {"market": 5})
         self.assertTrue(run_demo(self.context, transcript="Можешь помолчать?")["end_conversation"])

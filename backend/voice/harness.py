@@ -41,7 +41,7 @@ def shift_context(state):
     if shift.get("shift_id") and "earnings" in shift:
         income.update(shift_id=shift["shift_id"], archived_shift_income_rub=shift["earnings"])
     return {**{key: state[key] for key in STATE_FIELDS}, "earnings": state.get("earnings"), "demand": state.get("demand"),
-            **income,
+            **income, "trip_prompt": state.get("trip_prompt"),
             "district_drive": state.get("district_drive", False), "enroute_order": state.get("enroute_order")}
 
 

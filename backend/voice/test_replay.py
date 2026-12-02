@@ -38,6 +38,48 @@ def write_replay_files(folder):
 
 
 class ReplayTests(TestCase):
+    def test_smart_offer_during_trip_waits_for_current_passenger_rating(self):
+        with TemporaryDirectory() as folder:
+            write_replay_files(folder)
+            with (patch.dict("os.environ", {"DRIVEE_REPLAY_DIR": folder}),
+                  patch("voice.demo_api.time.time", return_value=10000) as clock):
+                session = self.client.post("/api/demo/replay/", {"manual_feed": False}, content_type="application/json").json()
+                state = session["state"]
+
+                def step(action, **fields):
+                    nonlocal state
+                    data = dict(session=session["session"], revision=state["revision"], request_id=str(uuid4()),
+                                action=action, **fields)
+                    response = self.client.post("/api/demo/command/", data, content_type="application/json")
+                    self.assertEqual(response.status_code, 200)
+                    state = response.json()["state"]
+
+                step("accept", order="101")
+                step("earnings_step")
+                self.assertEqual(state["stage_started_at_ms"], 10000000)
+                clock.return_value = 10003
+                step("arrive", order="101")
+                self.assertEqual(state["stage_started_at_ms"], 10003000)
+                step("start", order="101")
+                deadline = state["orders"]["102"]["notification_expires_at_ms"]
+                step("bid", order="102", value=550, notification_expires_at_ms=deadline - 1)
+                self.assertIsNone(state["earnings"]["offer"])
+                response = self.client.post("/api/voice/answer/", {"transcript": "Бери",
+                    "demo": dict(session=session["session"], revision=state["revision"], request_id=str(uuid4()),
+                                 shown_notice="102", shown_notice_deadline=deadline)}, content_type="application/json")
+                state = response.json()["state"]
+                self.assertEqual(state["earnings"]["offer"], {"order": "102", "price": 525})
+                self.assertEqual((state["stage"], state["order"]), ("trip", "101"))
+                clock.return_value = 10045
+                step("finish", order="101")
+                step("rate", order="101", value=5)
+                step("earnings_step")
+                self.assertEqual((state["stage"], state["order"]), ("pickup", "102"))
+                self.assertEqual(state["ratings"], {"101": 5})
+                step("cancel_trip", order="102")
+                self.assertEqual(state["stage"], "offer")
+                self.assertNotIn("102", state["completed_fares"])
+
     def test_spoken_advice_needs_confirmation_for_the_claimed_order(self):
         with TemporaryDirectory() as folder:
             write_replay_files(folder)
@@ -141,7 +183,8 @@ class ReplayTests(TestCase):
                 self.assertEqual(advice(26).status_code, 204)
                 self.assertEqual(advice(29).json()["order"], "101")
                 self.assertIsNone(command(action="earnings_step")["state"]["earnings"]["offer"])
-                for phrase in ("Начинай работать", "От 500"):
+                # Order 101 accepts up to 517, and the smart offer for 102 pays 525.
+                for phrase in ("Начинай работать", "От 520"):
                     configured = self.client.post("/api/voice/answer/",
                         {"demo": {**context, "request_id": str(uuid4())}, "transcript": phrase},
                         content_type="application/json").json()
@@ -613,6 +656,8 @@ class ReplayVoiceCommandsTests(TestCase):
         self.assertIn(" 0 ₽", self.turn("Какой мой заработок за смену?"))
         self.turn("Заверши поездку")
         self.turn("Заверши поездку")
+        self.assertIn(" 0 ₽", self.turn("Сколько я заработал?"))
+        self.turn("Да")
         self.assertIn(" 550 ₽", self.turn("Сколько я заработала?"))
         self.turn("Пять звёзд")
         self.turn("Возьми первый")
@@ -620,6 +665,7 @@ class ReplayVoiceCommandsTests(TestCase):
         self.turn("Я на месте")
         self.turn("Поехали")
         self.turn("Заверши поездку")
+        self.turn("Да")
         self.turn("Пропусти оценку")
         self.assertIn(" 1000 ₽", self.turn("Сколько я заработал за смену?"))
 

@@ -482,15 +482,16 @@ test("chat selects a specific order, reload clears chat and restores the trip", 
     await page.getByRole("log").getByText(expected).last().waitFor();
   }
   await openChat();
-  await send("Прими заказ", /У Туймаады или у театра/i);
-  await send("У театра", /Отклик на 620 рублей отправлен/);
+  await send("Прими заказ", /Назови имя пассажира/);
+  await send("Иван", /Отклик на 620 рублей отправлен/);
   await page.reload();
-  await page.getByRole("heading", { name: /До подачи.*6 мин/ }).waitFor();
+  await page.getByText("Двигайтесь к пассажиру", { exact: true }).waitFor();
   await openChat();
   assert.equal(await page.locator(".phone-turn").count(), 0);
   await send("Я на месте", /Прибытие отмечено/);
   await send("Начни поездку", /Поездка началась/);
-  await send("Заверши поездку", /Поездка завершена/);
+  await send("Заверши поездку", /Вы выполнили заказ/);
+  await send("Да", /Поездка завершена/);
   await send("Четыре звезды", /Оценка сохранена: 4/);
   await page.getByRole("button", { name: "К карте заказов" }).click();
   await page.getByRole("article", { name: "Заказ · Анна" }).waitFor();
@@ -499,17 +500,22 @@ test("chat selects a specific order, reload clears chat and restores the trip", 
 
 test("one microphone session recommends, accepts, drives and skips the rating", async t => {
   const page = await setup(t, { startOnMap: true, realCommands: true, realPlayer: true });
-  const phrases = ["Какой заказ лучше?", "Бери его", "Я на месте", "Начни поездку", "Заверши поездку", "Пропусти оценку"];
+  const phrases = ["Какой заказ лучше?", "Бери его", "Я на месте", "Начни поездку", "Заверши поездку", "Да", "Пропусти оценку"];
+  // Exercise real playback for synthesized questions without calling an external speech service.
+  await page.route("**/api/voice/synthesize/**", route => route.fulfill({
+    contentType: "audio/mpeg", path: require("node:path").join(__dirname, "../public/voice/006c839cb1aefe74cc9acf29.mp3"),
+  }));
   await page.route("**/api/voice/transcribe/**", route => route.fulfill({
     json: { transcript: phrases.shift(), model: "test", stt_latency_ms: 1 },
   }));
   await startOnMap(page);
   const stages = [
     [/Туймаада.*500 рублей/, page.getByRole("article", { name: "Заказ · Анна" })],
-    [/Отклик на 500 рублей отправлен/, page.getByRole("heading", { name: /До подачи/ })],
-    [/Прибытие отмечено/, page.getByRole("heading", { name: "Ожидаем пассажира" })],
-    [/Поездка началась/, page.getByRole("heading", { name: "Едем к месту назначения" })],
-    [/Поездка завершена/, page.getByRole("heading", { name: "Поездка завершена" })],
+    [/Отклик на 500 рублей отправлен/, page.getByText("Двигайтесь к пассажиру", { exact: true })],
+    [/Прибытие отмечено/, page.getByRole("img", { name: "Ждём пассажира" })],
+    [/Поездка началась/, page.getByText("Двигайтесь к месту назначения", { exact: true })],
+    [/Вы выполнили заказ/, page.getByRole("dialog", { name: "Вы выполнили заказ?" })],
+    [/Поездка завершена/, page.getByRole("dialog", { name: "Оцените заказ" })],
     [/Оценка пропущена/, page.getByRole("article", { name: "Заказ · Иван" })],
   ];
   for (const [confirmation, screen] of stages) {
@@ -519,9 +525,9 @@ test("one microphone session recommends, accepts, drives and skips the rating", 
     const phrase = result.request().postDataJSON().transcript;
     await page.waitForFunction(({ count, phrase, pattern }) => {
       const log = JSON.parse(sessionStorage.getItem("drive-demo-log"));
-      return log?.entries.some(entry => entry.driver?.text === phrase && entry.timing?.audio_source === "clip" &&
-        new RegExp(pattern).test(entry.assistant?.text)) &&
-        window.playedSources.slice(count).some(src => /^\/voice\/[a-f0-9]{24}\.mp3$/.test(src));
+      const entry = log?.entries.find(entry => entry.driver?.text === phrase && new RegExp(pattern).test(entry.assistant?.text));
+      if (phrase === "Заверши поездку" && entry?.timing?.audio_source === "tts") return window.playedSources.length > count;
+      return entry?.timing?.audio_source === "clip" && window.playedSources.slice(count).some(src => /^\/voice\/[a-f0-9]{24}\.mp3$/.test(src));
     }, { count: playedBefore, phrase, pattern: confirmation.source });
     await screen.waitFor();
     // Accepting a fare can play the offer and then the passenger's confirmation.
@@ -726,72 +732,43 @@ test("offer cards overlay a fixed map; declining and replaying offers works at m
   }
 });
 
-test("accepted second order advances through arrival and trip, preserving passenger chat at 360px", async t => {
-  const page = await setup(t, { width: 360, startOnMap: true });
-  const phone = page.locator(".driver-phone");
-  await phone.getByRole("article", { name: "Заказ · Иван" }).getByRole("button", { name: "Принять" }).click();
-  await phone.getByRole("heading", { name: /До подачи.*6 мин/ }).waitFor();
-  await phone.getByRole("img", { name: "Подача: Театр оперы и балета" }).waitFor();
-  await phone.getByRole("button", { name: "Поддержка" }).click();
-  await phone.getByText(/Если пассажира не видно/).waitFor();
-  await phone.getByRole("button", { name: "Поддержка" }).click();
-  await phone.getByRole("button", { name: "Уточнить место встречи" }).click();
-  assert.equal(await phone.getByRole("textbox", { name: "Сообщение пассажиру" }).inputValue(), "У какого входа вы ждёте?");
-  await phone.getByRole("button", { name: "Вернуться к заказу" }).click();
-  await phone.getByText("620 ₽", { exact: true }).waitFor();
-  const map = phone.locator(".order-map");
-  const height = (await map.boundingBox()).height;
-  await phone.getByRole("button", { name: "Развернуть детали" }).click();
-  await phone.getByText("У главного входа в театр").waitFor();
-  assert.ok((await map.boundingBox()).height < height);
-  await phone.getByRole("button", { name: "Я на месте" }).click();
-  await phone.getByText("Ожидаем пассажира").waitFor();
-  await phone.getByRole("button", { name: "Чат с пассажиром" }).click();
-  await phone.getByRole("button", { name: "Я на месте" }).click();
-  await phone.getByRole("button", { name: "Отправить пассажиру" }).click();
-  await phone.getByRole("button", { name: "Вернуться к заказу" }).click();
-  await phone.getByRole("button", { name: "Начать поездку" }).click();
-  await phone.getByRole("heading", { name: "Активная поездка" }).waitFor();
-  assert.equal(await phone.getByRole("radio").count(), 0);
-  await phone.getByText("Автовокзал", { exact: true }).waitFor();
-  await phone.getByRole("button", { name: "Чат с пассажиром" }).click();
-  await phone.getByRole("log").getByText(/Я на месте/).waitFor();
-  await phone.getByRole("button", { name: "Вернуться к заказу" }).click();
-  await phone.getByRole("button", { name: "Завершить поездку" }).click();
-  const summary = page.getByRole("region", { name: "Поездка завершена" });
-  await summary.getByText("620 ₽", { exact: true }).waitFor();
-  const rating = summary.getByRole("group", { name: "Оцените пассажира · Иван" });
-  assert.equal(await rating.getByRole("radio").count(), 5);
-  const submit = summary.getByRole("button", { name: "Отправить", exact: true });
-  assert.equal(await submit.isDisabled(), true);
-  await rating.locator("label").nth(3).click();
-  await rating.getByRole("radio", { name: "4 из 5" }).press("ArrowRight");
-  assert.equal(await rating.getByRole("radio", { name: "5 из 5" }).isChecked(), true);
-  const orb = summary.getByRole("button", { name: "Начать голосовой разговор на карте" });
-  await orb.locator(".voice-orb").waitFor();
-  assert.ok((await orb.boundingBox()).y < (await summary.getByRole("heading").boundingBox()).y);
-  await orb.dblclick();
-  await summary.getByText("Слушаю вас", { exact: true }).waitFor();
-  await summary.getByRole("button", { name: "Открыть чат" }).click();
-  await page.getByRole("button", { name: "К карте заказов" }).click();
-  assert.equal(await rating.getByRole("radio", { name: "5 из 5" }).isChecked(), true);
-  await orb.click();
-  await submit.click();
-  await page.waitForFunction(() => window.tracks.every(track => track.readyState === "ended"));
-  await phone.getByRole("article", { name: "Заказ · Анна" }).waitFor();
-  assert.equal(await phone.getByRole("article").count(), 1);
-  await proposeFare(page, "Анна", 550);
-  await phone.getByRole("button", { name: "Я на месте" }).click();
-  await phone.getByRole("button", { name: "Начать поездку" }).click();
-  await startOnMap(page);
-  await phone.getByText("Слушаю вас", { exact: true }).waitFor();
-  await phone.getByRole("button", { name: "Завершить поездку" }).click();
-  await summary.getByText("550 ₽", { exact: true }).waitFor();
-  assert.equal(await submit.isDisabled(), true);
-  assert.equal(await summary.getByRole("radio", { checked: true }).count(), 0);
-  await summary.getByRole("button", { name: "Пропустить", exact: true }).click();
-  await page.waitForFunction(() => window.tracks.every(track => track.readyState === "ended"));
-  await phone.getByRole("heading", { name: "Пока нет заказов" }).waitFor();
+test("driver confirms the trip and rates the order from the feed", async t => {
+  const page = await setup(t, { width: 360, startOnMap: true, waitForAvatar: true });
+  const button = name => page.getByRole("button", { name, exact: true });
+  await page.locator(".demo-order-row-trigger").first().click();
+  await page.getByRole("dialog").getByRole("button", { name: /^Принять за/ }).click();
+  await page.getByText("Предложение отправлено", { exact: true }).waitFor();
+  await page.getByText("Двигайтесь к пассажиру", { exact: true }).waitFor();
+  await page.getByRole("timer").waitFor();
+  await button("Отменить поездку").click();
+  const cancel = page.getByRole("dialog", { name: "Почему вы отменили заказ?" });
+  await cancel.getByRole("button", { name: "Неверный адрес" }).waitFor();
+  await cancel.getByRole("button", { name: "Отмена", exact: true }).click();
+  await button("Развернуть детали").click();
+  await button("Уточнить место встречи").click();
+  assert.equal(await page.getByRole("textbox", { name: "Сообщение пассажиру" }).inputValue(), "У какого входа вы ждёте?");
+  await button("Вернуться к заказу").click();
+  await button("Я на месте").click();
+  await page.getByRole("img", { name: "Ждём пассажира" }).waitFor();
+  await button("Чат с пассажиром").click();
+  await button("Я на месте").click();
+  await button("Отправить пассажиру").click();
+  await page.getByRole("log").getByText(/Я на месте/).waitFor();
+  await button("Вернуться к заказу").click();
+  await button("Начать поездку").click();
+  await page.getByText("Двигайтесь к месту назначения", { exact: true }).waitFor();
+  await button("Завершить поездку").click();
+  const confirmation = page.getByRole("dialog", { name: "Вы выполнили заказ?" });
+  await confirmation.getByRole("button", { name: "Нет", exact: true }).click();
+  await page.getByRole("dialog", { name: /когда довезёте/ }).getByRole("button", { name: "Закрыть" }).click();
+  await button("Завершить поездку").click();
+  await confirmation.getByRole("button", { name: "Да", exact: true }).click();
+  const rating = page.getByRole("dialog", { name: "Оцените заказ" });
+  await rating.waitFor();
+  assert.equal(await rating.getByRole("group", { name: "Оценка заказа" }).getByRole("button").count(), 5);
+  await rating.getByRole("button", { name: "5 из 5" }).click();
+  await page.getByText("Спасибо за оценку", { exact: true }).waitFor();
+  await page.locator('.ride-workspace[data-stage="offer"]').waitFor();
 });
 
 test("360px order flow changes shortcuts and requires confirmation before a demo passenger message", async t => {
