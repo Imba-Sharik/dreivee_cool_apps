@@ -65,10 +65,13 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
   const [muted, setMuted] = useState(false);
   const [error, setError] = useState("");
   const [assistantOpen, setAssistantOpen] = useState(false);
+  const [compactVoice, setCompactVoice] = useState(false);
   const [endingConversation, setEndingConversation] = useState(false);
   const greetingIndex = useRef(0);
   const [introduced, setIntroduced] = useState(false);
   const [choosingMode, setChoosingMode] = useState(false);
+  const [voiceAdvice, setVoiceAdvice] = useState(false);
+  const adviceReply = useRef<string | null>(null);
   const [shiftChoice, setShiftChoice] = useState<"queued" | "asking" | null>(null);
   const [free, setFree] = useState(startFree && !replaySession?.state.work_state);
   const [statusPending, setStatusPending] = useState(false);
@@ -102,7 +105,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     mutation: { retry: false, networkMode: "always" },
   });
   const active = view !== "chat";
-  const { speaking, speechError, prepare, play, stop, waitingCue, audioContext } = useReplySpeech(apiOrigin);
+  const { speaking, speechError, prepare, play, stop, waitingCue, audioContext } = useReplySpeech(apiOrigin, workspace);
   const conversation = useConversation(ride, apiOrigin, session, active, play, stop, waitingCue, finishVoiceConversation, setSmartStatus);
   const listening = active && !muted && !endingConversation;
   useEffect(() => {
@@ -243,6 +246,11 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
       </CircleDollarSign>
     )}
   </button>;
+  function sendDriverReply(text: string, context = ride.context(), timing?: VoiceTiming) {
+    const claim = adviceReply.current;
+    adviceReply.current = null;
+    return conversation.send(text, claim ? context.then(value => ({ ...value, advice_claim: claim })) : context, timing);
+  }
   const input = useVoiceInput(listening, processing || speaking, workspace, async (audio, speechEnd, source, early) => {
     const id = session.current;
     const context = ride.context();
@@ -272,7 +280,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
         }
       }
       if (!endsConversation(transcript)) {
-        void conversation.send(transcript, context, timing);
+        void sendDriverReply(transcript, context, timing);
         return;
       }
       await finishVoiceConversation(timing);
@@ -315,7 +323,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
   useEffect(() => {
     if (!listening || processing || speaking || !input.connected || mode?.offer || ride.workState) return;
     const prompt = shiftChoice === "queued" ? "shift_question" :
-      free && !introduced && !hasMode && ride.stage === "offer" ? "intro" : null;
+      !compactVoice && free && !introduced && !hasMode && ride.stage === "offer" ? "intro" : null;
     if (!prompt) return;
     const timer = window.setInterval(() => {
       if (input.capturingSpeech.current || document.hidden) return;
@@ -323,7 +331,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
       sayModePrompt(prompt);
     }, 120);
     return () => window.clearInterval(timer);
-  }, [free, hasMode, input.capturingSpeech, input.connected, introduced, listening, mode?.offer, processing,
+  }, [compactVoice, free, hasMode, input.capturingSpeech, input.connected, introduced, listening, mode?.offer, processing,
     ride.stage, ride.workState, shiftChoice, speaking]);
   useEffect(() => {
     if (ride.stage !== "offer" && ride.stage !== "completed") setShiftChoice(null);
@@ -339,11 +347,13 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     return () => window.clearInterval(timer);
   }, [active, speaking, processing, announcements, input.capturingSpeech]);
   const proactivePending = useRef(false);
-  const canSuggest = listening && input.connected && !input.manual && !processing && !speaking &&
-    !choosingMode && !shiftChoice && !statusPending && !ride.workState && (!free || introduced || hasMode) &&
+  const betweenConversations = voiceAdvice && !active && !assistantOpen && !driverDrawerOpen && !processing &&
+    !choosingMode && !shiftChoice && !statusPending && !ride.workState &&
     !mode?.enabled && !mode?.configuring && !mode?.offer && ride.stage === "offer" &&
     !ride.replayEnded && ride.visibleOrders.length > 0;
-  const stillQuiet = useEffectEvent(() => canSuggest && !input.capturingSpeech.current && !document.hidden);
+  const canSuggest = betweenConversations && !speaking;
+  const stillQuiet = useEffectEvent(() => canSuggest && !document.hidden);
+  const canAwaitReply = useEffectEvent(() => betweenConversations && !document.hidden);
   const suggestOrder = useEffectEvent(async () => {
     if (proactivePending.current || !stillQuiet()) return;
     proactivePending.current = true;
@@ -368,7 +378,13 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
         if (checked.status !== 200) return false;
         return voiceSession === session.current && stillQuiet();
       });
-      if (started && voiceSession === session.current) conversation.announce(advice.answer);
+      if (started && claim && voiceSession === session.current && canAwaitReply()) {
+        conversation.announce(advice.answer);
+        adviceReply.current = claim;
+        setMuted(false);
+        setCompactVoice(true);
+        setView("voice");
+      }
       if (!started && claim) await request({ release: claim }, AbortSignal.timeout(3500));
     } catch {
       // A later poll can try again if the connection or current snapshot changes.
@@ -387,7 +403,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     status === 429 ? "Слишком много запросов. Попробуйте через минуту." :
     "Не удалось распознать запись. Попробуйте ещё раз."
   ));
-  const voiceStatus = transcribing ? "Распознаю речь…" : speaking ? "Отвечаю" : processing ? "Готовлю ответ…" :
+  const voiceStatus = transcribing ? "Распознаю речь…" : speaking ? "Отвечаю" : processing ? "Готовлю ответ" :
     muted ? "Микрофон выключен" : input.manual ? "Скажите команду и нажмите «Отправить»" :
       input.connected ? "Слушаю вас" : "Включаем микрофон…";
   const avatarState = !active ? "idle" : speaking ? "speaking" : transcribing ? "transcribing" : processing ? "thinking" :
@@ -401,6 +417,8 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
 
   function changeView(next: VoiceView) {
     if (next === "chat") {
+      adviceReply.current = null;
+      setCompactVoice(false);
       setChoosingMode(false);
       setShiftChoice(null);
       session.current++;
@@ -412,6 +430,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
       setError("");
     }
     if (view === "chat" && next === "voice") {
+      session.current++;
       prepare();
       setMuted(false);
     }
@@ -426,17 +445,23 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     }
   }
 
-  function startMapVoice() {
+  function startCompactVoice() {
+    setCompactVoice(true);
     changeView("voice");
-    if (free && !introduced && ride.stage === "offer" && !hasMode) return;
     const greeting = greetings[greetingIndex.current];
     greetingIndex.current = (greetingIndex.current + 1) % greetings.length;
     void play(greeting.text, undefined, undefined, greeting.url, 2500);
   }
 
-  const wakePhrase = useWakePhrase(active || assistantOpen || speaking || processing, startMapVoice);
+  function endMapVoice(source?: "assistant-button") {
+    changeView("chat");
+    if (source === "assistant-button") void play(farewell, undefined, undefined, farewellClip, 2500);
+  }
+
+  const wakePhrase = useWakePhrase(active || assistantOpen || speaking || processing, startCompactVoice);
 
   function confirmManualMode(timing?: VoiceTiming) {
+    setVoiceAdvice(true);
     setChoosingMode(false);
     const reply = modeReplies.manual;
     conversation.announce(reply.text, reply.text, reply.url);
@@ -496,16 +521,18 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
           ) : <div className="demo-device-top" aria-hidden="true"><span className="demo-device-island" /></div>}
           <div className="orders-screen" hidden={assistantOpen}>
             <DriverOrders key={ride.stage === "offer" ? (ride.replay || ride.visibleOrders.length ? "offers" : "empty") : ride.order.id}
-              ride={ride} startVoice={startMapVoice} startSmartVoice={() => changeView("voice")} endVoice={() => changeView("chat")}
+              ride={ride} startVoice={startCompactVoice}
+              startSmartVoice={() => changeView("voice")} endVoice={endMapVoice}
               wakePhrase={wakePhrase}
               smartEnabled={free} courierOnly={filter === "Курьер"} panel={driverPanel} statusToast={showDriverChrome ? statusToast : undefined}
               onMapViewChange={() => setDriverTab(0)}
               mapVoice={active && !assistantOpen ? {
+                expanded: !compactVoice, expand: () => setCompactVoice(false),
                 status: message || speechError || (conversation.turns.at(-1)?.failed && !processing ? "Не удалось получить ответ" :
                   ride.workState === "ended" ? "Смена завершена" : ride.workState === "paused" ? "Смена на паузе" :
                   mode?.enabled ? `Автоотклик включён · ${voiceStatus}` : mode?.suggested_fare ? `От какой суммы? Советую ${mode.suggested_fare} ₽` :
                   mode?.configuring ? "Автоотклики на паузе · уточните условия" : voiceStatus),
-                avatarState, muted, toggleMic, manual: input.manual, finishPhrase: input.finishPhrase, earningsControl,
+                avatarState, voiceStatus, muted, toggleMic, manual: input.manual, finishPhrase: input.finishPhrase, earningsControl,
                 modeChoice: choosingMode ? (
                   <section className="assistant-mode-choice" aria-label="Режим работы помощницы">
                     <p>{modeGreeting.text}</p>
@@ -526,7 +553,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
               } : null}
               openChat={() => { changeView(active ? "transcript" : "chat"); setAssistantOpen(true); }} />
           </div>
-          {assistantOpen && <DriverChat {...conversation} earningsControl={earningsControl} play={(text, url) => { prepare(); void play(text, undefined, undefined, url); }} avatarState={avatarState} view={view} changeView={changeView} muted={muted} toggleMic={toggleMic}
+          {assistantOpen && <DriverChat {...conversation} send={sendDriverReply} earningsControl={earningsControl} play={(text, url) => { prepare(); void play(text, undefined, undefined, url); }} avatarState={avatarState} view={view} changeView={changeView} muted={muted} toggleMic={toggleMic}
             backToOrders={() => closeAssistant()}
             connected={input.connected} manual={input.manual} finishPhrase={input.finishPhrase} transcribing={transcribing}
             recordingError={message || ""} speaking={speaking} voiceStatus={voiceStatus} speechError={speechError} />}
@@ -546,6 +573,17 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
               <Dialog.Content className="demo-driver-drawer" data-side={driverDrawer === "settings" ? "right" : "left"} aria-describedby={undefined}>
                 {driverDrawer === "settings" ? <>
                   <Dialog.Title>Настройки</Dialog.Title>
+                  <label className="voice-advice-setting">
+                    <input type="checkbox" checked={voiceAdvice} onChange={event => {
+                      const enabled = event.target.checked;
+                      setVoiceAdvice(enabled);
+                      if (!active) {
+                        session.current++;
+                        if (enabled) prepare(); else stop();
+                      }
+                    }} />
+                    Голосовые советы между разговорами
+                  </label>
                   {settingsLinks && <nav className="demo-settings-links" aria-label="Разделы демо">{settingsLinks}</nav>}
                 </> : <>
                   <Dialog.Title className="sr-only">Меню водителя</Dialog.Title>

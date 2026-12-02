@@ -487,6 +487,9 @@ components:
         request_id:
           type: string
           format: uuid
+        advice_claim:
+          type: string
+          format: uuid
         revision:
           type: integer
           minimum: 0
@@ -581,6 +584,9 @@ components:
           type: string
           format: uuid
         request_id:
+          type: string
+          format: uuid
+        advice_claim:
           type: string
           format: uuid
         revision:

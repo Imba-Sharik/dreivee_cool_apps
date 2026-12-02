@@ -23,7 +23,9 @@ async function setup(t, options = {}) {
     window.tracks = [];
     window.requests = 0;
     window.playedSources = [];
-    navigator.mediaDevices.getUserMedia = async () => {
+    navigator.mediaDevices.getUserMedia = async constraints => {
+      // These tests exercise the conversation microphone, with wake-word capture disabled.
+      if (constraints.audio?.channelCount === 1) throw new DOMException("Wake disabled", "NotAllowedError");
       window.requests++;
       if (denied) throw new DOMException("Permission denied", "NotAllowedError");
       if (slowPermission) await new Promise(resolve => { window.grant = resolve; });
@@ -66,6 +68,9 @@ async function setup(t, options = {}) {
       pause() { if (window.playback === this) window.playback = null; }
     };
   }, options);
+  await page.goto(process.env.VOICE_TEST_URL || "http://localhost:3000", { waitUntil: "domcontentloaded" });
+  if (options.waitForAvatar) await page.locator(".assistant-entry svg").first().waitFor({ timeout: 30000 });
+  else await page.getByRole("article", { name: "Заказ · Анна" }).waitFor();
   await page.route("**/api/voice/answer/**", async route => {
     const { transcript } = route.request().postDataJSON();
     assert.ok(transcript);
@@ -78,8 +83,6 @@ async function setup(t, options = {}) {
     assert.ok(route.request().postDataJSON().text);
     return route.fulfill({ contentType: "audio/mpeg", body: Buffer.from("test audio") });
   });
-  await page.goto(process.env.VOICE_TEST_URL || "http://localhost:3000", { waitUntil: "domcontentloaded" });
-  await page.getByRole("article", { name: "Заказ · Анна" }).waitFor();
   if (options.startOnMap) return page;
   await enterAssistant(page);
   if (options.startInChat) await page.locator(".voice-exit").click();
@@ -88,8 +91,62 @@ async function setup(t, options = {}) {
 }
 
 async function startOnMap(page) {
-  await page.getByRole("button", { name: "Начать голосовой разговор на карте", exact: true }).click();
+  await page.getByRole("button", { name: "Начать голосовой разговор на карте", exact: true }).dblclick();
 }
+
+test("compact avatar holds its thinking hand until the reply starts", async t => {
+  const page = await setup(t, { startOnMap: true, waitForAvatar: true, holdSpeech: true });
+  let receiveAnswer;
+  const answerRequested = new Promise(resolve => { receiveAnswer = resolve; });
+  await page.route("**/api/voice/answer/**", route => { receiveAnswer(route); });
+  await page.route("**/api/voice/transcribe/**", route => route.fulfill({
+    json: { transcript: "Где спрос?", model: "test", stt_latency_ms: 10 },
+  }));
+  const button = page.locator(".assistant-entry");
+  const caption = page.locator(".map-compact-voice-status");
+  await button.click();
+  await speak(page);
+  const hand = button.locator('[data-avatar-state="thinking"] .voice-orb-hand');
+  await hand.waitFor();
+  assert.ok((await hand.boundingBox()).width >= 12);
+  assert.match(await caption.innerText(), /Готовлю ответ/);
+  assert.equal(await button.getAttribute("aria-expanded"), "false");
+  const answer = await answerRequested;
+  await answer.fulfill({ json: { status: "ok", answer: "Ответ сервера о спросе." } });
+  await button.locator('[data-avatar-state="speaking"] [data-part="mouth"]').waitFor();
+  assert.equal(await hand.count(), 0);
+  assert.equal(await caption.innerText(), "Отвечаю");
+});
+
+test("voice advice waits until the driver ends the conversation and opts in", async t => {
+  const page = await setup(t, { startOnMap: true, waitForAvatar: true });
+  let polls = 0;
+  let claims = 0;
+  await page.route("**/api/demo/recommendation/", route => {
+    const data = route.request().postDataJSON();
+    if (data.candidate) {
+      claims++;
+      return route.fulfill({ json: { claim: data.request_id } });
+    }
+    polls++;
+    return route.fulfill({ json: { order: "2517", bid: 600, answer: "Можно предложить 600 рублей. Предложить?" } });
+  });
+  const orb = page.locator(".assistant-entry");
+  await page.getByRole("button", { name: "Настройки", exact: true }).click();
+  const preference = page.getByRole("checkbox", { name: "Голосовые советы между разговорами" });
+  assert.equal(await preference.isChecked(), false);
+  await preference.check();
+  await page.getByRole("dialog").getByRole("button", { name: "Закрыть" }).click();
+  await orb.click();
+  await orb.locator('[data-avatar-state="listening"]').waitFor();
+  await page.waitForTimeout(3200); // Two poll intervals of silence inside the same conversation.
+  assert.equal(polls, 0);
+  await orb.click();
+  await page.waitForFunction(() => window.tracks.length >= 2);
+  await orb.locator('[data-avatar-state="listening"]').waitFor();
+  assert.equal(polls, 1);
+  assert.equal(claims, 1);
+});
 
 async function enterAssistant(page) {
   await startOnMap(page);
@@ -213,12 +270,35 @@ test("mobile opens directly on the map and shows the assistant hint once per tab
   assert.equal(await page.evaluate(() => window.requests), 0);
 });
 
+test("single taps play the greeting and farewell; a double tap only expands the conversation", async t => {
+  const page = await setup(t, { startOnMap: true, waitForAvatar: true, realPlayer: true });
+  const greetings = require("../public/voice/greetings.json");
+  const farewell = "/voice/11ad355397f76dc2de0949f5.mp3";
+  const toggle = page.locator(".assistant-entry");
+  await toggle.click();
+  await page.waitForFunction(clip => window.playedSources.includes(clip), greetings[0].url);
+  await toggle.locator('[data-avatar-state="listening"]').waitFor();
+  await toggle.click();
+  await page.waitForFunction(clip => window.playedSources.includes(clip) &&
+    window.tracks.every(track => track.readyState === "ended"), farewell);
+  await toggle.dblclick();
+  await page.waitForFunction(clip => window.playedSources.includes(clip), greetings[1].url);
+  await page.locator('.map-controls[data-expanded="true"]').waitFor();
+  assert.deepEqual(await page.evaluate(() => window.playedSources.filter(src => src.startsWith("/voice/"))),
+    [greetings[0].url, farewell, greetings[1].url]);
+});
+
 test("360px launcher starts voice in one tap, releases the mic on close and preserves the selected order", async t => {
   const page = await setup(t, { startOnMap: true });
   const toggle = page.locator(".assistant-entry");
   const close = page.getByRole("button", { name: "Завершить голосовой разговор" });
   assert.equal(await page.evaluate(() => window.requests), 0);
   await toggle.click();
+  await toggle.locator('[data-avatar-state="listening"]').waitFor();
+  assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+  assert.equal(await page.locator("#map-assistant-actions").isVisible(), false);
+  assert.equal(await page.evaluate(() => window.requests), 1);
+  await toggle.dblclick();
   await page.getByText("Слушаю вас", { exact: true }).waitFor();
   const feed = await page.locator(".order-feed").boundingBox();
   const panel = await page.locator(".map-controls").boundingBox();
@@ -291,7 +371,7 @@ test("map voice reacts to microphone input, transcribes and speaks without hidin
   const orbWidth = await map.locator(".voice-orb").evaluate(el => el.offsetWidth);
   assert.ok(orbWidth > 0);
   await map.locator('[data-avatar-state="listening"] svg path').first().waitFor({ state: "attached" });
-  assert.ok(await map.locator(".voice-orb svg").evaluate(svg => svg.getBBox().width > svg.viewBox.baseVal.width / 2));
+  assert.ok(await map.locator(".voice-orb > svg:first-child").evaluate(svg => svg.getBBox().width > svg.viewBox.baseVal.width / 2));
   await page.evaluate(() => { window.level.value = 0.42; });
   await page.waitForFunction(() => {
     const orb = document.querySelector('.map-controls[data-voice="true"] .voice-orb');
@@ -299,7 +379,7 @@ test("map voice reacts to microphone input, transcribes and speaks without hidin
   });
   await map.getByRole("article", { name: "Заказ · Иван" }).getByRole("button", { name: "Отклонить" }).click();
   await page.evaluate(() => { window.level.value = 0; });
-  await map.locator('[data-avatar-state="thinking"] svg').waitFor();
+  await map.locator('[data-avatar-state="thinking"] .voice-orb-hand').waitFor();
   const pendingAnswer = await answerRequested;
   assert.equal(pendingAnswer.request().postDataJSON().transcript, "Где спрос?");
   await pendingAnswer.fulfill({ json: { status: "ok", answer: "Ответ сервера о спросе." } });
@@ -683,7 +763,7 @@ test("accepted second order advances through arrival and trip, preserving passen
   const orb = summary.getByRole("button", { name: "Начать голосовой разговор на карте" });
   await orb.locator(".voice-orb").waitFor();
   assert.ok((await orb.boundingBox()).y < (await summary.getByRole("heading").boundingBox()).y);
-  await orb.click();
+  await orb.dblclick();
   await summary.getByText("Слушаю вас", { exact: true }).waitFor();
   await summary.getByRole("button", { name: "Открыть чат" }).click();
   await page.getByRole("button", { name: "К карте заказов" }).click();

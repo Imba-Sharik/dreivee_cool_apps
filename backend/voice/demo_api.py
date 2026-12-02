@@ -26,6 +26,7 @@ class DemoContext(serializers.Serializer):
                                            min_length=2, max_length=2, required=False)
     session = serializers.UUIDField()
     request_id = serializers.UUIDField()
+    advice_claim = serializers.UUIDField(required=False)
     revision = serializers.IntegerField(min_value=0)
     map_district = serializers.ChoiceField(choices=list(demand.DISTRICTS), required=False)
     map_event_id = serializers.ChoiceField(choices=demand.EVENT_IDS, allow_null=True, required=False)
@@ -190,7 +191,9 @@ def demo_events(context, cmd=None, transcript=None, history=(), *, streaming=Tru
         return
     reply = ""
     speech = None
-    if transcript and earnings.STOP.fullmatch(normalize(transcript)):
+    if context.get("advice_claim") and transcript and normalize(transcript) in {"да", "давай", "предложи", "нет", "пропусти"}:
+        cmd = {"action": "proactive_skip" if normalize(transcript) in {"нет", "пропусти"} else "proactive_bid"}
+    elif transcript and earnings.STOP.fullmatch(normalize(transcript)):
         cmd = {"action": "earnings_stop"}
     elif transcript and ride.revision == context["revision"] and ride.last_request != context["request_id"]:
         historical = None
@@ -357,9 +360,12 @@ def proactive_recommendation(request):
             state.setdefault("proactive_seen", []).append(key)
             ride.save(update_fields=["state"])
             return Response({"claim": claim})
-        reason = "Подача рядом" if order["pickup_minutes"] <= 4 else f"Около {round(hourly)} рублей в час"
-        subject = order["pickup"] if not key.isdecimal() else f"Заказ {key}"
-        return Response({"order": key, "bid": price, "answer": f"{subject}. Ставь {price} рублей. {reason}."})
+        minutes = order["pickup_minutes"]
+        minute_unit = shift_summary.plural(minutes, ("минута", "минуты", "минут"))
+        rubles = shift_summary.plural(price, ("рубль", "рубля", "рублей"))
+        reason = (f"Есть заказ рядом. Подача {minutes} {minute_unit}" if minutes <= 4
+                  else f"Есть выгодный заказ. Около {round(hourly)} ₽ в час")
+        return Response({"order": key, "bid": price, "answer": f"{reason}. Можно предложить {price} {rubles}. Предложить?"})
 
 
 def report_shift(state, now):
@@ -403,7 +409,8 @@ def commit_demo(ride, context, cmd, reply, speech, transcript=None):
         if cmd and cmd["action"] in ("proactive_bid", "proactive_accept", "proactive_skip"):
             pending = ride.state.get("proactive_offer")
             origin = context.get("driver_position", work_area.DRIVER_START)
-            if not pending or not pending_proactive_is_current(ride.state, pending, origin):
+            if (not pending or (context.get("advice_claim") and pending["claim"] != str(context["advice_claim"]))
+                    or not pending_proactive_is_current(ride.state, pending, origin)):
                 return result(ride, "Этот заказ уже недоступен.")
             if cmd["action"] == "proactive_bid":
                 cmd = {"action": "bid", "order": pending["order"], "value": cmd.get("value", pending["bid"]),

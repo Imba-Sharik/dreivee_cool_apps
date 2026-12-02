@@ -38,6 +38,30 @@ def write_replay_files(folder):
 
 
 class ReplayTests(TestCase):
+    def test_spoken_advice_needs_confirmation_for_the_claimed_order(self):
+        with TemporaryDirectory() as folder:
+            write_replay_files(folder)
+            with (patch.dict("os.environ", {"DRIVEE_REPLAY_DIR": folder}),
+                  patch("voice.demo_api.time.time", return_value=10000)):
+                shift = self.client.post("/api/demo/replay/", {"manual_feed": False}, content_type="application/json").json()
+                context = {"session": shift["session"], "revision": shift["state"]["revision"]}
+                def advise(**data):
+                    return self.client.post("/api/demo/recommendation/",
+                        {**context, "request_id": str(uuid4()), **data}, content_type="application/json").json()
+                def confirm(claim):
+                    return self.client.post("/api/voice/answer/", {
+                        "demo": {**context, "request_id": str(uuid4()), "advice_claim": claim}, "transcript": "Да.",
+                    }, content_type="application/json").json()
+
+                advice = advise()
+                self.assertNotIn(advice["order"], advice["answer"])
+                self.assertIn("Можно предложить 600 рублей. Предложить?", advice["answer"])
+                claim = advise(candidate=advice["order"], bid=advice["bid"])["claim"]
+                stale = confirm(str(uuid4()))
+                self.assertEqual(stale["answer"], "Этот заказ уже недоступен.")
+                self.assertIsNone(stale["state"]["earnings"]["offer"])
+                self.assertEqual(confirm(claim)["state"]["earnings"]["offer"], {"order": advice["order"], "price": 600})
+
     def test_proactive_smart_then_feed_recommends_once_and_waits_for_a_command(self):
         with TemporaryDirectory() as folder:
             write_replay_files(folder)

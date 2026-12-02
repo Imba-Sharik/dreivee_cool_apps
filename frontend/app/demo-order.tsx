@@ -456,7 +456,10 @@ function SchematicOrderMap({ ride, preview }: { ride: Ride; preview?: Order }) {
 }
 
 type MapVoiceControls = {
+  expanded: boolean;
+  expand: () => void;
   avatarState: AvatarState;
+  voiceStatus: string;
   status: string;
   muted: boolean;
   toggleMic: () => void;
@@ -469,60 +472,116 @@ type MapVoiceControls = {
 type MapAssistantProps = {
   mapVoice: MapVoiceControls | null;
   startVoice: () => void;
-  endVoice: () => void;
+  endVoice: (source?: "assistant-button") => void;
   openChat: () => void;
   wakePhrase: { available: boolean; status: "off" | "starting" | "listening" | "error"; toggle: () => void };
 };
 
-function MapControlTooltip({ label, children }: { label: string; children: ReactNode }) {
+function MapControlTooltip({ label, autoLabel, children }: {
+  label: string;
+  autoLabel?: string;
+  children: ReactNode;
+}) {
   const trigger = useRef<HTMLButtonElement>(null);
   const [phone, setPhone] = useState<HTMLElement | null>(null);
-  return <Tooltip onOpenChange={open => {
+  const [hoverOpen, setHoverOpen] = useState(false);
+  const [automaticOpen, setAutomaticOpen] = useState(false);
+  const showAutomatic = Boolean(autoLabel && automaticOpen);
+
+  useEffect(() => {
+    if (!autoLabel) {
+      setAutomaticOpen(false);
+      return;
+    }
+    setPhone(trigger.current?.closest<HTMLElement>(".driver-phone") ?? null);
+    setAutomaticOpen(true);
+    const timeout = window.setTimeout(() => setAutomaticOpen(false), 3000);
+    return () => window.clearTimeout(timeout);
+  }, [autoLabel]);
+
+  return <Tooltip open={hoverOpen || showAutomatic} onOpenChange={open => {
     if (open) setPhone(trigger.current?.closest<HTMLElement>(".driver-phone") ?? null);
+    else setAutomaticOpen(false);
+    setHoverOpen(open);
   }}>
     <TooltipTrigger ref={trigger} asChild>{children}</TooltipTrigger>
     {phone && <TooltipContent container={phone} collisionBoundary={phone} side="left" sideOffset={6} collisionPadding={12}>
-      {label}
+      {showAutomatic ? <span role="status">{autoLabel}</span> : label}
     </TooltipContent>}
   </Tooltip>;
 }
 
 function MapAssistant({ mapVoice, startVoice, endVoice, openChat, wakePhrase, children }: MapAssistantProps & { children?: ReactNode }) {
-  const assistantExpanded = Boolean(mapVoice);
+  const assistantExpanded = mapVoice?.expanded ?? false;
+  const compact = Boolean(mapVoice && !assistantExpanded);
+  const lastTap = useRef<number | null>(null);
+  const pendingStop = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(pendingStop.current), [compact]);
   const assistantToggle = useRef<HTMLButtonElement>(null);
   const wakeOn = wakePhrase.status === "listening" || wakePhrase.status === "starting";
   const micOn = mapVoice ? !mapVoice.muted : wakeOn;
-  useMobileAssistantIntro(assistantToggle, assistantExpanded);
+  useMobileAssistantIntro(assistantToggle, Boolean(mapVoice));
   return <div className="map-controls" data-expanded={assistantExpanded} data-voice={Boolean(mapVoice)} onKeyDown={event => {
-    if (event.key === "Escape" && assistantExpanded) {
+    if (event.key === "Escape" && mapVoice) {
+      window.clearTimeout(pendingStop.current);
       endVoice();
       assistantToggle.current?.focus();
     }
   }}>
-    {mapVoice && <span className="map-assistant-orb"><AssistantAvatar state={mapVoice.avatarState} /></span>}
+    {assistantExpanded && mapVoice && <span className="map-assistant-orb"><AssistantAvatar state={mapVoice.avatarState} /></span>}
+    {compact && mapVoice && mapVoice.avatarState !== "idle" &&
+      <span className="map-compact-voice-status" role="status">{mapVoice.voiceStatus}</span>}
     <TooltipProvider delayDuration={250}>
-      {(mapVoice || wakePhrase.available) && <>
+      {(mapVoice || wakePhrase.available) &&
         <MapControlTooltip label={!mapVoice && wakePhrase.status === "error" ? "Разрешите доступ к микрофону" :
-          micOn ? "Выключить микрофон" : "Включить микрофон"}>
+          micOn ? "Выключить микрофон" : "Включить микрофон"}
+          autoLabel={!mapVoice && wakePhrase.status === "listening" ? "Скажите «Привет, Драйви»" : undefined}>
           <button type="button" className="map-wake-toggle" aria-label="Микрофон"
             aria-pressed={micOn} onClick={mapVoice ? mapVoice.toggleMic : wakePhrase.toggle}>
             {micOn ? <Mic size={19} aria-hidden="true" /> : <MicOff size={19} aria-hidden="true" />}
           </button>
         </MapControlTooltip>
-        {wakePhrase.status === "listening" && <span className="map-wake-hint" role="status">Скажите «Привет, Драйви»</span>}
-      </>}
-      <MapControlTooltip label={assistantExpanded ? "Завершить разговор" : "Говорить с помощником"}>
+      }
+      <MapControlTooltip label={compact ? "Нажмите, чтобы завершить. Дважды — для управления" : assistantExpanded ? "Завершить разговор" : "Говорить с помощником"}>
         <button ref={assistantToggle} type="button" className="assistant-entry" aria-expanded={assistantExpanded}
-          aria-label={assistantExpanded ? "Завершить голосовой разговор" : "Начать голосовой разговор на карте"}
-          aria-controls="map-assistant-actions" onClick={assistantExpanded ? endVoice : startVoice}>
-          {assistantExpanded ? <X size={18} aria-hidden="true" /> : <AssistantAvatar />}
+          aria-label={mapVoice ? "Завершить голосовой разговор" : "Начать голосовой разговор на карте"}
+          aria-keyshortcuts={compact ? "ArrowDown" : undefined}
+          onKeyDown={event => {
+            if (event.key === "ArrowDown" && compact) {
+              event.preventDefault();
+              window.clearTimeout(pendingStop.current);
+              mapVoice?.expand();
+            }
+          }}
+          aria-controls="map-assistant-actions" onClick={event => {
+            window.clearTimeout(pendingStop.current);
+            if (assistantExpanded) {
+              lastTap.current = null;
+              if (event.detail <= 1) endVoice("assistant-button");
+              return;
+            }
+            const now = event.timeStamp;
+            const doubleTap = lastTap.current !== null && now - lastTap.current <= 400;
+            if (!mapVoice) startVoice();
+            else if (event.detail === 0) {
+              lastTap.current = null;
+              endVoice("assistant-button");
+              return;
+            } else if (doubleTap || event.detail > 1) {
+              mapVoice.expand();
+              lastTap.current = null;
+              return;
+            } else pendingStop.current = window.setTimeout(() => endVoice("assistant-button"), 400);
+            lastTap.current = now;
+          }}>
+          {assistantExpanded ? <X size={18} aria-hidden="true" /> : <AssistantAvatar state={mapVoice?.avatarState} />}
         </button>
       </MapControlTooltip>
       {children}
     </TooltipProvider>
-    {mapVoice?.modeChoice}
+    {assistantExpanded && mapVoice?.modeChoice}
     <div id="map-assistant-actions" className="map-assistant-actions" hidden={!assistantExpanded}>
-      {mapVoice && <span className="map-voice-status" role="status">{mapVoice.status}</span>}
+      {assistantExpanded && mapVoice && <span className="map-voice-status" role="status">{mapVoice.status}</span>}
       <button type="button" aria-label="Открыть чат" onClick={openChat}>
         <MessageCircle size={16} />
       </button>
