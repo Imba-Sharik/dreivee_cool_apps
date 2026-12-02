@@ -25,6 +25,10 @@ def timestamp(value):
     return parsed
 
 
+def zone(value):
+    return value if value == "other" else number(value)
+
+
 def read_rows(upload, columns, parse):
     stream = TextIOWrapper(upload.file, encoding="utf-8-sig", newline="")
     reader = csv.DictReader(stream)
@@ -79,8 +83,8 @@ def import_fragment(files):
         key = str(number(row["order_id"], 1))
         if key not in ids:
             return None
-        cooked = {**row, "order_id": key, "from_zone": number(row["from_zone"]),
-                  "to_zone": number(row["to_zone"]), "passenger_price": number(row["passenger_price"], 1),
+        cooked = {**row, "order_id": key, "from_zone": zone(row["from_zone"]),
+                  "to_zone": zone(row["to_zone"]), "passenger_price": number(row["passenger_price"], 1),
                   "recommended_price": number(row["recommended_price"]) if row["recommended_price"] else None,
                   "trip_duration_s": number(row["trip_duration_s"], 1)}
         return key, (seconds(timestamp(row["created_ts"])), replay_order(cooked))

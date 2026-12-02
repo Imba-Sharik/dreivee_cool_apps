@@ -500,9 +500,6 @@
   [data-speech-playing="true"] .voice-orb[data-avatar-state="speaking"] [data-part="mouth"] {
     animation: avatar-syllables 540ms ease-in-out infinite;
   }
-  .voice-orb[data-avatar-state="transcribing"] > svg:first-child {
-    rotate: -7deg;
-  }
 }
 @keyframes avatar-hand-to-chin {
   from { opacity: 0; transform: translate(8%, 26%) rotate(10deg); }
@@ -534,12 +531,12 @@
 .map-controls[data-expanded="false"]:has(.map-view-switch) { height: 140px; }
 .map-view-switch:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .ride-workspace:has(.map-controls[data-expanded="true"] .map-view-switch) { --voice-panel-lift: 50px; }
-.demo-device-screen[data-driver-chrome] .ride-workspace:has(> .enroute-control) .map-controls {
-  translate: 0 calc(-1 * (var(--driver-nav-space) + var(--enroute-space)));
-}
 .map-controls[data-expanded="true"] .map-view-switch { bottom: -50px; }
 .demo-device-screen[data-driver-workspace] .ride-workspace:has(.map-controls[data-expanded="false"] .map-view-switch) { --map-controls-space: 112px; }
 .demo-device-screen[data-driver-chrome] .map-controls { translate: 0 calc(-1 * var(--driver-nav-space)); }
+.demo-device-screen[data-driver-chrome] .ride-workspace:has(> .enroute-control) .map-controls {
+  translate: 0 calc(-1 * (var(--driver-nav-space) + var(--enroute-space)));
+}
 .demo-device-screen[data-driver-workspace] .map-controls[data-expanded="false"]:has(.map-view-switch) {
   right: 0;
   bottom: 6px;
@@ -820,6 +817,9 @@
 .demo-device-screen[data-driver-chrome] .ride-workspace[data-feed-view] > .order-feed:has(.demo-order-search) { pointer-events: auto; }
 .demo-order-search { display: grid; justify-items: center; gap: 8px; padding: 10px 14px; border-radius: 12px; background: var(--surface); color: var(--muted-foreground); font-size: .85rem; font-weight: 600; }
 .demo-search-spinner { width: 24px; height: 24px; border: 3px solid var(--border); border-top-color: var(--smoky-gray); border-radius: 50%; animation: demo-search-spin 850ms linear infinite; }
+@keyframes demo-search-spin { to { transform: rotate(1turn); } }
+.counter-fare-form { display: grid; gap: 6px; margin-block: 4px 8px; }
+.fare-sheet-scrim { position: absolute; inset: 0; background: #161b233d; z-index: 8; }
 .enroute-control {
   position: absolute;
   right: 10px;
@@ -860,9 +860,6 @@
 .enroute-address svg { flex: none; }
 .enroute-sheet input { width: 100%; min-width: 0; min-height: 44px; background: transparent; color: var(--foreground); outline: none; }
 .enroute-sheet form > button { min-height: 44px; }
-@keyframes demo-search-spin { to { transform: rotate(1turn); } }
-.counter-fare-form { display: grid; gap: 6px; margin-block: 4px 8px; }
-.fare-sheet-scrim { position: absolute; inset: 0; background: #161b233d; z-index: 8; }
 .demo-device :is(.ride-workspace, .demo-device-screen) > .map-sheet.fare-picker:not(.demo-order-fullscreen) {
   position: absolute; inset: auto 0 0; z-index: 9; display: grid; gap: 8px;
   grid-area: auto; margin: 0; padding-bottom: max(14px, env(safe-area-inset-bottom));

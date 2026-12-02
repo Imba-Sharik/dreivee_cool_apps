@@ -27,7 +27,7 @@ def message(text):
     return {"text": text, "time": time.time_ns() // 1_000_000}
 
 
-def recommendation_options(state, cmd, origin, on_route, enroute_order):
+def recommendation_options(state, cmd, origin, on_route, enroute_order, destination_zone=None):
     mode = state.get("earnings") or {}
     direction = cmd.get("direction") or mode.get("home_direction")
     if cmd.get("unknown_direction"):
@@ -49,7 +49,7 @@ def recommendation_options(state, cmd, origin, on_route, enroute_order):
         )
         mode = {**mode, "work_area": None, "home_direction": direction}
     choices = {}
-    for key, hourly, bid in order_scoring.ranked_offers(candidates, orders, mode, origin):
+    for key, hourly, bid in order_scoring.ranked_offers(candidates, orders, mode, origin, destination_zone):
         item = orders[key]
         minutes = item["pickup_minutes"] + item["trip_minutes"]
         choices[key] = dict(pickup=item["pickup"], destination=item["destination"], fare=item["fare"],
@@ -75,7 +75,8 @@ def existing_bid_reply(state, cmd, enroute_order=None):
     return None
 
 
-def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, origin=work_area.DRIVER_START, smart_enabled=True):
+def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, origin=work_area.DRIVER_START, smart_enabled=True,
+                  destination_zone=None):
     action = cmd["action"]
     stage = state["stage"]
     visible = state["visible"]
@@ -121,7 +122,7 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, or
     if state.get("work_state") and action in ("earnings_configure", "accept", "bid"):
         return "Смена завершена. Начни заново." if state["work_state"] == "ended" else "Смена на паузе. Выбери «Свободен»."
     if action == "earnings_step":
-        return earnings.advance(state, orders, cmd.get("order"), origin)
+        return earnings.advance(state, orders, cmd.get("order"), origin, destination_zone)
     if action in ("earnings_configure", "earnings_clarify", "earnings_stop"):
         return earnings.configure(mode, cmd, (orders[key] for key in visible if key != current), origin)
     previous_bid = existing_bid_reply(state, cmd, enroute_order)
@@ -136,7 +137,7 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, or
         if cmd.get("selection_unavailable"):
             state.update(focus=None, pending=None)
             return "Не удалось подобрать заказ по этому условию. Повтори или упрости запрос."
-        choices, empty_reply = recommendation_options(state, cmd, origin, on_district_route, enroute_order)
+        choices, empty_reply = recommendation_options(state, cmd, origin, on_district_route, enroute_order, destination_zone)
         if not choices:
             state.update(focus=None, pending=None)
             return empty_reply

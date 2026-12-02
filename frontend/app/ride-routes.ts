@@ -1,5 +1,6 @@
 // Driving geometry from OSRM / OpenStreetMap, stored locally for the simulator.
 import demoGeography from "./shift/data/yakutsk-demo-routes.json";
+import districts from "./shift/data/yakutsk-districts.json";
 
 export type RidePoint = [longitude: number, latitude: number];
 type Legs = { pickup: RidePoint[]; trip: RidePoint[] };
@@ -81,6 +82,47 @@ export const rideRoutes: Record<"market" | "theatre", Legs> = {
 };
 
 export const driverStart = rideRoutes.market.pickup[0];
+
+export const routeDestinations = [
+  ...Object.entries(districts).map(([name, district]) => ({ name, point: district.anchor as RidePoint })),
+  ...Object.values(demoGeography.places).map(place => ({ name: place.name, point: place.point as RidePoint })),
+  { name: "Площадь Ленина", point: rideRoutes.market.trip.at(-1)! },
+  { name: "Автовокзал", point: rideRoutes.theatre.trip.at(-1)! },
+];
+export type RouteDestination = (typeof routeDestinations)[number] | { name: string; zone: number };
+
+export function findRouteDestination(text: string, byZone = false): RouteDestination | undefined {
+  const normalize = (value: string) => value.toLowerCase().replace(/ё/g, "е").replace(/[^а-яa-z0-9]+/gu, " ").trim();
+  if (byZone) {
+    const value = normalize(text).replace(/^зон[аеуы]\s+/u, "");
+    const zone = /^\d+$/u.test(value) ? Number(value) : spokenZone(value);
+    if (zone && Number.isSafeInteger(zone)) return { name: `Зона ${zone}`, zone };
+    return;
+  }
+  const name = normalize(text).replace(/^площади /u, "площадь ").replace(/^сайсар(?:ах)?$/u, "сайсары");
+  return routeDestinations.find(place => normalize(place.name) === name);
+}
+
+function spokenZone(value: string) {
+  const units = "ноль один два три четыре пять шесть семь восемь девять десять одиннадцать двенадцать тринадцать четырнадцать пятнадцать шестнадцать семнадцать восемнадцать девятнадцать".split(" ");
+  const tens = "ноль десять двадцать тридцать сорок пятьдесят шестьдесят семьдесят восемьдесят девяносто".split(" ");
+  const words = value.split(" ");
+  if (words.length === 1 && units.includes(value)) return units.indexOf(value);
+  const ten = tens.indexOf(words[0]);
+  const unit = words.length === 1 ? 0 : units.indexOf(words[1]);
+  if (ten >= 2 && unit >= 0 && unit <= 9 && words.length <= 2) return ten * 10 + unit;
+}
+
+export function isOrderOnTheWay(origin: RidePoint, destination: RidePoint, order: Legs) {
+  const pickup = order.trip[0];
+  const dropoff = order.trip.at(-1)!;
+  // Same local distance approximation and detour limit as backend voice/work_area.py.
+  const distance = (a: RidePoint, b: RidePoint) => Math.hypot((a[0] - b[0]) * 52.2, (a[1] - b[1]) * 111.2);
+  const direct = distance(origin, destination);
+  const remaining = distance(dropoff, destination);
+  const detour = distance(origin, pickup) + distance(pickup, dropoff) + remaining - direct;
+  return remaining < Math.min(direct, distance(pickup, destination)) && detour <= 1.2;
+}
 
 // Replay CSVs contain zone IDs only. Reuse local road geometry for the map animation.
 function earlierPickup(legs: Legs): Legs {

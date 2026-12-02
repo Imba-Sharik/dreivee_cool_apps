@@ -371,6 +371,8 @@ def refresh(state, now=None):
     for key in (state.get("order"), submitted):
         if key in previous:
             details[key] = previous[key]
+    for key in details.keys() & orders.keys():
+        details[key]["created_offset"] = orders[key][0]
     state.update(orders=details, visible=visible, notification_ids=notification_ids, feed_ids=feed_ids, replay_ended=ended)
     if state["stage"] == "offer" and state.get("focus") not in visible:
         state["focus"] = None

@@ -201,7 +201,28 @@ function demandMapData(period: 0 | 1, selected: number | null) {
   };
 }
 
-export function DemandView({ mapControls, onDepart, instruction, onTarget }: {
+type PlanRequest = (weekday?: number, hour?: number) => void;
+
+export function ShiftPlanCard({ instruction, controls, onPlan }: {
+  instruction: NonNullable<DemoSnapshot["demand"]>; controls: ReactNode; onPlan: PlanRequest;
+}) {
+  return <MapSheet className={styles.districtTip} aria-label="План выхода на линию">
+    <div className={styles.phoneMapTools}>{controls}</div>
+    <h3>Когда выйти на линию</h3>
+    <p role="status">{instruction.plan_text}</p>
+    <div className={styles.periodPicker}>
+      <InlineSelect label="День недели" display={weekdays[instruction.weekday ?? -1] ?? "Любой день"}
+        value={(instruction.weekday ?? -1) + 1} options={["Любой день", ...weekdays]}
+        onChange={v => onPlan(v ? v - 1 : undefined, instruction.hour)} />
+      <InlineSelect label="Время" display={instruction.hour == null ? "Любой час" : `${instruction.hour}:00`}
+        value={(instruction.hour ?? -1) + 1} options={["Любой час", ...Array.from({ length: 24 }, (_, i) => `${i}:00`)]}
+        onChange={v => onPlan(instruction.weekday, v ? v - 1 : undefined)} />
+    </div>
+  </MapSheet>;
+}
+
+export function DemandView({ mapControls, onDepart, instruction, onTarget, onPlan }: {
+  onPlan: PlanRequest;
   mapControls: ReactNode; onDepart: Depart; instruction: DemoSnapshot["demand"];
   onTarget: (district: YakutskDistrict, period: 0 | 30, eventId: DemoEvent["id"] | null) => void;
 }) {
@@ -230,13 +251,15 @@ export function DemandView({ mapControls, onDepart, instruction, onTarget }: {
   }, [instruction?.sequence]);
   const rates = districts.map(zone => zone.rates.map(rate => Math.round(rate * historyData.weekdayPercent[day] / 1000) * 10));
   const levels = rates.map(row => incomeBands.filter(band => row[hour] >= band.min).length);
-  const best = rates.reduce((winner, row, i) => row[hour] > rates[winner][hour] ? i : winner, 0);
+  const planned = instruction?.action === "demand_plan" && instruction.weekday === day &&
+    instruction.hour === hour + firstHour ? districts.findIndex(zone => zone.name === instruction.district) : -1;
+  const best = planned >= 0 ? planned : rates.reduce((winner, row, i) => row[hour] > rates[winner][hour] ? i : winner, 0);
   const selected = chosen ?? best;
   const hourly = rates[selected];
   const earnings = mode === "Когда и где выгоднее";
   const mapData = earnings ? {
     title: "Типичный заработок по районам Якутска",
-    tip: { index: best, heading: `Где выгоднее · ${districts[best].name}`, reason: `${weekdays[day]}, ${hourLabel(hour)}–${hourLabel(hour + 1)} · ${rates[best][hour]} ₽/ч по данным за 4 недели.` },
+    tip: { index: best, heading: `Где выгоднее · ${districts[best].name}`, reason: (planned >= 0 && instruction?.plan_text) || `${weekdays[day]}, ${hourLabel(hour)}–${hourLabel(hour + 1)} · ${rates[best][hour]} ₽/ч по данным за 4 недели.` },
     labels: rates.map(row => row[hour] + " ₽/ч"),
     badges: levels.map(level => "₽".repeat(level)),
     colors: levels.map(level => incomeBands[level - 1].color),
@@ -247,7 +270,11 @@ export function DemandView({ mapControls, onDepart, instruction, onTarget }: {
   }, [target, mode, selectedEvent, onTarget]);
   const modePicker = <div className={styles.options} aria-label="Режим карты" role="group">
     {modes.map(label => <button type="button" key={label} aria-pressed={mode === label} onClick={() => {
-      if (label === "Когда и где выгоднее") setSelectedEvent(null);
+      if (label === "Когда и где выгоднее") {
+        setSelectedEvent(null);
+        onPlan();
+        return;
+      }
       if (label !== mode) { setChosen(null); setFocusRequest(undefined); }
       setMode(label);
     }}>{label}</button>)}
@@ -260,14 +287,14 @@ export function DemandView({ mapControls, onDepart, instruction, onTarget }: {
     <div className={styles.earningsSummary}>
       <h3>{districts[selected].name}</h3>
       <div className={styles.periodPicker} role="group" aria-label="Период заработка">
-        <InlineSelect label="День недели" display={shortDays[day]} value={day} options={weekdays} onChange={setDay} />
+        <InlineSelect label="День недели" display={shortDays[day]} value={day} options={weekdays} onChange={v => onPlan(v, hour + firstHour)} />
         <InlineSelect label="Время" display={hourLabel(hour)} value={hour}
-          options={hourly.map((_, i) => hourLabel(i) + "–" + hourLabel(i + 1))} onChange={setHour} />
+          options={hourly.map((_, i) => hourLabel(i) + "–" + hourLabel(i + 1))} onChange={v => onPlan(day, v + firstHour)} />
       </div>
       <strong aria-live="polite">{hourly[hour]} <small>₽/ч</small></strong>
     </div>
     <div className={styles.bars} role="group" aria-label="Типичный заработок по часам">
-      {hourly.map((rate, i) => <button key={i} aria-pressed={hour === i} onClick={() => setHour(i)}
+      {hourly.map((rate, i) => <button key={i} aria-pressed={hour === i} onClick={() => onPlan(day, i + firstHour)}
         aria-label={hourLabel(i) + ", " + rate + " ₽/ч"}><i style={{ height: `calc(var(--chart-height, 72px) * ${rate / 1000})` }} />{firstHour + i}</button>)}
     </div>
     </details>}

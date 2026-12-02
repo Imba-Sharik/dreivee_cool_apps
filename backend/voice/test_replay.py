@@ -133,6 +133,13 @@ class ReplayTests(TestCase):
                     context["revision"] = response["state"]["revision"]
                     return response
 
+                def advice(zone):
+                    return self.client.post("/api/demo/recommendation/",
+                        {**context, "request_id": str(uuid4()), "destination_zone": zone},
+                        content_type="application/json")
+
+                self.assertEqual(advice(26).status_code, 204)
+                self.assertEqual(advice(29).json()["order"], "101")
                 self.assertIsNone(command(action="earnings_step")["state"]["earnings"]["offer"])
                 for phrase in ("Начинай работать", "От 500"):
                     configured = self.client.post("/api/voice/answer/",
@@ -140,9 +147,10 @@ class ReplayTests(TestCase):
                         content_type="application/json").json()
                     context["revision"] = configured["state"]["revision"]
                 self.assertTrue(configured["state"]["earnings"]["enabled"])
-                offer = command(action="earnings_step")
+                self.assertIsNone(command(action="earnings_step", destination_zone=29)["state"]["earnings"]["offer"])
+                offer = command(action="earnings_step", destination_zone=28)
                 self.assertEqual(offer["state"]["earnings"]["offer"], {"order": "102", "price": 525})
-                confirmation = command(action="earnings_step", order="101")
+                confirmation = command(action="earnings_step", order="101", destination_zone=29)
                 self.assertEqual((confirmation["state"]["stage"], confirmation["state"]["order"]), ("pickup", "102"))
                 self.assertIsNone(confirmation["state"]["earnings"]["offer"])
 
@@ -188,6 +196,28 @@ class ReplayTests(TestCase):
                 self.assertIn("102", state["notification_ids"])
                 clock.return_value = 10060
                 self.assertEqual(self.client.get(url).json()["state"]["feed_ids"], ["103"])
+
+    def test_planning_on_uploaded_shift_excludes_future_orders_and_future_history(self):
+        with TemporaryDirectory() as folder:
+            write_replay_files(folder)
+            uploads = {file.stem: SimpleUploadedFile(file.name, file.read_bytes())
+                       for file in Path(folder).glob("*.csv")}
+            with patch("time.time", return_value=10000) as clock:
+                opened = self.client.post("/api/demo/replay/final/", uploads).json()
+                def plan(revision):
+                    return self.client.post("/api/voice/answer/", {
+                        "demo": {"session": opened["session"], "request_id": str(uuid4()), "revision": revision},
+                        "transcript": "Когда и где сегодня выйти на линию в 7?",
+                    }, content_type="application/json").json()
+                first = plan(opened["state"]["revision"])
+                self.assertIn("мало истории", first["answer"])
+                self.assertNotIn("Зона 22", first["answer"])
+                self.assertEqual(first["state"]["demand"]["plan_text"], first["answer"])
+                self.assertEqual(first["log_details"], {"action": "info"})
+                clock.return_value += 60
+                second = plan(first["state"]["revision"])
+                self.assertIn("Зона 22", second["answer"])
+                self.assertNotIn("рублей", second["answer"])
 
     def test_final_rejects_misaligned_snapshot(self):
         response = self.client.post("/api/demo/replay/final/", {

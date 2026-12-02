@@ -99,9 +99,12 @@ test("compact avatar holds its thinking hand until the reply starts", async t =>
   let receiveAnswer;
   const answerRequested = new Promise(resolve => { receiveAnswer = resolve; });
   await page.route("**/api/voice/answer/**", route => { receiveAnswer(route); });
-  await page.route("**/api/voice/transcribe/**", route => route.fulfill({
-    json: { transcript: "Где спрос?", model: "test", stt_latency_ms: 10 },
-  }));
+  let finishTranscription;
+  const transcriptionGate = new Promise(resolve => { finishTranscription = resolve; });
+  await page.route("**/api/voice/transcribe/**", async route => {
+    await transcriptionGate;
+    await route.fulfill({ json: { transcript: "Где спрос?", model: "test", stt_latency_ms: 10 } });
+  });
   const button = page.locator(".assistant-entry");
   const caption = page.locator(".map-compact-voice-status");
   await button.click();
@@ -109,7 +112,11 @@ test("compact avatar holds its thinking hand until the reply starts", async t =>
   const hand = button.locator('[data-avatar-state="thinking"] .voice-orb-hand');
   await hand.waitFor();
   assert.ok((await hand.boundingBox()).width >= 12);
-  assert.match(await caption.innerText(), /Готовлю ответ/);
+  assert.equal(await caption.innerText(), "Распознаю речь…");
+  const originalHand = await hand.elementHandle();
+  finishTranscription();
+  await caption.getByText("Готовлю ответ", { exact: true }).waitFor();
+  assert.ok(await hand.evaluate((current, original) => current === original, originalHand));
   assert.equal(await button.getAttribute("aria-expanded"), "false");
   const answer = await answerRequested;
   await answer.fulfill({ json: { status: "ok", answer: "Ответ сервера о спросе." } });
@@ -338,7 +345,7 @@ test("close button receives the click while a map transcription is pending", asy
   await startOnMap(page);
   await speak(page);
   await page.getByText("Распознаю речь…", { exact: true }).waitFor();
-  await page.locator('[data-avatar-state="transcribing"] svg').waitFor();
+  await page.locator('[data-avatar-state="thinking"] .voice-orb-hand').waitFor();
   const close = page.getByRole("button", { name: "Завершить голосовой разговор" });
   await close.scrollIntoViewIfNeeded();
   const receiver = await close.evaluate(button => {
