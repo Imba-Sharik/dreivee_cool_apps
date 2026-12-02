@@ -39,11 +39,18 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
   endConversation: (timing?: VoiceTiming) => Promise<void>,
   setSmartStatus: (enabled: boolean, state?: { work_state?: Ride["workState"]; stage: Ride["stage"] }, answer?: string) => void) {
   const [turns, setTurns] = useState<Turn[]>([]);
-  const pending = useRef(false);
+  const pending = useRef<{ done: Promise<void>; interrupted: boolean } | null>(null);
+  function interrupt() {
+    if (pending.current) pending.current.interrupted = true;
+    stop();
+    return pending.current?.done;
+  }
   async function send(text: string, capturedContext = ride.context(), timing?: VoiceTiming, speechOverlap = false) {
     const question = text.trim();
     if (!question || pending.current) return timing?.finish("cancelled");
-    pending.current = true;
+    let complete!: () => void;
+    const request = { done: new Promise<void>(resolve => { complete = resolve; }), interrupted: false };
+    pending.current = request;
     const voiceSession = session.current;
     const sentAt = Date.now();
     const history = turns.filter(turn => turn.question && turn.reply && !turn.failed && !turn.speechOverlap).slice(-50).flatMap(turn => [
@@ -65,7 +72,7 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
       const payload = { transcript: question, demo: { ...demo, ...(timing && { request_id: timing.requestId }),
         ...(speechOverlap && { speech_overlap: true }) }, history };
       const result = voiceActive() ? await streamAnswer(apiOrigin, payload, phrase => {
-        if (!voiceActive() || prefix || !phrase) return;
+        if (!voiceActive() || request.interrupted || prefix || !phrase) return;
         cancelCue?.();
         prefix = phrase;
         timing?.answerReady();
@@ -93,7 +100,8 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
       }
     } finally {
       cancelCue?.();
-      pending.current = false;
+      pending.current = null;
+      complete();
     }
     setTurns(previous => previous.map(turn => turn.reply === undefined && turn.sentAt === sentAt
       ? { ...turn, reply, speech, clipUrl, failed: !speech, repliedAt: Date.now() } : turn));
@@ -103,7 +111,8 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
       return;
     }
     const matches = speech?.startsWith(prefix);
-    finishSpeech?.(matches ? speech!.slice(prefix.length).trim() : "");
+    finishSpeech?.(!request.interrupted && matches ? speech!.slice(prefix.length).trim() : "");
+    if (request.interrupted) return;
     if (voiceActive()) {
       if (prefix && !matches) stop();
       if (speech && (!prefix || !matches)) {
@@ -134,7 +143,7 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
     const now = Date.now();
     setTurns(previous => [...previous, { question: "", sentAt: now, reply: text, speech, clipUrl, repliedAt: now }]);
   }
-  return { turns, send, announce, stage: ride.stage, tripPrompt: ride.tripPrompt, notified: ride.notified, draftMessage: ride.draft };
+  return { turns, send, announce, interrupt, stage: ride.stage, tripPrompt: ride.tripPrompt, notified: ride.notified, draftMessage: ride.draft };
 }
 
 export type VoiceView = "voice" | "transcript" | "chat";

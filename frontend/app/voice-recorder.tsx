@@ -12,7 +12,7 @@ import { DriverIncome } from "./driver-income";
 import { useReplySpeech } from "./use-reply-speech";
 import { useVoiceInput } from "./use-voice-input";
 import { useWakePhrase } from "./use-wake-phrase";
-import { addressedCommand } from "./cabin-noise";
+import { addressedCommand, repeatsPlayback } from "./cabin-noise";
 import { checkRecording, DriverVoiceSetting, driverVoiceKey } from "./driver-voice";
 import { startVoiceTiming } from "./voice-timing";
 import type { VoiceTiming } from "./voice-timing";
@@ -77,6 +77,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
   const [choosingMode, setChoosingMode] = useState(false);
   const [voiceAdvice, setVoiceAdvice] = useState(false);
   const [noisyCabin, setNoisyCabin] = useState(false);
+  const [bargeIn, setBargeIn] = useState(true);
   const [driverVoice, setDriverVoice] = useState<string | null>(null);
   const [enrollingVoice, setEnrollingVoice] = useState(false);
   const [checkingVoice, setCheckingVoice] = useState(false);
@@ -85,6 +86,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
   const voiceCheck = useRef<AbortController | null>(null);
   useEffect(() => {
     try { setNoisyCabin(localStorage.getItem("drive-noisy-cabin") === "1"); } catch { /* Storage may be disabled. */ }
+    try { setBargeIn(localStorage.getItem("drive-barge-in") !== "0"); } catch { /* Optional persistence. */ }
     try { setDriverVoice(localStorage.getItem(driverVoiceKey)); } catch { /* Storage may be disabled. */ }
     const syncProfile = (event: StorageEvent) => {
       if (event.key !== null && event.key !== driverVoiceKey) return;
@@ -135,9 +137,10 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     },
   });
   const active = view !== "chat";
-  const { speaking, mobilePlayback, speechError, prepare, play, stop, waitingCue, audioContext } = useReplySpeech(apiOrigin, workspace);
-  const conversation = useConversation(ride, apiOrigin, session, active, play, stop, waitingCue, finishVoiceConversation, setSmartStatus);
   const listening = active && !muted && !endingConversation && !enrollingVoice;
+  const { speaking, playingText, mobilePlayback, speechError, prepare, play, stop, waitingCue, audioContext } =
+    useReplySpeech(apiOrigin, workspace, listening && bargeIn);
+  const conversation = useConversation(ride, apiOrigin, session, active, play, stop, waitingCue, finishVoiceConversation, setSmartStatus);
   useEffect(() => {
     if (listening) void fetch(apiOrigin + "/api/voice/warmup/", { method: "POST" }).catch(() => {});
   }, [apiOrigin, listening]);
@@ -282,7 +285,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
       </CircleDollarSign>
     )}
   </button>;
-  async function sendDriverReply(text: string, context = ride.context(), timing?: VoiceTiming) {
+  async function sendDriverReply(text: string, context = ride.context(), timing?: VoiceTiming, cautious = false) {
     const command = text.toLowerCase().trim().replace(/[.!?]+$/u, "");
     const cancelRoute = /^(?:отмени|выключи|отключи|сними|останови) (?:поиск |фильтр )?(?:заказов|заказы) по пути$/u.test(command);
     const routeRequest = /^(?:найди|найти|ищи|покажи|включи поиск) заказы по пути(?:\s+(.+))?$/u.exec(command);
@@ -317,13 +320,19 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     }
     const claim = adviceReply.current;
     adviceReply.current = null;
-    return conversation.send(text, claim ? context.then(value => ({ ...value, advice_claim: claim })) : context, timing);
+    return conversation.send(text, claim ? context.then(value => ({ ...value, advice_claim: claim })) : context, timing, cautious);
   }
-  const input = useVoiceInput(listening && !mobilePlayback, processing || speaking || preparingRelocation, workspace, async (audio, speechEnd, source, early) => {
+  const waitForInput = speaking ? !bargeIn : processing || preparingRelocation;
+  const input = useVoiceInput(listening && (bargeIn || !mobilePlayback), waitForInput, workspace, async (audio, speechEnd, source, early, interruption) => {
     const id = session.current;
-    const context = ride.context();
+    const context = interruption?.done ? interruption.done.then(() => ride.context()) : ride.context();
     async function dispatch(text: string, timing: VoiceTiming, verified = false, overlap = false) {
+      if (interruption?.done) await interruption.done;
       if (id !== session.current) return timing.finish("cancelled");
+      if (interruption && !verified && repeatsPlayback(text, interruption.text)) {
+        input.listenAgain();
+        return timing.finish("cancelled");
+      }
       const transcript = microphoneCommand(text, verified);
       if (!transcript) {
         input.listenAgain();
@@ -359,7 +368,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
         }
       }
       if (!endsConversation(transcript)) {
-        void sendDriverReply(transcript, context, timing);
+        void sendDriverReply(transcript, context, timing, Boolean(interruption && !verified));
         return;
       }
       await finishVoiceConversation(timing);
@@ -417,7 +426,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     setError(message);
     setMuted(true);
   }, (audio, signal) => transcribeVoice({ audio }, { baseURL: apiOrigin, signal }),
-  audioContext, noisyCabin, Boolean(driverVoice));
+  audioContext, noisyCabin, Boolean(driverVoice), playingText, conversation.interrupt);
   const sayModePrompt = useEffectEvent((prompt: "intro" | "shift_question") => {
     const clip = modeReplies[prompt];
     if (prompt === "intro") {
@@ -721,6 +730,13 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
               <Dialog.Content className="demo-driver-drawer" data-side={driverDrawer === "settings" ? "right" : "left"} aria-describedby={undefined}>
                 {driverDrawer === "settings" ? <>
                   <Dialog.Title>Настройки</Dialog.Title>
+                  <label className="voice-advice-setting">
+                    <input type="checkbox" checked={bargeIn} onChange={event => {
+                      setBargeIn(event.target.checked);
+                      try { localStorage.setItem("drive-barge-in", event.target.checked ? "1" : "0"); } catch { /* Optional persistence. */ }
+                    }} />
+                    Перебивать Драйви голосом
+                  </label>
                   <DriverVoiceSetting origin={apiOrigin} profile={driverVoice} enrolling={enrollingVoice} onEnroll={setEnrollingVoice}
                     onStart={() => { session.current++; voiceCheck.current?.abort(); stop(); }}
                     onProfile={profile => {

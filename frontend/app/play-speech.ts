@@ -93,11 +93,11 @@ export async function playSpeech(audio: HTMLAudioElement, apiOrigin: string, tex
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), signal,
   });
   if (!response.ok || !response.body) throw new SynthesisError("Speech synthesis failed");
+  const source = typeof MediaSource !== "undefined" && MediaSource.isTypeSupported(mp3) ? new MediaSource() : null;
+  const media = source ?? await response.blob();
   await previous;
   signal.throwIfAborted();
-
-  const source = typeof MediaSource !== "undefined" && MediaSource.isTypeSupported(mp3) ? new MediaSource() : null;
-  const url = URL.createObjectURL(source ?? await response.blob());
+  const url = URL.createObjectURL(media);
   try {
     if (!source && beforePlay && !await beforePlay(signal)) return;
     signal.throwIfAborted();

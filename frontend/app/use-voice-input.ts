@@ -11,12 +11,14 @@ const formats = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"]
 const vadPollMs = 20;
 const speechOnsetMs = 80;
 type EarlyResult = { reply: VoiceTranscript; upload: number; received: number };
+type Interruption = { text: string; done?: Promise<void> };
 
 export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: RefObject<HTMLDivElement | null>,
-  onAudio: (audio: File, speechEnd: number, source: "vad" | "manual", early?: Promise<EarlyResult | undefined>) => void,
+  onAudio: (audio: File, speechEnd: number, source: "vad" | "manual", early?: Promise<EarlyResult | undefined>, interruption?: Interruption) => void,
   onFailure: (message: string) => void,
   onEarlyAudio: (audio: File, signal: AbortSignal) => Promise<VoiceTranscript>,
-  sharedAudioContext: RefObject<AudioContext | null>, noisyCabin: boolean, verifySpeaker: boolean) {
+  sharedAudioContext: RefObject<AudioContext | null>, noisyCabin: boolean, verifySpeaker: boolean,
+  playingText: RefObject<string>, onInterrupt: () => Promise<void> | undefined) {
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [manual, setManual] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -27,6 +29,9 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
   const fail = useEffectEvent(onFailure);
   const submit = useEffectEvent(onAudio);
   const requestEarly = useEffectEvent(onEarlyAudio);
+  const interrupt = useEffectEvent(onInterrupt);
+  const [interrupting, setInterrupting] = useState(false);
+  const suspended = waiting && !interrupting;
 
   useEffect(() => {
     const update = () => setVisible(!document.hidden);
@@ -79,7 +84,7 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
   }, [enabled, visible]);
 
   useEffect(() => {
-    if (!enabled || !visible || !stream?.active || waiting) return;
+    if (!enabled || !visible || !stream?.active || suspended) return;
     const mimeType = formats.find(format => MediaRecorder.isTypeSupported(format));
     if (!mimeType) {
       fail("Браузер не поддерживает формат записи. Попробуйте другой браузер.");
@@ -89,6 +94,7 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
     let recorder: MediaRecorder;
     let chunks: Blob[] = [];
     let hasSpeech = false;
+    let interruption: Interruption | undefined;
     let loudSince: number | undefined;
     let lastVoice = 0;
     let manualEnd: number | undefined;
@@ -125,7 +131,10 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
           const audio = recording();
           if (audio.size) {
             const uploadable = await withWebmDuration(audio, performance.now() - started);
-            if (!disposed) submit(uploadable, manualEnd ?? lastVoice, manualEnd === undefined ? "vad" : "manual", early.take());
+            if (!disposed) {
+              submit(uploadable, manualEnd ?? lastVoice, manualEnd === undefined ? "vad" : "manual", early.take(), interruption);
+              setInterrupting(false);
+            }
           }
           else fail("Запись пуста. Включите микрофон и попробуйте ещё раз.");
         } else {
@@ -184,10 +193,16 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
           workspace?.style.setProperty("--voice-level", String(Math.min(1, Math.max(0, (db + 60) / 54))));
           lastMeterPaint = now;
         }
-        const loud = noisyCabin ? aboveBackground(db, hasSpeech) : db > -42;
+        const playback = playingText.current;
+        const exceedsBackground = aboveBackground(db, hasSpeech);
+        const loud = noisyCabin || playback ? exceedsBackground : db > -42;
         loudSince = loud ? loudSince ?? now : undefined;
         capturingSpeech.current = hasSpeech || loudSince !== undefined;
-        if (loudSince !== undefined && (hasSpeech || now - loudSince >= speechOnsetMs)) {
+        if (loudSince !== undefined && (hasSpeech || now - loudSince >= (playback ? 160 : speechOnsetMs))) {
+          if (playback && !interruption) {
+            setInterrupting(true);
+            interruption = { text: playback, done: interrupt() };
+          }
           hasSpeech = true;
           lastVoice = now;
           if (requestedEarly) {
@@ -210,6 +225,7 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
     }
     return () => {
       disposed = true;
+      setInterrupting(false);
       setRecording(false);
       recorder.onstop = null;
       early.cancel();
@@ -226,7 +242,7 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
         if (context !== sharedAudioContext?.current) void context.close().catch(() => {});
       }
     };
-  }, [enabled, visible, stream, waiting, workspaceRef, sharedAudioContext, noisyCabin, verifySpeaker, recordingCycle]);
+  }, [enabled, visible, stream, suspended, workspaceRef, sharedAudioContext, noisyCabin, verifySpeaker, recordingCycle, playingText]);
 
   const ready = recording && enabled && !waiting && visible && Boolean(stream?.active);
   return { connected: Boolean(stream?.active), ready, capturingSpeech, manual: manual && ready,
