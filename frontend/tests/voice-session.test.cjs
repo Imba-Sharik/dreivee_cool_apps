@@ -13,13 +13,15 @@ before(async () => {
 after(async () => { await browser?.close(); });
 
 async function setup(t, options = {}) {
-  const page = await browser.newPage({ viewport: { width: options.width || 360, height: 800 } });
+  const page = await browser.newPage({ viewport: { width: options.width || 360, height: 800 },
+    ...(options.mobileAudio && { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)" }) });
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   t.after(async () => { await page.close(); assert.deepEqual(errors, []); });
   page.setDefaultTimeout(6000);
   page.setDefaultNavigationTimeout(30000);
-  await page.addInitScript(({ slowPermission, denied, holdSpeech, realPlayer, cabinBackground }) => {
+  await page.addInitScript(({ slowPermission, denied, holdSpeech, realPlayer, cabinBackground, mobileAudio }) => {
+    if (mobileAudio) Object.defineProperty(navigator, "audioSession", { value: { type: "auto" } });
     window.tracks = [];
     window.requests = 0;
     window.playedSources = [];
@@ -73,6 +75,9 @@ async function setup(t, options = {}) {
         if (!this.unlocked) throw new DOMException("Tap to enable playback", "NotAllowedError");
         if (!this.src.startsWith("blob:") && !this.src.startsWith("/voice/")) throw new Error("Expected server audio");
         const source = this.src;
+        if (mobileAudio) window.routeAtPlayback = {
+          type: navigator.audioSession.type, recording: window.tracks.some(track => track.readyState === "live"),
+        };
         window.playback = this;
         if (!holdSpeech) setTimeout(() => { if (window.playback === this && this.src === source) this.onended(); }, 30);
       }
@@ -753,6 +758,22 @@ test("ending voice allows text-only chat and reloading never restarts the mic", 
   assert.equal(await page.evaluate(() => window.requests), 0);
   assert.equal(await page.locator(".mic-toggle").count(), 0);
   assert.equal(uploads, 0);
+});
+
+test("mobile replies release the microphone and automatically listen for the next command", async t => {
+  const page = await setup(t, { startOnMap: true, waitForAvatar: true, mobileAudio: true, holdSpeech: true });
+  await page.route("**/api/voice/transcribe/**", route =>
+    route.fulfill({ json: { transcript: "Где спрос?", model: "test", stt_latency_ms: 1 } }));
+  await page.locator(".assistant-entry").click();
+  // Greeting, followed by two hands-free turns.
+  for (let turn = 0; turn < 3; turn++) {
+    if (turn) await speak(page);
+    await page.waitForFunction(() => window.playback);
+    assert.deepEqual(await page.evaluate(() => window.routeAtPlayback), { type: "playback", recording: false });
+    await page.evaluate(() => window.playback.onended());
+    await page.waitForFunction(() => navigator.audioSession.type === "auto" &&
+      window.tracks.some(track => track.readyState === "live"));
+  }
 });
 
 test("processing and spoken replies keep one device and one microphone setting", async t => {

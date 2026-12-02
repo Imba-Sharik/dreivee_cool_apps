@@ -1,6 +1,7 @@
 "use client";
 
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { playSpeech, prepareSpeechPlayer, SynthesisError } from "./play-speech";
 import type { VoiceTiming } from "./voice-timing";
 import type { DemoLogEntryWriter } from "./demo-log";
@@ -66,6 +67,7 @@ export function useReplySpeech(apiOrigin: string, workspace: RefObject<HTMLEleme
   const cueContext = useRef<AudioContext | null>(null);
   const cancelCue = useRef<(() => void) | null>(null);
   const [speaking, setSpeaking] = useState(false);
+  const [mobilePlayback, setMobilePlayback] = useState(false);
   const [speechError, setSpeechError] = useState("");
 
   const unlock = useCallback(() => {
@@ -143,6 +145,24 @@ export function useReplySpeech(apiOrigin: string, workspace: RefObject<HTMLEleme
     signal.addEventListener("abort", () => stopMeter?.(), { once: true });
     const timeout = timeoutMs === undefined ? undefined : window.setTimeout(() => controller.abort(), timeoutMs);
     try {
+      if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+          (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) {
+        // Leave any calling React effect before synchronously releasing both microphone hooks.
+        await Promise.resolve();
+        signal.throwIfAborted();
+        flushSync(() => setMobilePlayback(true));
+        const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+        const previousType = session?.type;
+        signal.addEventListener("abort", () => {
+          if (session && previousType && session.type === "playback") {
+            try { session.type = previousType; } catch { /* Browser manages the route. */ }
+          }
+          setMobilePlayback(false);
+        }, { once: true });
+        if (session) {
+          try { session.type = "playback"; } catch { /* Releasing the microphone still allows media playback. */ }
+        }
+      }
       const audio = player.current ??= new Audio();
       // Each synthesis request accepts up to 1000 characters.
       async function speak(part: string, previous?: Promise<void>, clip?: string) {
@@ -183,5 +203,5 @@ export function useReplySpeech(apiOrigin: string, workspace: RefObject<HTMLEleme
     return started;
   }
 
-  return { prepare, play, stop, waitingCue, speaking, speechError, audioContext: cueContext };
+  return { prepare, play, stop, waitingCue, speaking, mobilePlayback, speechError, audioContext: cueContext };
 }

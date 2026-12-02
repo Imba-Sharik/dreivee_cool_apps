@@ -135,7 +135,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     },
   });
   const active = view !== "chat";
-  const { speaking, speechError, prepare, play, stop, waitingCue, audioContext } = useReplySpeech(apiOrigin, workspace);
+  const { speaking, mobilePlayback, speechError, prepare, play, stop, waitingCue, audioContext } = useReplySpeech(apiOrigin, workspace);
   const conversation = useConversation(ride, apiOrigin, session, active, play, stop, waitingCue, finishVoiceConversation, setSmartStatus);
   const listening = active && !muted && !endingConversation && !enrollingVoice;
   useEffect(() => {
@@ -319,7 +319,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     adviceReply.current = null;
     return conversation.send(text, claim ? context.then(value => ({ ...value, advice_claim: claim })) : context, timing);
   }
-  const input = useVoiceInput(listening, processing || speaking || preparingRelocation, workspace, async (audio, speechEnd, source, early) => {
+  const input = useVoiceInput(listening && !mobilePlayback, processing || speaking || preparingRelocation, workspace, async (audio, speechEnd, source, early) => {
     const id = session.current;
     const context = ride.context();
     async function dispatch(text: string, timing: VoiceTiming, verified = false, overlap = false) {
@@ -604,7 +604,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     if (source === "assistant-button") void play(farewell, undefined, undefined, farewellClip, 2500);
   }
 
-  const wakePhrase = useWakePhrase(active || assistantOpen || speaking || processing || enrollingVoice, startCompactVoice);
+  const wakePhrase = useWakePhrase(active || assistantOpen || speaking || mobilePlayback || processing || enrollingVoice, startCompactVoice);
 
   function confirmManualMode(timing?: VoiceTiming) {
     setVoiceAdvice(true);
