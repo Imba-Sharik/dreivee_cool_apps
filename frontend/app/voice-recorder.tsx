@@ -80,6 +80,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
   const [driverVoice, setDriverVoice] = useState<string | null>(null);
   const [enrollingVoice, setEnrollingVoice] = useState(false);
   const [checkingVoice, setCheckingVoice] = useState(false);
+  const [preparingRelocation, setPreparingRelocation] = useState(false);
   const [speakerHint, setSpeakerHint] = useState("");
   const voiceCheck = useRef<AbortController | null>(null);
   useEffect(() => {
@@ -318,7 +319,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     adviceReply.current = null;
     return conversation.send(text, claim ? context.then(value => ({ ...value, advice_claim: claim })) : context, timing);
   }
-  const input = useVoiceInput(listening, processing || speaking, workspace, async (audio, speechEnd, source, early) => {
+  const input = useVoiceInput(listening, processing || speaking || preparingRelocation, workspace, async (audio, speechEnd, source, early) => {
     const id = session.current;
     const context = ride.context();
     async function dispatch(text: string, timing: VoiceTiming, verified = false, overlap = false) {
@@ -468,10 +469,12 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     spokenRelocation.current = advice;
     conversation.announce(advice.detail, advice.speech);
     proactivePending.current = true;
+    setPreparingRelocation(true);
     try {
       await play(advice.speech, undefined, undefined, undefined, 8000, undefined,
         async () => canReadRelocation(advice));
     } finally {
+      setPreparingRelocation(false);
       proactivePending.current = false;
     }
   });
@@ -541,11 +544,11 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     status === 429 ? "Слишком много запросов. Попробуйте через минуту." :
     "Не удалось распознать запись. Попробуйте ещё раз."
   ));
-  const voiceStatus = checkingVoice ? "Проверяю голос…" : transcribing ? "Распознаю речь…" : speaking ? "Отвечаю" : processing ? "Готовлю ответ" :
+  const voiceStatus = checkingVoice ? "Проверяю голос…" : transcribing ? "Распознаю речь…" : speaking ? "Отвечаю" : processing || preparingRelocation ? "Готовлю ответ" :
     muted ? "Микрофон выключен" : input.manual ? "Скажите команду и нажмите «Отправить»" :
-      input.connected ? (driverVoice ? speakerHint || "Слушаю водителя" : noisyCabin ? "Начните с «Драйви»" : "Слушаю вас") : "Включаем микрофон…";
-  const avatarState = !active ? "idle" : speaking ? "speaking" : processing ? "thinking" :
-    listening && input.connected ? "listening" : "idle";
+      input.ready ? (driverVoice ? speakerHint || "Слушаю водителя" : noisyCabin ? "Начните с «Драйви»" : "Слушаю вас") : "Включаем микрофон…";
+  const avatarState = !active ? "idle" : speaking ? "speaking" : processing || preparingRelocation ? "thinking" :
+    input.ready ? "listening" : "idle";
 
   function toggleMic() {
     voiceCheck.current?.abort();

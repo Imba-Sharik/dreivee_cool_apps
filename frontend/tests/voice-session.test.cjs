@@ -551,6 +551,55 @@ test("lost transcription upload asks to repeat and the next utterance works", as
   assert.deepEqual(commands, ["Где выше спрос?"]);
 });
 
+for (const delivered of [false, true]) {
+  for (const recovered of [false, true]) {
+    test(`voice bid outage: delivered=${delivered}, online for retry=${recovered}`, async t => {
+      const page = await setup(t);
+      const requests = [];
+      const replies = [];
+      let online = false;
+      await page.route("**/api/voice/transcribe/**", route => route.fulfill({
+        json: { transcript: "Предложи Анне 500", model: "test", stt_latency_ms: 1 },
+      }));
+      await page.route("**/api/voice/answer/**", async route => {
+        const body = route.request().postDataJSON();
+        requests.push(body);
+        const first = requests.length === 1;
+        if (!first && recovered) online = true;
+        if ((first && delivered) || online) {
+          const response = await route.fetch({ headers: { ...route.request().headers(), accept: "application/json" } });
+          assert.equal(response.status(), 200);
+          replies.push(await response.json());
+          if (online) return route.fulfill({ response });
+        }
+        return route.abort("internetdisconnected");
+      });
+      await speak(page);
+      const expected = recovered ? "Отклик на 500 рублей отправлен. Ждём пассажира." :
+        "Связь прервалась. Не удалось проверить статус команды.";
+      await page.getByText(expected, { exact: true }).waitFor();
+      assert.equal(requests.length, 2);
+      assert.deepEqual(requests[0], requests[1]);
+      for (const reply of replies) {
+        assert.deepEqual(reply.state.earnings.offer, { order: "market", price: 500 });
+        assert.equal(reply.state.revision, requests[0].demo.revision + 1);
+      }
+      await page.context().setOffline(true);
+      online = true;
+      await page.context().setOffline(false);
+      await page.waitForTimeout(1000);
+      assert.equal(requests.length, 2);
+      const session = requests[0].demo.session;
+      const response = await page.request.get(new URL(`/api/demo/replay/${session}/`, page.url()).href);
+      assert.equal(response.status(), 200);
+      const { state } = await response.json();
+      if (!delivered && !recovered) assert.equal(state.earnings.offer, null);
+      else assert.ok(state.earnings.offer?.price === 500 || (state.order === "market" && state.price === 500));
+      t.diagnostic(`session ${session}, request ${requests[0].demo.request_id}, committed replies ${replies.length}`);
+    });
+  }
+}
+
 test("a corrected bid gets a second early upload and dispatches only the complete command", async t => {
   const page = await setup(t, { startOnMap: true });
   const commands = [];

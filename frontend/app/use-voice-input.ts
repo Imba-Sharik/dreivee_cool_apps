@@ -19,6 +19,7 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
   sharedAudioContext: RefObject<AudioContext | null>, noisyCabin: boolean, verifySpeaker: boolean) {
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [manual, setManual] = useState(false);
+  const [recording, setRecording] = useState(false);
   const [recordingCycle, setRecordingCycle] = useState(0);
   const [visible, setVisible] = useState(true);
   const finish = useRef<(() => void) | null>(null);
@@ -119,6 +120,7 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
         }
       };
       recorder.onstop = async () => {
+        setRecording(false);
         if (hasSpeech) {
           const audio = recording();
           if (audio.size) {
@@ -132,10 +134,12 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
           loudSince = undefined;
           started = performance.now();
           recorder.start();
+          setRecording(recorder.state === "recording");
         }
       };
       recorder.onerror = () => fail("Запись прервалась. Включите микрофон ещё раз.");
       recorder.start();
+      setRecording(recorder.state === "recording");
     } catch {
       fail("Не удалось начать запись. Проверьте микрофон.");
       return;
@@ -206,6 +210,7 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
     }
     return () => {
       disposed = true;
+      setRecording(false);
       recorder.onstop = null;
       early.cancel();
       recorder.onerror = null;
@@ -223,6 +228,7 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
     };
   }, [enabled, visible, stream, waiting, workspaceRef, sharedAudioContext, noisyCabin, verifySpeaker, recordingCycle]);
 
-  return { connected: Boolean(stream?.active), capturingSpeech, manual: manual && enabled && !waiting && Boolean(stream?.active),
+  const ready = recording && enabled && !waiting && visible && Boolean(stream?.active);
+  return { connected: Boolean(stream?.active), ready, capturingSpeech, manual: manual && ready,
     listenAgain: () => setRecordingCycle(cycle => cycle + 1), finishPhrase: () => finish.current?.() };
 }

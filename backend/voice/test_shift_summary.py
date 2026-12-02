@@ -52,8 +52,9 @@ class ShiftSummaryTests(TestCase):
         self.assertNotIn("work_state", result["state"])
 
     def test_transcription_variant_still_requests_the_summary(self):
-        self.assertEqual(local_intent("Отведи итоги смены.", {"stage": "offer"}),
-                         {"action": "shift_summary"})
+        for phrase in ("Отведи итоги смены.", "Подведя итоги смены"):
+            with self.subTest(phrase=phrase):
+                self.assertEqual(local_intent(phrase, {"stage": "offer"}), {"action": "shift_summary"})
 
     def test_demo_summary_counts_completed_trips_and_only_time_without_an_active_order(self):
         session = uuid4()
