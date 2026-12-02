@@ -43,11 +43,13 @@ export const demoOrders = [
     passenger: "Иван", distance: "2,4 км", meeting: "У главного входа в театр", reason: "Высокий спрос у финиша", x: 73, y: 30, dropoff: { x: 23, y: 22 } },
 ] as const;
 type Order = {
+  on_way_zones?: number[];
   id: string; pausedAt?: number; noticeDeadline?: number; feedDeadline?: number; feedStartedAt?: number; photo: StaticImageData; fare: number; suggestedFare: number; counterLimit?: number; minutes: number; tripMinutes: number; tripKm: number;
   pickup: string; destination: string; passenger: string; distance: string; meeting: string; reason: string;
   x: number; y: number; dropoff: { x: number; y: number };
 };
 type ReplayOrder = {
+  on_way_zones?: number[];
   dropoff_area?: string | number; pickup_area?: string | number;
   counter_limit?: number;
   id: string; fare_paused_at_ms?: number; notification_expires_at_ms?: number; feed_expires_at_ms?: number; feed_started_at_ms?: number; fare: number; suggested_fare: number; pickup_m: number; pickup_minutes: number; trip_minutes: number;
@@ -65,13 +67,14 @@ export const arrivalCommand = "Сообщить пассажиру, что я н
 export type Ride = ReturnType<typeof useDemoRide>;
 type RideCommand = Pick<DemoCommandRequestRequest, "action" | "order" | "value" | "notification_expires_at_ms" | "expected_fare" | "text" | "district" | "period" | "weekday" | "hour">;
 
-function matchesRouteFilter(filter: RouteDestination, origin: RidePoint, order: { id: string; destination: string }, homeDemo: boolean) {
-  if ("zone" in filter) return findRouteDestination(order.destination, true)?.name === filter.name;
+function matchesRouteFilter(filter: RouteDestination, origin: RidePoint, order: Pick<Order, "id" | "destination" | "on_way_zones">, homeDemo: boolean) {
+  if ("zone" in filter) return order.on_way_zones?.includes(filter.zone) ?? (findRouteDestination(order.destination, true)?.name === filter.name);
   return isOrderOnTheWay(origin, filter.point, orderRoute(order.id, homeDemo));
 }
 
-export function useDemoRide(apiOrigin: string, replaySession: ReplaySession | undefined, { smartEnabled, showFeed, enRouteDestination }: {
+export function useDemoRide(apiOrigin: string, replaySession: ReplaySession | undefined, { smartEnabled, showFeed, enRouteDestination, setEnRouteDestination }: {
   smartEnabled: boolean; showFeed: boolean; enRouteDestination: RouteDestination | null;
+  setEnRouteDestination: (destination: RouteDestination | null) => void;
 }) {
   const [snapshot, setSnapshot] = useState<ReplaySnapshot & { legStartedAt: number }>(replaySession ? {
     ...replaySession.state, legStartedAt: replaySession.state.stage_started_at_ms ?? Date.now(),
@@ -153,13 +156,16 @@ export function useDemoRide(apiOrigin: string, replaySession: ReplaySession | un
       if (previous.stage === "completed" && previous.order && state.stage === "offer" && state.ratings[previous.order]) {
         setDriveNotice("Спасибо за оценку");
       }
-      if (state.stage === "offer" && instruction?.action === "demand_plan" && instruction.plan_text
-          && !isDistrict(instruction.district) && instruction.sequence !== serverState.current.demand?.sequence) {
+      if (state.stage === "offer" && state.replay?.shift_id && instruction && instruction.sequence !== previous.demand?.sequence) {
         mapSelection.current = {};
         setMapInstruction(instruction);
-        setShowDemand(true);
-      }
-      if (state.stage === "offer" && instruction && instruction.sequence !== serverState.current.demand?.sequence && isDistrict(instruction.district)) {
+        if (instruction.action === "demand_depart" || instruction.action === "demand_cancel_route") {
+          setEnRouteDestination(instruction.action === "demand_depart" ? findRouteDestination(instruction.district, true) ?? null : null);
+          setShowDemand(false);
+        } else {
+          setShowDemand(true);
+        }
+      } else if (state.stage === "offer" && instruction && instruction.sequence !== previous.demand?.sequence && isDistrict(instruction.district)) {
         mapSelection.current = { map_district: instruction.district, map_period: instruction.period === 30 ? 30 : 0,
           map_event_id: instruction.action === "demand_events" ? instruction.event_id : null };
         if (instruction.action === "demand_depart") {
@@ -170,6 +176,9 @@ export function useDemoRide(apiOrigin: string, replaySession: ReplaySession | un
           setMapInstruction(instruction);
           setShowDemand(true);
         }
+      } else if (state.stage === "offer" && instruction?.action === "demand_plan" && instruction.plan_text && instruction.sequence !== previous.demand?.sequence) {
+        setMapInstruction(instruction);
+        setShowDemand(true);
       }
       if (state.stage !== "offer") {
         setShowDemand(false);
@@ -234,6 +243,7 @@ export function useDemoRide(apiOrigin: string, replaySession: ReplaySession | un
     }
     return { session: session.current, revision: revision.current, request_id: crypto.randomUUID(),
       ...mapSelection.current, district_drive: Boolean(route),
+      map_zone: !showDemand && !route ? relocation?.zone : undefined,
       ...(relocation?.district && !showDemand && !route ? { map_district: relocation.district, map_event_id: null } : {}),
       driver_position: replaySession ? undefined : route ? drivePosition(route, Date.now()) : position,
       feed_order_ids: feedOrderIds, enroute_order: enrouteOrder, smart_enabled: smartEnabled,
@@ -350,7 +360,13 @@ export function useDemoRide(apiOrigin: string, replaySession: ReplaySession | un
   return { stage, messages, price, order, arrival, onRide, error, draft: snapshot.draft, legStartedAt: snapshot.legStartedAt,
     showDemand, demand: snapshot.demand, mapInstruction, tripPrompt: snapshot.trip_prompt,
     relocation, dismissRelocation: () => setRelocation(null),
-    toggleDemand: () => { setRelocation(null); setMapInstruction(undefined); setShowDemand(current => !current); },
+    toggleDemand: () => {
+      if (snapshot.replay?.shift_id && !showDemand) {
+        void command({ action: "demand_forecast", period: 0 });
+      } else {
+        setRelocation(null); setMapInstruction(undefined); setShowDemand(current => !current);
+      }
+    },
     rememberDistrict: (district: YakutskDistrict, period: 0 | 30, eventId: EventId | null) => {
       mapSelection.current = { map_district: district, map_period: period, map_event_id: eventId };
     },
@@ -1039,7 +1055,20 @@ export function DriverOrders({ ride, mapVoice, startVoice, startSmartVoice, endV
           {ride.mapInstruction?.action === "demand_plan" && !isDistrict(ride.mapInstruction.district)
             ? <ShiftPlanCard instruction={ride.mapInstruction} controls={assistant}
                 onPlan={(weekday, hour) => void ride.command({ action: "demand_plan", weekday, hour })} />
-            : <DemandView mapControls={assistant} instruction={ride.mapInstruction} onTarget={ride.rememberDistrict}
+            : byZone ? <MapSheet className={shiftStyles.districtTip} aria-label="Спрос по зонам">
+                <div className={shiftStyles.phoneMapTools}>{assistant}</div>
+                <h3>Спрос по зонам</h3>
+                <p role="status">{ride.mapInstruction?.plan_text}</p>
+                <div className={shiftStyles.options} role="group" aria-label="Период спроса">
+                  {([0, 30] as const).map(period => <button type="button" key={period}
+                    aria-pressed={ride.mapInstruction?.period === period}
+                    onClick={() => void ride.command({ action: "demand_forecast", period })}>
+                    {period ? "Через полчаса" : "Сейчас"}
+                  </button>)}
+                </div>
+                {ride.mapInstruction?.district && <Button onClick={() => void ride.command({ action: "demand_depart" })}>Искать заказы по пути</Button>}
+                <Button variant="secondary" onClick={() => void ride.command({ action: "demand_plan" })}>Когда выйти на линию</Button>
+              </MapSheet> : <DemandView mapControls={assistant} instruction={ride.mapInstruction} onTarget={ride.rememberDistrict}
                 onPlan={(weekday, hour) => void ride.command({ action: "demand_plan", weekday, hour })}
                 onDepart={district => { void ride.command({ action: "demand_depart", district }); }} />}
         </section> : <>{(!feedVisible || drive) && <OrderMap ride={ride} />}
@@ -1085,12 +1114,7 @@ export function DriverOrders({ ride, mapVoice, startVoice, startSmartVoice, endV
             <p>{ride.relocation.detail}</p>
             <div>
               {ride.relocation.district && <Button onClick={() => void ride.command({ action: "demand_depart", district: ride.relocation?.district })}>Поехать</Button>}
-              {ride.relocation.zone !== undefined && <Button onClick={() => {
-                const zone = ride.relocation?.zone;
-                if (zone === undefined) return;
-                setEnRouteDestination({ zone, name: `Зона ${zone}` });
-                ride.dismissRelocation();
-              }}>Искать заказы по пути</Button>}
+              {ride.relocation.zone !== undefined && <Button onClick={() => void ride.command({ action: "demand_depart", value: ride.relocation?.zone })}>Искать заказы по пути</Button>}
               <Button variant="secondary" onClick={ride.dismissRelocation}>{ride.relocation.district ? "Остаться здесь" : "Понятно"}</Button>
             </div>
           </section>}

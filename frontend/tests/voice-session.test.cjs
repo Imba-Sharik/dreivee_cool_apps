@@ -864,9 +864,9 @@ test("after a park dropoff the driver can take the suggested route by button", t
 test("after a park dropoff the assistant understands Поехали туда", t => checkParkRelocation(t, "Поехали туда"));
 
 // Expected estimates use the imported case archive (zone_demand and zone_distances).
-for (const [order, title] of [["54077", "Лучше переехать в зону 12"], ["411236", "Лучше остаться в зоне 14"]]) {
-  test(`CSV shift 65266 gives relocation advice after order ${order}`, { skip: !process.env.DRIVEE_TEST_ARCHIVE }, async t => {
-    const page = await setup(t, { startOnMap: true, waitForAvatar: true });
+for (const [order, title, voice] of [["54077", "Лучше переехать в зону 12", false], ["54077", "Лучше переехать в зону 12", true], ["411236", "Лучше остаться в зоне 14", false]]) {
+  test(`CSV shift 65266 gives relocation advice after order ${order}${voice ? " by voice" : ""}`, { skip: !process.env.DRIVEE_TEST_ARCHIVE }, async t => {
+    const page = await setup(t, { startOnMap: true, waitForAvatar: true, realCommands: true });
     await page.goto(new URL("/replay/?shift=65266", page.url()).href);
     const button = name => page.getByRole("button", { name, exact: true });
     await page.getByRole("article", { name: `Заказ · Заказ №${order}`, exact: true }).getByRole("button").click();
@@ -887,7 +887,14 @@ for (const [order, title] of [["54077", "Лучше переехать в зон
         req.postDataJSON()?.text?.includes("Рекомендую зону 12"));
       await page.getByRole("dialog").getByRole("button", { name: "Закрыть" }).click();
       await speech;
-      await advice.getByRole("button", { name: "Искать заказы по пути" }).click();
+      if (voice) {
+        await enterAssistant(page);
+        const input = page.getByRole("textbox", { name: "Сообщение водителя" });
+        await input.fill("Поехали туда");
+        await input.press("Enter");
+      } else {
+        await advice.getByRole("button", { name: "Искать заказы по пути" }).click();
+      }
       await page.locator(".enroute-control").getByText("Зона 12", { exact: true }).waitFor();
     } else {
       await advice.getByRole("button", { name: "Понятно" }).click();
@@ -895,6 +902,25 @@ for (const [order, title] of [["54077", "Лучше переехать в зон
     await advice.waitFor({ state: "hidden" });
   });
 }
+
+test("CSV demand question opens zone demand and searches the suggested zone", { skip: !process.env.DRIVEE_TEST_ARCHIVE }, async t => {
+  const page = await setup(t, { startOnMap: true, waitForAvatar: true, realCommands: true });
+  await page.goto(new URL("/replay/?shift=65266", page.url()).href);
+  await enterAssistant(page);
+  const input = page.getByRole("textbox", { name: "Сообщение водителя" });
+  await input.fill("Где сейчас больше заказов?");
+  await input.press("Enter");
+  const demand = page.getByRole("article", { name: "Спрос по зонам" });
+  const text = await demand.getByRole("status").filter({ hasText: /Зона \d+/u }).innerText();
+  const zone = text.match(/Зона \d+/u)?.[0];
+  assert.ok(zone, text);
+  await demand.getByRole("button", { name: "Искать заказы по пути" }).click();
+  await page.locator(".enroute-control").getByText(zone, { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Выключить заказы по пути" }).click();
+  await page.getByRole("button", { name: "Открыть карту спроса" }).click();
+  await demand.getByRole("button", { name: "Через полчаса" }).click();
+  await demand.getByRole("status").filter({ hasText: /через полчаса/i }).waitFor();
+});
 
 test("360px order flow changes shortcuts and requires confirmation before a demo passenger message", async t => {
   const page = await setup(t, { width: 360, startOnMap: true });

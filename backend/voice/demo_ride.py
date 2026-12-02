@@ -32,7 +32,9 @@ def recommendation_options(state, cmd, origin, on_route, enroute_order, destinat
     direction = cmd.get("direction") or mode.get("home_direction")
     if cmd.get("unknown_direction"):
         return {}, "Не нашла этот район на карте демо. Назови район Якутска."
-    if cmd.get("needs_direction") and not direction and not (on_route and not cmd.get("home_requested")):
+    if cmd.get("needs_direction") and not direction and not destination_zone and not (on_route and not cmd.get("home_requested")):
+        if state.get("replay", {}).get("shift_id"):
+            return {}, "В какую зону искать заказы по пути?"
         return {}, "Назови район, например «Найди заказ по пути в Сайсары»."
     orders = order_book(state)
     candidates = [] if on_route and not enroute_order else order_scoring.available_order_ids(

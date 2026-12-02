@@ -22,6 +22,7 @@ from .rag import service as rag_service
 
 
 class DemoContext(serializers.Serializer):
+    map_zone = serializers.IntegerField(min_value=1, max_value=9007199254740991, required=False)
     destination_zone = serializers.IntegerField(min_value=1, max_value=9007199254740991, required=False)
     driver_position = serializers.ListField(child=serializers.FloatField(min_value=-180, max_value=180),
                                            min_length=2, max_length=2, required=False)

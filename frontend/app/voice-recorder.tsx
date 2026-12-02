@@ -89,7 +89,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     const timer = window.setTimeout(() => setStatusToast(""), 2600);
     return () => window.clearTimeout(timer);
   }, [statusToast]);
-  const ride = useDemoRide(apiOrigin, replaySession, { smartEnabled: free, showFeed: driverTab === 0 && filter !== "Курьер", enRouteDestination });
+  const ride = useDemoRide(apiOrigin, replaySession, { smartEnabled: free, showFeed: driverTab === 0 && filter !== "Курьер", enRouteDestination, setEnRouteDestination });
   const introKey = ride.sessionId && `drive-mode-intro-${ride.sessionId}`;
   useEffect(() => {
     if (!introKey) return;

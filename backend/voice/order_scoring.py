@@ -38,7 +38,11 @@ def available_order_ids(state, route_order=None):
 
 
 def matches_destination_zone(order, destination_zone):
-    return destination_zone is None or str(order.get("dropoff_area")) == str(destination_zone)
+    if destination_zone is None:
+        return True
+    if "on_way_zones" in order:
+        return destination_zone in order["on_way_zones"]
+    return str(order.get("dropoff_area")) == str(destination_zone)
 
 
 def ranked_offers(order_ids, orders, mode, origin, destination_zone=None):

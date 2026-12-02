@@ -587,7 +587,7 @@ def replay_frames(shift_id, start, end):
         for batch in reader.shift_window(shift_id, start, end):
             for row in batch.to_pylist():
                 pairs = tuple((str(key), distance) for key, distance in zip(row["order_ids"], row["pickup_m"], strict=True))
-                frames.append(((row["ts"] - start).total_seconds(), pairs))
+                frames.append(((row["ts"] - start).total_seconds(), pairs, row.get("driver_zone")))
         return {"available": True, "frames": sorted(frames, key=lambda frame: frame[0])}
 
     result = _with_reader(read)

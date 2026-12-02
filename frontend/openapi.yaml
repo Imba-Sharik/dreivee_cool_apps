@@ -486,6 +486,11 @@ components:
     DemoCommandRequestRequest:
       type: object
       properties:
+        map_zone:
+          type: integer
+          maximum: 9007199254740991
+          minimum: 1
+          format: int64
         destination_zone:
           type: integer
           maximum: 9007199254740991
@@ -590,6 +595,11 @@ components:
     DemoContextRequest:
       type: object
       properties:
+        map_zone:
+          type: integer
+          maximum: 9007199254740991
+          minimum: 1
+          format: int64
         destination_zone:
           type: integer
           maximum: 9007199254740991

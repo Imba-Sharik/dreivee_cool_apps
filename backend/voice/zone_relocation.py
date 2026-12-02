@@ -1,4 +1,4 @@
-"""Compare time to a new request after a CSV dropoff, at the replay clock."""
+"""Zone demand and relocation advice at the CSV replay clock."""
 from collections import Counter, defaultdict
 from datetime import timedelta
 from math import ceil
@@ -7,6 +7,80 @@ from statistics import median
 from django.db import transaction
 
 from . import replay
+from . import shift_planning
+
+
+def forecast(state, period, requested=None):
+    clock = shift_planning.clock(state)
+    counts, _ = shift_planning.visible_pickups(state, clock)
+    visible = {int(name[5:]): count for name, count in counts.items()
+               if name.startswith("Зона ") and name[5:].isdecimal()}
+    if not period and visible:
+        zone = requested or min(visible, key=lambda z: (-visible[z], z))
+        return zone, f"Зона {zone}. Видимых заявок сейчас — {visible.get(zone, 0)}."
+    # For a future interval, compare the same quarter hour on prior dates.
+    # Never inspect the replay's future, even when the whole archive is mounted.
+    if not state["replay"].get("final_session"):
+        end = clock.replace(minute=clock.minute // 15 * 15, second=0, microsecond=0)
+        if period:
+            slot = (end + timedelta(minutes=period)).time()
+            query = """SELECT zone, avg(orders) AS volume FROM drivee_data.zone_demand
+                       WHERE slot_start >= %s AND slot_start < %s AND slot_start::time = %s
+                       AND zone ~ '^[1-9][0-9]*$' GROUP BY zone HAVING count(*) >= 2"""
+            args = [end.date() - timedelta(days=14), end.date(), slot]
+        else:
+            query = """SELECT zone, sum(orders) AS volume FROM drivee_data.zone_demand
+                       WHERE slot_start >= %s AND slot_start < %s AND zone ~ '^[1-9][0-9]*$'
+                       GROUP BY zone HAVING count(DISTINCT slot_start) = 4"""
+            args = [end - timedelta(hours=1), end]
+        try:
+            with transaction.atomic():
+                rows = replay.archive_rows(query, args)
+        except replay.ArchiveUnavailable:
+            rows = []
+        volumes = {int(row["zone"]): row["volume"] for row in rows}
+        zone = requested or (min(volumes, key=lambda z: (-volumes[z], z)) if volumes else None)
+        if zone in volumes and (requested or volumes[zone] > 0):
+            count = round(volumes[zone])
+            if period:
+                return zone, f"Зона {zone}. По истории через полчаса ожидается около {count} заявок за 15 минут."
+            return zone, f"Зона {zone}. За последний полный час поступило заявок — {count}."
+    return None, ("Для прогноза через полчаса мало истории." if period else "Пока мало данных о спросе в зонах.")
+
+
+def apply_demand(state, cmd, context, sequence):
+    action = cmd["action"]
+    previous = state.get("demand", {})
+    period = cmd.get("period", previous.get("period", 0))
+    zone = cmd.get("value")
+    if zone is not None and not 1 <= zone <= 9007199254740991:
+        return "Укажите положительный номер зоны."
+    if action == "demand_depart" and (state.get("replay_ended") or state.get("work_state")):
+        return "Поиск по пути доступен во время активной смены."
+    if action == "demand_cancel_route":
+        if not context.get("destination_zone"):
+            return "Сейчас поиск по пути выключен."
+        text = "Поиск заказов по пути выключен."
+    elif action == "demand_depart":
+        if cmd.get("district"):
+            return "В этой смене укажите номер зоны."
+        label = previous.get("district", "").removeprefix("Зона ")
+        last_zone = int(label) if label.isdecimal() else None
+        if not previous:
+            last_zone = state.get("zone_advice", {}).get("zone")
+        zone = zone or context.get("map_zone") or last_zone
+        if not zone:
+            return "В какую зону поедем? Назовите номер зоны."
+        text = f"Ищу заказы по пути в зону {zone}."
+    elif action == "demand_events":
+        text = "В этой смене нет данных о мероприятиях по зонам."
+    elif action == "demand_show" and not zone:
+        return "В этой смене укажите номер зоны."
+    else:
+        zone, text = forecast(state, period, zone)
+    state["demand"] = dict(action=action, sequence=sequence, period=period,
+                           district=f"Зона {zone}" if zone else "", plan_text=text)
+    return text
 
 
 def archive_estimates(origin, clock):

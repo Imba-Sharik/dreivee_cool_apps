@@ -9,7 +9,7 @@ from functools import lru_cache
 from math import ceil
 from pathlib import Path
 
-from django.db import connection, DatabaseError
+from django.db import connection, DatabaseError, transaction
 from rest_framework.exceptions import APIException
 
 from .history import HistoryUnavailable, replay_frames
@@ -73,7 +73,7 @@ def replay_order(row):
 def archive_slice(shift_id, start_text, end_text):
     start, end = instant(start_text), instant(end_text)
     try:
-        frames = replay_frames(shift_id, start, end)
+        snapshots = replay_frames(shift_id, start, end)
     except HistoryUnavailable as exc:
         raise ArchiveUnavailable("Не удалось прочитать снимки ленты. Попробуйте ещё раз.") from exc
     rows = archive_rows("""
@@ -81,6 +81,7 @@ def archive_slice(shift_id, start_text, end_text):
         WHERE shift_id = %s AND sent_ts >= %s AND sent_ts < %s ORDER BY sent_ts, order_id
     """, [shift_id, start, end])
     notices = [((row["sent_ts"] - start).total_seconds(), str(row["order_id"]), row["pickup_m"], row["price"]) for row in rows]
+    frames = [(stamp, pairs) for stamp, pairs, _ in snapshots]
     ids = {int(key) for _, pairs in frames for key, _ in pairs}
     ids.update(row["order_id"] for row in rows)
     orders = {}
@@ -90,7 +91,8 @@ def archive_slice(shift_id, start_text, end_text):
             FROM drivee_data.orders WHERE order_id = ANY(%s)
         """, [sorted(ids)]):
             orders[str(row["order_id"])] = ((row["created_ts"] - start).total_seconds(), replay_order(row))
-    meta = {"shift_id": shift_id, "start": start_text, "end": end_text}
+    meta = {"shift_id": shift_id, "start": start_text, "end": end_text,
+            "frame_zones": [zone for _, _, zone in snapshots]}
     return meta, orders, frames, [stamp for stamp, _ in frames], notices
 
 
@@ -115,8 +117,10 @@ def load(folder):
     for row in rows("feed_snapshots.csv"):
         ids = row["order_ids"].split(";") if row["order_ids"] else []
         distances = row["pickup_m"].split(";") if row["pickup_m"] else []
-        frames.append((seconds(row["ts"]), tuple((key, int(distance)) for key, distance in zip(ids, distances, strict=True))))
+        frames.append((seconds(row["ts"]), tuple((key, int(distance)) for key, distance in zip(ids, distances, strict=True)), row.get("driver_zone")))
     frames.sort(key=lambda frame: frame[0])
+    metadata["frame_zones"] = [zone for _, _, zone in frames]
+    frames = [(stamp, entries) for stamp, entries, _ in frames]
     notifications = sorted((seconds(row["sent_ts"]), row["order_id"], int(row["pickup_m"]), int(row["price"]))
                            for row in rows("smart_notifications.csv"))
     return metadata, orders, frames, [frame[0] for frame in frames], notifications
@@ -253,6 +257,45 @@ def advance_manual_feed(state, now):
     refresh(state, now)
 
 
+@lru_cache(maxsize=1)
+def zone_distances():
+    with transaction.atomic():
+        rows = archive_rows("SELECT zone_a, zone_b, distance_km FROM drivee_data.zone_distances", [])
+    distances = {}
+    for row in rows:
+        distances.setdefault(row["zone_a"], {})[row["zone_b"]] = round(row["distance_km"] * 1000)
+    return distances
+
+
+def mark_orders_on_way(details, state, frame_zone):
+    trips = state.get("completed_trips")
+    if state["replay"].get("final_session"):
+        return
+    origin = str(frame_zone)
+    if trips:
+        last = max(trips.values(), key=lambda trip: trip["completed_at"])
+        origin = last["destination"].removeprefix("Зона ")
+    if not origin.isdecimal():
+        return
+    try:
+        distances = zone_distances()
+    except ArchiveUnavailable:
+        return
+    direct = distances.get(int(origin), {})
+    for order in details.values():
+        pickup, dropoff = str(order.get("pickup_area")), str(order.get("dropoff_area"))
+        if not pickup.isdecimal() or not dropoff.isdecimal():
+            continue
+        a, b = int(pickup), int(dropoff)
+        via, rest = distances.get(a, {}), distances.get(b, {})
+        if a not in direct or b not in via or not rest:
+            continue
+        # Same progress and 1.2 km detour rule as on the demo map.
+        order["on_way_zones"] = [z for z in direct.keys() & via.keys() & rest.keys()
+                                 if rest[z] < min(direct[z], via[z])
+                                 and direct[a] + via[b] + rest[z] <= direct[z] + 1200]
+
+
 def refresh(state, now=None):
     replay = state.get("replay")
     if not replay:
@@ -373,6 +416,10 @@ def refresh(state, now=None):
             details[key] = previous[key]
     for key in details.keys() & orders.keys():
         details[key]["created_offset"] = orders[key][0]
+    if not demo:
+        location_index = bisect_right(frame_times, elapsed) - 1
+        zones = metadata.get("frame_zones")
+        mark_orders_on_way(details, state, zones[location_index] if zones and location_index >= 0 else None)
     state.update(orders=details, visible=visible, notification_ids=notification_ids, feed_ids=feed_ids, replay_ended=ended)
     if state["stage"] == "offer" and state.get("focus") not in visible:
         state["focus"] = None
