@@ -5,6 +5,7 @@ import { ArrowLeft, Mic, MicOff, SendHorizontal, X } from "lucide-react";
 import { answerVoiceTranscript } from "@/shared/api/generated/clients/answerVoiceTranscript";
 import { streamAnswer, VoiceConnectionLost } from "./stream-answer";
 import type { VoiceTiming } from "./voice-timing";
+import type { useReplySpeech } from "./use-reply-speech";
 import { arrivalCommand, type Ride } from "./demo-order";
 import { AssistantAvatar, type AvatarState } from "./assistant-avatar";
 
@@ -33,7 +34,7 @@ function ChatMessage({ driver = false, text, time }: { driver?: boolean; text: s
 }
 
 export function useConversation(ride: Ride, apiOrigin: string, session: { current: number },
-  active: boolean, play: (text: string, remainder?: Promise<string>, timing?: VoiceTiming, clipUrl?: string) => void,
+  active: boolean, play: ReturnType<typeof useReplySpeech>["play"],
   stop: () => void, waitingCue: (timing?: VoiceTiming) => (() => void) | undefined,
   endConversation: (timing?: VoiceTiming) => Promise<void>,
   setSmartStatus: (enabled: boolean, state?: { work_state?: Ride["workState"]; stage: Ride["stage"] }, answer?: string) => void) {
@@ -54,6 +55,7 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
     let speech: string | undefined;
     let clipUrl: string | undefined;
     let shouldEnd = false;
+    let noticeDeadline: number | undefined;
     let prefix = "";
     let finishSpeech: ((text: string) => void) | undefined;
     let cancelCue: (() => void) | undefined;
@@ -78,6 +80,7 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
         setSmartStatus(result.smart_enabled, result.state, result.answer);
       }
       if (result.log_details) timing?.log.details(result.log_details);
+      noticeDeadline = result.log_details?.notice_expires_at_ms;
       if (result.status === "ok" && result.answer.trim()) {
         reply = result.answer;
         speech = result.tts_text?.trim() || reply;
@@ -103,7 +106,27 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
     finishSpeech?.(matches ? speech!.slice(prefix.length).trim() : "");
     if (voiceActive()) {
       if (prefix && !matches) stop();
-      if (speech && (!prefix || !matches)) play(speech, undefined, timing, clipUrl);
+      if (speech && (!prefix || !matches)) {
+        if (noticeDeadline === undefined) {
+          void play(speech, undefined, timing, clipUrl);
+        } else {
+          const deadline = noticeDeadline;
+          let expired = Date.now() >= deadline;
+          if (!expired) {
+            await play(speech, undefined, timing, clipUrl, undefined, timing?.log, async () => {
+              expired = Date.now() >= deadline;
+              return voiceActive() && !expired;
+            });
+          }
+          if (expired && voiceActive()) {
+            const message = "Время отклика на уведомление истекло.";
+            setTurns(previous => previous.map(turn => turn.sentAt === sentAt
+              ? { ...turn, reply: message, speech: message, clipUrl: undefined } : turn));
+            timing?.log.details({ action: "info" });
+            void play(message, undefined, timing);
+          }
+        }
+      }
     }
     if (!voiceActive() || !speech) timing?.finish(voiceActive() ? "answer_error" : "cancelled");
   }

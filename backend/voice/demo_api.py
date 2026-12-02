@@ -142,6 +142,7 @@ class DemoLogDetails(serializers.Serializer):
     action = serializers.ChoiceField(choices=["announce", "recommend", "info"])
     order_id = serializers.CharField(required=False)
     bid = serializers.IntegerField(required=False)
+    notice_expires_at_ms = serializers.IntegerField(required=False)
 
 
 class DemoReply(serializers.Serializer):
@@ -261,7 +262,10 @@ def demo_events(context, cmd=None, transcript=None, history=(), *, streaming=Tru
                           "destination_zone": context.get("destination_zone")}
             if "feed_order_ids" in context:
                 turn_state["feed_order_ids"] = context["feed_order_ids"]
-            cmd, model_reply = yield from interpret(transcript, turn_state, history, streaming and not caution, context["request_id"])
+            cmd, model_reply = yield from interpret(
+                transcript, turn_state, history,
+                streaming and not caution and not ride.state.get("notification_ids"), context["request_id"],
+            )
             if model_reply:
                 reply, speech = model_reply["text"], model_reply["tts_text"]
         except AssistantUnavailable:
@@ -274,6 +278,11 @@ def demo_events(context, cmd=None, transcript=None, history=(), *, streaming=Tru
         cmd = {**cmd, "action": "request_finish"}
     elif transcript and cmd and cmd["action"] == "confirm_finish" and ride.state.get("trip_prompt") == "finish":
         cmd = {"action": "finish", "order": ride.state["order"]}
+    notice = ride.state.get("recommended_notice")
+    if (transcript and notice and cmd and cmd["action"] in ("bid", "accept")
+            and not cmd.get("order") and not cmd.get("expected_fare")):
+        cmd = {**cmd, "order": notice["order"]}
+        context = {**context, "notification_expires_at_ms": notice["deadline"]}
     if transcript and cmd and not cmd.get("order") and ride.state["stage"] == "offer" and not context.get("district_drive"):
         if ride.state.get("proactive_offer"):
             if cmd["action"] == "bid":
@@ -282,7 +291,8 @@ def demo_events(context, cmd=None, transcript=None, history=(), *, streaming=Tru
                 cmd = {**cmd, "action": "proactive_accept"}
         elif cmd["action"] == "accept" and not cmd.get("expected_fare") and ride.state.get("focus"):
             cmd = {**cmd, "order": ride.state["focus"]}
-    if (transcript and cmd and cmd["action"] in ("accept", "decline", "bid") and context.get("shown_notice")
+    if (transcript and cmd and "notification_expires_at_ms" not in context
+            and cmd["action"] in ("accept", "decline", "bid") and context.get("shown_notice")
             and context.get("shown_notice_deadline") and cmd.get("order") in (None, context["shown_notice"])):
         cmd = {**cmd, "order": context["shown_notice"],
                "action": "notice_skip" if cmd["action"] == "decline" and not context.get("district_drive") else cmd["action"]}
@@ -303,7 +313,11 @@ def demo_log_details(ride, cmd, context):
     if action == "recommend" and state["stage"] == "offer" and state.get("focus"):
         order_id = state["focus"]
         bid = max(orders[order_id]["fare"], state["earnings"].get("min_fare") or 0)
-        return {"action": "recommend", "order_id": order_id, "bid": bid}
+        details = {"action": "recommend", "order_id": order_id, "bid": bid}
+        deadline = orders[order_id].get("notification_expires_at_ms")
+        if deadline and order_id in state.get("notification_ids", ()):
+            details["notice_expires_at_ms"] = deadline
+        return details
     if action == "earnings_step":
         offer = state["earnings"].get("offer")
         if offer:
@@ -659,6 +673,12 @@ def commit_demo(ride, context, cmd, reply, speech, transcript=None):
         ride.state["last_end_conversation"] = end_conversation
         ride.state["last_smart_enabled"] = smart_enabled
         log_details = demo_log_details(ride, cmd, context) if reply else None
+        if cmd and cmd["action"] in ("recommend", "select_order", "resume", "restore", "accept", "bid"):
+            ride.state.pop("recommended_notice", None)
+            if log_details and log_details.get("notice_expires_at_ms"):
+                ride.state["recommended_notice"] = {
+                    "order": log_details["order_id"], "deadline": log_details["notice_expires_at_ms"],
+                }
         ride.state["last_log_details"] = log_details
         if cmd and cmd["action"] in ("bid", "accept"):
             receipt = {"request_id": request_id, "answer": reply, "speech": speech, "audio_url": audio_url,

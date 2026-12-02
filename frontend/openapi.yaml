@@ -726,6 +726,8 @@ components:
           type: string
         bid:
           type: integer
+        notice_expires_at_ms:
+          type: integer
       required:
       - action
     DemoLogDetailsActionEnum:

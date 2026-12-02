@@ -680,6 +680,14 @@ class ReplayVoiceCommandsTests(TestCase):
         self.assertIn("истекло", self.turn("Ставь 550", **notice))
         self.assertIsNone(self.state["earnings"]["offer"])
 
+    def test_expired_recommended_notice_never_redirects_a_bare_bid(self):
+        self.client.defaults["REMOTE_ADDR"] = "192.0.2.46"
+        notice = {"shown_notice": "102", "shown_notice_deadline": 10015000}
+        self.assertIn("102", self.turn("Какой заказ лучше?", **notice))
+        with patch("voice.replay.time.time", return_value=10015.5):
+            self.assertIn("истекло", self.turn("Ставь 450"))
+        self.assertIsNone(self.state["earnings"]["offer"])
+
     def test_only_enroute_card_counts_on_district_route(self):
         route = {"district_drive": True, "enroute_order": "101"}
         self.assertIn("нет", self.turn("Возьми вторую заявку", **route))
