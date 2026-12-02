@@ -6,6 +6,7 @@ from django.test import TestCase
 
 from .demo_api import run_demo
 from .demo_intent import local_intent
+from .demo_ride import initial_state
 from .shift_summary import archived_idle
 
 
@@ -46,10 +47,22 @@ class ShiftSummaryTests(TestCase):
             state = run_demo(dict(session=session, revision=state["revision"], request_id=uuid4()),
                              {"action": action, "order": "market"})["state"]
         result = run_demo(dict(session=session, revision=state["revision"], request_id=uuid4()), transcript="Я устал")
-        self.assertIn("безопасном месте", result["answer"])
+        self.assertEqual(result["answer"], "Лучше остановиться в безопасном месте и сделать перерыв.")
         self.assertEqual(result["state"]["stage"], "pickup")
         self.assertFalse(result["state"]["break_due"])
         self.assertNotIn("work_state", result["state"])
+
+    def test_sleepiness_in_chat_schedules_the_break_card(self):
+        self.assertIsNone(local_intent("чото спать", initial_state()))
+        for phrase in ("чо то хочу спать", "Меня клонит в сон"):
+            with self.subTest(phrase=phrase):
+                session = uuid4()
+                state = self.client.put(f"/api/demo/feed/{session}/").json()["state"]
+                result = run_demo(dict(session=session, revision=state["revision"], request_id=uuid4()),
+                                  transcript=phrase)
+                self.assertEqual(result["answer"], "Лучше остановиться в безопасном месте и сделать перерыв.")
+                self.assertTrue(result["state"]["break_due"])
+                self.assertFalse(result["state"].get("work_state"))
 
     def test_transcription_variant_still_requests_the_summary(self):
         for phrase in ("Отведи итоги смены.", "Подведя итоги смены"):

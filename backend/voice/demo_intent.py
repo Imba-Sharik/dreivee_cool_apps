@@ -16,6 +16,20 @@ def normalize(text):
     return " ".join(re.findall(r"[а-яёa-z0-9]+", text.lower().replace("ё", "е")))
 
 
+FATIGUE_EVIDENCE = re.compile(
+    r"\b(?:устал\w*|утом\w*|выдох\w*|сонлив\w*|засып\w*|дрем\w*|спать|отдох\w*|перерыв\w*"
+    r"|клонит в сон|глаза (?:сами )?(?:закрываются|слипаются)|(?:нет|не осталось) сил"
+    r"|сил (?:нет|не осталось)|не могу сосредоточиться|тяжело сосредоточиться"
+    r"|трудно держать глаза открытыми|(?:вырубаюсь|отключаюсь) за рулем)\b"
+)
+BODY_PART = r"(?:зуб\w*|живот\w*|рук\w*|голов\w*|ног\w*|спин\w*|поясниц\w*|ше[яеию]|горл\w*|плеч\w*|колен\w*|ух[оае]|уш[иах])"
+PAIN_REPORT = re.compile(
+    rf"(?:(?:у меня|мне) )?(?:(?:сильно |сейчас )?бол(?:ит|ят) {BODY_PART}"
+    rf"|{BODY_PART} (?:сильно |сейчас )?бол(?:ит|ят)"
+    rf"|бол(?:ь|и) в {BODY_PART})(?: сейчас)?"
+)
+
+
 ALIASES = {
     "market": {"анна", "анну", "анны", "у туймаады", "у тц туймаада", "туймаада", "первый"},
     "theatre": {"иван", "ивана", "ивану", "у театра", "театр", "второй"},
@@ -125,7 +139,12 @@ def local_intent(text, state):
             if request in {"да", "подтверждаю", "причина отмены"}:
                 return {"action": "request_cancel"}
     if "?" not in text:
-        if request in {"я устал", "я устала", "устал", "устала", "хочу отдохнуть"}:
+        if request in {
+            "я устал", "я устала", "устал", "устала", "хочу отдохнуть",
+            "хочу спать", "я хочу спать", "клонит в сон", "меня клонит в сон",
+            "чо то хочу спать", "чото хочу спать", "что то хочу спать",
+            "чо то спать", "что то спать",
+        }:
             return {"action": "break_advice"}
         if request in {"напомни об отдыхе позже", "отложи перерыв", "напомни о перерыве позже"}:
             return {"action": "break_later"}
@@ -384,20 +403,52 @@ def prepare_recommendation(text, state, *, use_model, request_id, streaming=Fals
 
 
 def interpret(text, state, history, streaming, request_id):
+    phrase = normalize(text)
+    wellbeing_action = None
+    if re.fullmatch(r"(?:(?:у меня|мне) )?(?:(?:сердце|в груди) болит|болит (?:сердце|в груди)|боль в груди)(?: сейчас)?", phrase):
+        reply = "Если едешь, безопасно остановись. Вызови скорую и опиши симптомы."
+        wellbeing_action = "wellbeing_start"
+    elif PAIN_REPORT.fullmatch(phrase):
+        reply = "Если едешь, безопасно остановись. Когда началась боль?"
+        wellbeing_action = "wellbeing_start"
+    elif re.fullmatch(r"мне (?:что то )?(?:плохо|полоха|нехорошо)", phrase):
+        reply = "Если едешь, безопасно остановись. Что именно ты чувствуешь?"
+        wellbeing_action = "wellbeing_start"
+    elif state.get("wellbeing_pending") and phrase in {"мне лучше", "мне уже лучше", "мне уже нормально", "мне стало лучше", "все прошло", "уже прошло", "закончим про самочувствие"}:
+        reply = "Поняла."
+        wellbeing_action = "wellbeing_done"
+    elif re.fullmatch(r"(?:я )?(?:вчера|позавчера) (?:сильно )?устал[аи]?", phrase):
+        reply = "Как ты себя чувствуешь сейчас?"
+    elif phrase == "у меня":
+        reply = "Что случилось?"
+    else:
+        reply = None
+    if reply:
+        return ({"action": wellbeing_action} if wellbeing_action else None), {"text": reply, "tts_text": reply}
     cmd = local_intent(text, state)
     logging.getLogger("voice.timing").info("voice_route request_id=%s path=%s", request_id, cmd["action"] if cmd else "openai")
     if cmd:
+        if state.get("wellbeing_pending") and cmd["action"] == "recommend":
+            reply = "Сначала уточним самочувствие. Что именно ты чувствуешь?"
+            return None, {"text": reply, "tts_text": reply}
         if cmd["action"] == "recommend":
             cmd = yield from prepare_recommendation(text, state, use_model=True, request_id=request_id, streaming=streaming)
         return cmd, None
     model = os.getenv("OPENAI_MODEL")
     if not model or not os.getenv("OPENAI_API_KEY"):
         raise AssistantUnavailable()
-    phrase = normalize(text)
     profile = prompt_profiles.select_profile(phrase, state)
     orders = order_book(state)
     model_input = text
-    if profile == prompt_profiles.CHAT_ONLY:
+    if state.get("wellbeing_pending"):
+        context, schemas, observations = {}, (), ()
+        instructions = (
+            prompt_profiles.SHORT_INSTRUCTIONS
+            + " Водитель только что сообщил, что ему плохо. Отвечай про самочувствие. "
+            "Если симптомы неясны, уточни их. Если он за рулём, предложи безопасно остановиться. "
+            "При признаках экстренной ситуации предложи вызвать скорую. Не ставь диагноз и не советуй заказы."
+        )
+    elif profile == prompt_profiles.CHAT_ONLY:
         context, instructions = {}, prompt_profiles.CHAT_INSTRUCTIONS
         schemas, observations = (), ()
         history = ()
@@ -434,6 +485,11 @@ def interpret(text, state, history, streaming, request_id):
         if streaming:
             yield "working", {}
         cmd, reply = yield from harness.run_turn(request, messages, context, observations, schemas, orders=orders)
+        if cmd and cmd["action"] == "break_advice":
+            evidence = normalize(cmd.get("evidence") or "")
+            if not FATIGUE_EVIDENCE.search(evidence) or f" {evidence} " not in f" {phrase} ":
+                clarification = "Чем помочь?"
+                return None, {"text": clarification, "tts_text": clarification}
         if cmd and state["stage"] == "offer" and prompt_profiles.RELATIVE_BID.search(phrase):
             clarification = "Какую итоговую сумму предложить?"
             return None, {"text": clarification, "tts_text": clarification}
@@ -453,6 +509,14 @@ def full_instructions():
         "\nПонимай команды и вопросы водителя. Для явной команды вызови соответствующий инструмент. "
         "Для вопросов о том, как выполнить действие, или при отрицании отвечай словами. "
         "Если неизвестен адресат, сумма или действие, задай уточнение. "
+        "Вызови conversation_break_advice, только если из текущей реплики ясно, "
+        "что водитель сейчас устал, засыпает или хочет сделать перерыв. Понимай косвенные фразы, "
+        "например «Глаза сами закрываются» или «Уже тяжело сосредоточиться на дороге». "
+        "Передай дословную цитату из текущей реплики в evidence. Используй инструмент вместо текстового совета. "
+        "Пропускай общие вопросы, цитаты, рассказы о других людях и прошлую или отрицаемую усталость. "
+        "По незаконченной фразе, которая ещё не сообщает об усталости, задай короткий уточняющий вопрос. "
+        "Если водитель назвал другую причину остановки, например закончилось топливо или сломалась машина, "
+        "отвечай по этой причине. Прежняя тема усталости сама по себе не повод вызвать инструмент снова. "
         "Вызови conversation_end, если водитель явно хочет закончить диалог с помощницей, "
         "даже если говорит «Давай на этом закончим, дальше я сам». "
         "Просьбы закончить поездку, отключить автоотклики или отменить маршрут относятся к своим инструментам. "

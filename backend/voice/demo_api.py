@@ -183,9 +183,12 @@ def result(ride, answer, status="ok", speech=None, audio_url=None, *, end_conver
                   and orders[key].get("notification_expires_at_ms") != dismissed.get(key)]
     mode = state.get("earnings", {})
     ranked = order_scoring.ranked_offers(candidates, orders, mode, work_area.DRIVER_START)
-    snapshot = DemoSnapshot({**state, "earnings": {**earnings.initial_mode(), **mode, **mode.get("pending_preferences", {})},
-                             "break_due": shift_summary.break_due(state, time.time()),
-                             "revision": ride.revision, "smart_order_ids": [key for key, _, _ in ranked]}).data
+    snapshot_state = {**state, "earnings": {**earnings.initial_mode(), **mode, **mode.get("pending_preferences", {})},
+                      "break_due": shift_summary.break_due(state, time.time()),
+                      "revision": ride.revision, "smart_order_ids": [key for key, _, _ in ranked]}
+    if state.get("wellbeing_pending"):
+        snapshot_state.pop("zone_advice", None)
+    snapshot = DemoSnapshot(snapshot_state).data
     payload = {"answer": answer, "state": snapshot, "status": status}
     if speech:
         payload["tts_text"] = speech
@@ -341,7 +344,7 @@ def demo_log_details(ride, cmd, context):
 
 
 def proactive_terms(state, key, origin, destination_zone=None):
-    if key not in state["visible"] or state["stage"] != "offer":
+    if state.get("wellbeing_pending") or key not in state["visible"] or state["stage"] != "offer":
         return None
     order = order_book(state)[key]
     if not order_scoring.matches_destination_zone(order, destination_zone):
@@ -520,6 +523,12 @@ def commit_demo(ride, context, cmd, reply, speech, transcript=None):
             return result(ride, "Состояние поездки изменилось. Повтори команду.")
         elif end_conversation:
             reply = "Буду молчать."
+        elif cmd and cmd["action"] == "wellbeing_start":
+            ride.state["wellbeing_pending"] = True
+            ride.state.pop("proactive_offer", None)
+            ride.state.pop("recommended_notice", None)
+        elif cmd and cmd["action"] == "wellbeing_done":
+            ride.state.pop("wellbeing_pending", None)
         elif cmd and cmd["action"] in ("smart_enable", "smart_disable"):
             smart_enabled = cmd["action"] == "smart_enable"
             if smart_enabled and ride.state.get("work_state") == "ended":
@@ -552,8 +561,7 @@ def commit_demo(ride, context, cmd, reply, speech, transcript=None):
                 reply = "Смена на паузе." if ride.state.get("work_state") == "paused" else "Смена завершена."
             else:
                 ride.state["break_due_at"] = now
-                reply = ("Остановись в безопасном месте. Между заказами скажи «Пауза в смене» "
-                         "или «Напомни об отдыхе позже».")
+                reply = "Лучше остановиться в безопасном месте и сделать перерыв."
         elif cmd and cmd["action"] == "break_later":
             if shift_summary.break_due(ride.state, now):
                 ride.state["break_due_at"] = now + shift_summary.BREAK_SNOOZE
