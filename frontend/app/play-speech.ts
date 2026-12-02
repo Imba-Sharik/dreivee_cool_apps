@@ -28,7 +28,8 @@ function waitForEvent(target: EventTarget, name: string, signal: AbortSignal) {
   });
 }
 
-async function appendStream(source: MediaSource, body: ReadableStream<Uint8Array>, signal: AbortSignal) {
+async function appendStream(source: MediaSource, body: ReadableStream<Uint8Array>, signal: AbortSignal,
+  beforeFirstPlayback?: () => Promise<boolean>) {
   await waitForEvent(source, "sourceopen", signal);
   const buffer = source.addSourceBuffer(mp3);
   const reader = body.getReader();
@@ -39,6 +40,13 @@ async function appendStream(source: MediaSource, body: ReadableStream<Uint8Array
       signal.throwIfAborted();
       buffer.appendBuffer(new Uint8Array(value));
       await waitForEvent(buffer, "updateend", signal);
+      if (beforeFirstPlayback && buffer.buffered.length) {
+        if (!await beforeFirstPlayback()) {
+          await reader.cancel();
+          return;
+        }
+        beforeFirstPlayback = undefined;
+      }
     }
     signal.throwIfAborted();
     source.endOfStream();
@@ -88,18 +96,29 @@ export async function playSpeech(audio: HTMLAudioElement, apiOrigin: string, tex
   await previous;
   signal.throwIfAborted();
 
-  const source = !beforePlay && typeof MediaSource !== "undefined" && MediaSource.isTypeSupported(mp3) ? new MediaSource() : null;
+  const source = typeof MediaSource !== "undefined" && MediaSource.isTypeSupported(mp3) ? new MediaSource() : null;
   const url = URL.createObjectURL(source ?? await response.blob());
   try {
-    if (beforePlay && !await beforePlay(signal)) return;
+    if (!source && beforePlay && !await beforePlay(signal)) return;
     signal.throwIfAborted();
-    const ended = waitForEvent(audio, "ended", signal);
-    const appended = source ? appendStream(source, response.body, signal) : Promise.resolve();
     audio.src = url;
-    await Promise.all([appended, ended, audio.play().then(() => {
+    const playback = () => Promise.all([waitForEvent(audio, "ended", signal), audio.play().then(() => {
       signal.throwIfAborted();
       onPlaying?.("tts");
     })]);
+    if (source && beforePlay) {
+      let played: ReturnType<typeof playback> | undefined;
+      await appendStream(source, response.body, signal, async () => {
+        if (!await beforePlay(signal)) return false;
+        signal.throwIfAborted();
+        played = playback();
+        void played.catch(() => controller.abort());
+        return true;
+      });
+      await played;
+    } else {
+      await Promise.all([source && appendStream(source, response.body, signal), playback()]);
+    }
   } finally {
     if (audio.src === url) audio.pause();
     URL.revokeObjectURL(url);

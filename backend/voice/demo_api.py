@@ -673,6 +673,10 @@ def commit_demo(ride, context, cmd, reply, speech, transcript=None):
         ride.state["last_end_conversation"] = end_conversation
         ride.state["last_smart_enabled"] = smart_enabled
         log_details = demo_log_details(ride, cmd, context) if reply else None
+        if log_details and log_details.get("notice_expires_at_ms"):
+            speech = f'{log_details["bid"]} рублей. Ставить?'
+            audio_url = None
+            ride.state.update(last_speech=speech, last_audio_url=audio_url)
         if cmd and cmd["action"] in ("recommend", "select_order", "resume", "restore", "accept", "bid"):
             ride.state.pop("recommended_notice", None)
             if log_details and log_details.get("notice_expires_at_ms"):
