@@ -1,6 +1,6 @@
 // Driving geometry from OSRM / OpenStreetMap, stored locally for the simulator.
-import demoGeography from "./shift/data/yakutsk-demo-routes.json";
-import districts from "./shift/data/yakutsk-districts.json";
+import demoGeography from "./shift/data/yakutsk-demo-routes.json" with { type: "json" };
+import districts from "./shift/data/yakutsk-districts.json" with { type: "json" };
 
 export type RidePoint = [longitude: number, latitude: number];
 type Legs = { pickup: RidePoint[]; trip: RidePoint[] };

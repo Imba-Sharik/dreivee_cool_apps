@@ -6,6 +6,7 @@ from time import perf_counter
 import httpx
 from asgiref.sync import sync_to_async
 
+from .ai_budget import allowed_destination, hooks
 
 STT_URL = "https://api.groq.com/openai/v1/audio/transcriptions"
 MODEL = "whisper-large-v3-turbo"
@@ -13,6 +14,7 @@ MODEL_URL = f"https://api.groq.com/openai/v1/models/{MODEL}"
 
 # Shared by the synchronous Django views in each worker.
 client = httpx.Client(
+    event_hooks=hooks("stt"),
     timeout=httpx.Timeout(30, connect=5),
     limits=httpx.Limits(max_keepalive_connections=10, keepalive_expiry=150),
 )
@@ -29,6 +31,18 @@ class TranscriptionUnavailable(TranscriptionError):
     pass
 
 
+def transcription_configured():
+    if not os.getenv("GROQ_API_KEY", "").strip():
+        return False
+    try:
+        url = httpx.URL(os.getenv("GROQ_STT_URL", STT_URL))
+    except httpx.InvalidURL:
+        return False
+    if os.getenv("DRIVEE_AI_LIVE_EGRESS") == "1":
+        return allowed_destination("stt", url)
+    return url.scheme in ("https", "http") and bool(url.host)
+
+
 def warm_transcription():
     global last_activity
     key = os.getenv("GROQ_API_KEY", "").strip()
@@ -38,7 +52,7 @@ def warm_transcription():
         if perf_counter() - last_activity < 60:
             return
         last_activity = perf_counter()
-        client.get(MODEL_URL, headers={"Authorization": f"Bearer {key}"}, timeout=4)
+        client.get(os.getenv("GROQ_STT_MODEL_URL", MODEL_URL), headers={"Authorization": f"Bearer {key}"}, timeout=4)
     except httpx.HTTPError:
         pass
     finally:
@@ -61,7 +75,7 @@ def transcribe(audio, filename):
     started = perf_counter()
     try:
         response = client.post(
-            STT_URL,
+            os.getenv("GROQ_STT_URL", STT_URL),
             files={"file": (filename, audio)},
             follow_redirects=False,
             **request,

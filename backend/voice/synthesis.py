@@ -4,9 +4,10 @@ import os
 import httpx
 from asgiref.sync import sync_to_async
 
+from .ai_budget import hooks
 
 # One thread-safe connection pool per ASGI worker.
-client = httpx.Client(timeout=httpx.Timeout(20, connect=5),
+client = httpx.Client(event_hooks=hooks("tts"), timeout=httpx.Timeout(20, connect=5),
                       limits=httpx.Limits(max_keepalive_connections=10, keepalive_expiry=150))
 atexit.register(client.close)
 

@@ -3,7 +3,7 @@
 import { ArrowLeft, ChevronDown, Download } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { baseSpeedScore, logCsv, logRows, medianLatency, readDemoLog, responseLatency, type LogEntry } from "../demo-log";
+import { logCsv, logDiagnostics, logRows, medianLatency, readDemoLog, responseLatency, type LogEntry } from "../demo-log";
 import styles from "./logs.module.css";
 
 const time = new Intl.DateTimeFormat("ru-RU", {
@@ -11,7 +11,7 @@ const time = new Intl.DateTimeFormat("ru-RU", {
 });
 const actions = { command: "Команда", announce: "Уведомление", recommend: "Рекомендация", info: "Ответ" };
 const outcomes: Record<string, string> = {
-  playing: "Озвучено", stt_error: "Ошибка распознавания", answer_error: "Ответ не получен",
+  playing: "Началось воспроизведение", stt_error: "Ошибка распознавания", answer_error: "Ответ не получен",
   audio_error: "Ошибка озвучки", audio_blocked: "Звук заблокирован", cancelled: "Отменено",
 };
 const seconds = new Intl.NumberFormat("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -38,11 +38,14 @@ function TurnRow({ entry, events }: { entry: LogEntry; events: ReturnType<typeof
     <td>
       {assistant && assistant.action !== "info" && <span className={styles.kind}>{actions[assistant.action]}</span>}
       <p className={styles.utterance}>{assistant?.text ?? (timing ? outcomes[timing.outcome] : "Ожидаем ответ")}</p>
+      {entry.playback && entry.playback.outcome !== "completed" &&
+        <p>Воспроизведение прервано. В CSV сохранены завершённые фрагменты.</p>}
+      {entry.freshness?.available === false && <p>Заказ больше недоступен.</p>}
       <details className={styles.details}>
         <summary><ChevronDown size={14} aria-hidden="true" /> Время и этапы</summary>
       {events.length > 0 && <dl className={styles.times}>
         {events.map(event => <div key={event.speaker}>
-          <dt>{event.speaker === "driver" ? "Конец команды" : "Начало озвучки"}</dt>
+          <dt>{event.speaker === "driver" ? "Метка конца записи" : "Начало воспроизведения"}</dt>
           <dd><time dateTime={event.real_ts}>{time.format(event.real)}</time> <span>· {event.ts.slice(11)} в смене</span></dd>
         </div>)}
       </dl>}
@@ -75,14 +78,13 @@ export default function LogsPage() {
     (a.driver?.real ?? a.assistant?.real ?? Infinity) - (b.driver?.real ?? b.assistant?.real ?? Infinity));
   const latencies = entries.map(responseLatency).filter(value => value !== undefined);
   const median = medianLatency(latencies);
-  const speed = baseSpeedScore(median);
-
-  function download() {
+  function download(diagnostics = false) {
     if (!log) return;
-    const url = URL.createObjectURL(new Blob([logCsv(log)], { type: "text/csv;charset=utf-8" }));
+    const url = URL.createObjectURL(new Blob([diagnostics ? JSON.stringify(logDiagnostics(log), null, 2) : logCsv(log)],
+      { type: diagnostics ? "application/json" : "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = "log.csv";
+    link.download = diagnostics ? "voice-diagnostics.json" : "log.csv";
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -91,18 +93,18 @@ export default function LogsPage() {
     <Link className={styles.back} href={log?.shiftStart ? "/replay" : "/"}><ArrowLeft size={16} aria-hidden="true" /> К демо</Link>
     <header className={styles.header}>
       <h1>Логи ответов</h1>
-      <button className={styles.download} onClick={download} disabled={!rows.length}>
-        <Download size={17} aria-hidden="true" /> Скачать log.csv
-      </button>
+      <div>
+        <button className={styles.download} onClick={() => download()} disabled={!rows.length}>
+          <Download size={17} aria-hidden="true" /> Скачать log.csv
+        </button>
+        <button className={styles.download} onClick={() => download(true)} disabled={!entries.length}>Скачать диагностику</button>
+      </div>
     </header>
     <dl className={styles.metrics}>
       <div><dt>Голосовые команды</dt><dd>{rows.filter(row => row.speaker === "driver").length}</dd></div>
-      <div><dt>Замеры задержки</dt><dd>{latencies.length}</dd></div>
-      <div><dt>Медиана до начала ответа</dt><dd>{duration(median)}</dd></div>
-      <div>
-        <dt>Баллы за скорость</dt><dd>{speed === undefined ? "—" : `${speed} из 20`}</dd>
-        {speed !== undefined && <p className={styles.metricNote}>По медиане, до учёта штрафов</p>}
-      </div>
+      <div><dt>Диагностические пары</dt><dd>{latencies.length}</dd></div>
+      <div><dt>Медиана по меткам браузера</dt><dd>{duration(median)}</dd></div>
+      <div><dt>Акустическая задержка</dt><dd>Не измерена</dd></div>
     </dl>
     {entries.length ? <section aria-labelledby="journal-title">
       <h2 id="journal-title" className={styles.journalTitle}>Журнал демо</h2>

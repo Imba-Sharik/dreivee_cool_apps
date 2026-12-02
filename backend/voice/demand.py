@@ -151,6 +151,17 @@ def apply(state, cmd, context):
         return "Вы уже едете в район. Сначала завершите или отмените маршрут."
     if action == "demand_plan":
         return plan_earnings(state, cmd, previous.get("sequence", 0) + 1)
+    if state.get("replay", {}).get("shift_id"):
+        if action == "demand_events":
+            return "Для этого фрагмента нет подтверждённого расписания спроса после мероприятий."
+        if action == "demand_forecast":
+            if cmd.get("period"):
+                return "Для этого фрагмента нет данных для прогноза на полчаса."
+            counts, _ = shift_planning.visible_pickups(state, shift_planning.clock(state))
+            if counts:
+                zone, count = counts.most_common(1)[0]
+                return f"Сейчас: {zone}. Видимых заказов — {count}. Это текущая лента."
+            return "В текущей ленте нет заказов с известными зонами подачи."
     if (action == "demand_depart" and not cmd.get("district") and previous.get("action") == "demand_plan"
             and previous.get("district", "").startswith("Зона ")):
         return "Для этой зоны в CSV нет координат маршрута."

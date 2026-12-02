@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 from uuid import uuid4
 
 from django.test import TestCase
@@ -13,6 +13,7 @@ from voice.rag.embeddings import EMBEDDING_MODEL
 from voice.rag.indexer import index_documents
 from voice.rag.models import RagDocument, RagEmbedding, RagSource
 from voice.rag.repository import RetrievalRepository
+from voice.rag.service import retrieve
 from voice.rag.sakha_theatre import SakhaTheatreAdapter
 from voice.rag.ysia_winter import YsiaWinter2026Adapter
 from voice.rag.sources import FetchResponse
@@ -40,6 +41,30 @@ class StorageTests(TestCase):
                                     vector=encode_float16((1, 0)))
         results = RetrievalRepository().semantic((1, 0), filters={"district": "Центр"}, dimensions=2)
         self.assertEqual([result.document.id for result in results], [str(kept.id)])
+
+    def test_replay_can_see_a_known_planned_event_but_not_a_later_revision(self):
+        source = self.source()
+        known = self.document(source, "known")
+        future = self.document(source, "future")
+        cutoff = datetime(2026, 11, 30, tzinfo=timezone.utc)
+        RagDocument.objects.filter(pk=known.pk).update(updated_at=cutoff - timedelta(hours=1))
+        RagDocument.objects.filter(pk=future.pk).update(updated_at=cutoff + timedelta(hours=1))
+        candidates = RetrievalRepository().candidates(filters={"known_at": cutoff})
+        self.assertEqual([item.pk for item in candidates], [known.pk])
+
+    @patch.dict("os.environ", {"DRIVEE_RAG_ENABLED": "1", "OPENAI_API_KEY": ""})
+    def test_no_provider_uses_lexical_retrieval_over_known_documents(self):
+        source = self.source()
+        known = self.document(source, "known")
+        future = self.document(source, "future")
+        cutoff = datetime(2026, 11, 30, tzinfo=timezone.utc)
+        RagDocument.objects.filter(pk=known.pk).update(updated_at=cutoff - timedelta(hours=1))
+        RagDocument.objects.filter(pk=future.pk).update(updated_at=cutoff + timedelta(hours=1), title="Секрет будущего")
+        cache = Mock()
+        cache.get_json.return_value = None
+        facts = retrieve("Концерт?", session_id=uuid4(), event_clock=cutoff, cache=cache)
+        self.assertEqual([fact.title for fact in facts], ["Концерт"])
+        cache.set_json.assert_not_called()
 
     def test_candidate_order_keeps_nearest_relevant_event_before_limit(self):
         source = self.source()

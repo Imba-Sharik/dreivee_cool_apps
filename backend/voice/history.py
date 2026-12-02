@@ -16,6 +16,7 @@ import threading
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
+from time import monotonic
 
 from django.db import DatabaseError, connection
 
@@ -37,6 +38,7 @@ _pending_lock = threading.Lock()
 _close_lock = threading.Lock()
 _reader = None
 _reader_failed = None
+_reader_retry_at = 0.0
 _closed = False
 _queries = threading.local()
 
@@ -446,14 +448,16 @@ def _with_reader(fn):
 
 
 def _run_reader(fn):
-    global _reader, _reader_failed
+    global _reader, _reader_failed, _reader_retry_at
     if _closed:
         return {"available": False, "reason": "feed_closed"}
-    if _reader is None and _reader_failed is None:
+    if _reader is None and monotonic() >= _reader_retry_at:
         try:
             _reader = _open_reader()
+            _reader_failed = None
         except Exception as exc:
             _reader_failed = exc.__class__.__name__
+            _reader_retry_at = monotonic() + READ_TIMEOUT_SECONDS
     if _reader_failed is not None:
         return {"available": False, "reason": _reader_failed}
     try:

@@ -21,17 +21,28 @@ function vintWidth(byte: number | undefined) {
   return 8 - Math.floor(Math.log2(byte));
 }
 
-// Chrome's live MediaRecorder may omit Duration or report a one-tick placeholder.
-export async function withWebmDuration(file: File, durationMs: number) {
-  if (!file.type.startsWith("audio/webm") || durationMs <= 0) return file;
-  const data = new Uint8Array(await file.arrayBuffer());
+function readInfo(data: Uint8Array) {
   const header = readElement(data, 0);
   const segment = header && readElement(data, header.end);
-  if (header?.id !== 0x1a45dfa3 || segment?.id !== 0x18538067 || !segment.unknown) return file;
+  if (header?.id !== 0x1a45dfa3 || segment?.id !== 0x18538067 || !segment.unknown) return;
   let info = readElement(data, segment.body);
   // A live recording may reserve header space with leading EBML Void elements.
   while (info?.id === 0xec && !info.unknown) info = readElement(data, info.end);
-  if (info?.id !== 0x1549a966 || info.unknown || info.end > data.length) return file;
+  if (info?.id === 0x1549a966 && !info.unknown && info.end <= data.length) return info;
+}
+
+// Chrome's live MediaRecorder may omit Duration or report a one-tick placeholder.
+export async function withWebmDuration(file: File, durationMs: number) {
+  if (!file.type.startsWith("audio/webm") || durationMs <= 0) return file;
+  const headerBytes = 4096;
+  let data = new Uint8Array(await file.slice(0, headerBytes).arrayBuffer());
+  let info = readInfo(data);
+  if (!info && data.length < file.size) {
+    // Keep compatibility with recorders that put more metadata before Segment Info.
+    data = new Uint8Array(await file.arrayBuffer());
+    info = readInfo(data);
+  }
+  if (!info) return file;
 
   let scale = 1_000_000;
   let durationField: ReturnType<typeof readElement>;
@@ -54,7 +65,7 @@ export async function withWebmDuration(file: File, durationMs: number) {
     if (end - body === 4 && view.getFloat32(body) <= 1) view.setFloat32(body, ticks);
     else if (end - body === 8 && view.getFloat64(body) <= 1) view.setFloat64(body, ticks);
     else return file;
-    return new File([data], file.name, { type: file.type });
+    return new File([data.subarray(0, end), file.slice(end)], file.name, { type: file.type });
   }
 
   const duration = new Uint8Array([0x44, 0x89, 0x88, 0, 0, 0, 0, 0, 0, 0, 0]);
@@ -68,5 +79,5 @@ export async function withWebmDuration(file: File, durationMs: number) {
     size = Math.floor(size / 256);
   }
   prefix[info.sizeOffset] |= marker;
-  return new File([prefix, duration, data.slice(info.end)], file.name, { type: file.type });
+  return new File([prefix, duration, file.slice(info.end)], file.name, { type: file.type });
 }

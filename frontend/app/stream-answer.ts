@@ -3,15 +3,19 @@ import type { AnswerVoiceTranscriptMutationRequest, VoiceAnswerResponse } from "
 export class VoiceConnectionLost extends Error {}
 
 export async function streamAnswer(origin: string, request: AnswerVoiceTranscriptMutationRequest,
-  onSpeech: (text: string) => void, onWorking?: () => void, canRetry = () => true): Promise<VoiceAnswerResponse> {
+  onSpeech: (text: string) => void, onWorking?: () => void, canRetry = () => true,
+  signal?: AbortSignal): Promise<VoiceAnswerResponse> {
+  const noRetry = typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("voice_no_retry") === "1";
   for (let attempt = 0; ; attempt++) {
     try {
-      return await readAnswer(origin, request, onSpeech, onWorking);
+      signal?.throwIfAborted();
+      return await readAnswer(origin, request, onSpeech, onWorking, signal);
     } catch (error) {
       const connectionLost = error instanceof VoiceConnectionLost || error instanceof TypeError ||
         error instanceof DOMException && error.name === "TimeoutError";
       if (!connectionLost) throw error;
-      if (attempt > 0 || !request.demo || !canRetry()) throw new VoiceConnectionLost();
+      if (signal?.aborted || noRetry || attempt > 0 || !request.demo || !canRetry()) throw new VoiceConnectionLost();
       await new Promise(resolve => setTimeout(resolve, 500));
       if (!canRetry()) throw new VoiceConnectionLost();
     }
@@ -19,12 +23,14 @@ export async function streamAnswer(origin: string, request: AnswerVoiceTranscrip
 }
 
 async function readAnswer(origin: string, request: AnswerVoiceTranscriptMutationRequest,
-  onSpeech: (text: string) => void, onWorking?: () => void): Promise<VoiceAnswerResponse> {
+  onSpeech: (text: string) => void, onWorking?: () => void, signal?: AbortSignal): Promise<VoiceAnswerResponse> {
+  const timeout = typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(15000) : undefined;
   const response = await fetch(origin + "/api/voice/answer/", {
+    credentials: "include",
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
     body: JSON.stringify(request),
-    signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(15000) : undefined,
+    signal: signal && timeout && typeof AbortSignal.any === "function" ? AbortSignal.any([signal, timeout]) : signal ?? timeout,
   });
   if ([502, 503, 504].includes(response.status)) throw new VoiceConnectionLost();
   if (!response.ok) throw new Error("Answer request failed");

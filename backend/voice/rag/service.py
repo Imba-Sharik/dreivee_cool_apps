@@ -16,9 +16,8 @@ from redis import Redis
 from .cache import RagCache
 from .context import get_context, update_context
 from .core import Document
-from .embeddings import EMBEDDING_MODEL, EmbeddingClient
+from .embeddings import EMBEDDING_MODEL, EmbeddingClient, EmbeddingUnavailable
 from .repository import RetrievalRepository
-from .models import RagDocument
 
 RAG_FEATURE_ENV = "DRIVEE_RAG_ENABLED"
 RAG_DIMENSIONS_ENV = "DRIVEE_RAG_EMBEDDING_DIMENSIONS"
@@ -88,6 +87,15 @@ def _filters_for(text, now):
     return {"fresh_only": False, "starts_after": date, "starts_before": date + timedelta(days=1)}
 
 
+def _remember_event(facts, context, session_id, candidates):
+    if not facts or not facts[0].event_id or context.selected_event_id == facts[0].event_id:
+        return
+    item = next((item for item in candidates if item.event_id == facts[0].event_id), None)
+    if item is not None:
+        update_context(f"session:{session_id}", session_id, expected_revision=context.revision,
+                       active_topic="events", selected_event=item.event)
+
+
 def retrieve(text: str, *, session_id: UUID, repository=None, embedding_client=None,
              cache=None, now=None, event_clock=None) -> list[RagFact] | None:
     """Return confirmed facts only; never executes a state-changing action.
@@ -104,24 +112,32 @@ def retrieve(text: str, *, session_id: UUID, repository=None, embedding_client=N
     try:
         context = get_context(f"session:{session_id}", session_id)
         filters = _filters_for(text, event_clock or now)
+        if event_clock is not None:
+            filters["known_at"] = event_clock
         candidates = repository.candidates(filters=filters, limit=200)
         if not candidates:
             return []
         query_hash = hashlib.sha256(" ".join(text.lower().split()).encode()).hexdigest()
         source_revision = hashlib.sha256(
-            ";".join(f"{item.source_id}:{item.source.revision}" for item in candidates).encode()
+            ";".join(f"{item.id}:{item.source.revision}:{item.content_hash}" for item in candidates).encode()
         ).hexdigest()[:16]
         # Event facts are public and candidate selection currently does not use
         # driver preferences; context revision must not defeat repeated-query cache hits.
-        filter_hash = hashlib.sha256(repr(sorted(filters.items())).encode()).hexdigest()[:16]
+        filter_hash = hashlib.sha256(repr(sorted((k, v) for k, v in filters.items() if k != "known_at")).encode()).hexdigest()[:16]
         key = f"{query_hash}:filters:{filter_hash}:source-revision:{source_revision}:model:{EMBEDDING_MODEL}:dimensions:{dimensions()}:public"
         cached = cache.get_json("retrieval", key)
         if cached is not None:
-            return _decode_cached(cached)
-        embedding_client = embedding_client or EmbeddingClient(dimensions=dimensions())
-        query_vector = embedding_client.embed_documents([Document("query", text, "")])[0].vector
-        results = repository.semantic(query_vector, filters=filters, dimensions=dimensions(),
-                                     candidate_limit=200, result_limit=5)
+            facts = _decode_cached(cached)
+            _remember_event(facts, context, session_id, candidates)
+            return facts
+        semantic = True
+        try:
+            embedding_client = embedding_client or EmbeddingClient(dimensions=dimensions())
+            query_vector = embedding_client.embed_documents([Document("query", text, "")])[0].vector
+            results = repository.semantic(query_vector, dimensions=dimensions(), candidates=candidates)
+        except EmbeddingUnavailable:
+            semantic = False
+            results = repository.lexical(text, candidates)
         by_id = {str(item.id): item for item in candidates}
         facts = []
         for result in results:
@@ -131,11 +147,9 @@ def retrieve(text: str, *, session_id: UUID, repository=None, embedding_client=N
             source_time = item.source.last_success_at
             facts.append(RagFact(item.event_id, item.title, item.venue, item.district, item.source_url, item.starts_at, item.ends_at,
                                  int((now - source_time).total_seconds()) if source_time else None, result.score))
-        if facts and facts[0].event_id and context.selected_event_id != facts[0].event_id:
-            event = RagDocument.objects.only("event").get(event_id=facts[0].event_id).event
-            update_context(f"session:{session_id}", session_id, expected_revision=context.revision,
-                           active_topic="events", selected_event=event)
-        cache.set_json("retrieval", key, [fact.as_dict() for fact in facts])
+        _remember_event(facts, context, session_id, candidates)
+        if semantic:
+            cache.set_json("retrieval", key, [fact.as_dict() for fact in facts])
         return facts
     except Exception:
         if os.getenv("DRIVEE_RAG_DEBUG") == "1":

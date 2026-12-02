@@ -753,6 +753,9 @@
   scroll-padding-block: var(--driver-filter-space) var(--driver-nav-space);
   scrollbar-width: none;
 }
+.demo-device-screen[data-driver-chrome] .ride-workspace:has(.map-controls[data-expanded="true"]) > .order-feed {
+  max-height: calc(100% - var(--map-controls-space) - var(--driver-nav-space) - var(--enroute-space, 0px) - 12px);
+}
 .demo-device-screen[data-driver-chrome] .order-feed::-webkit-scrollbar { display: none; }
 .demo-device-screen[data-driver-chrome] .ride-workspace[data-feed-view] > .order-feed {
   align-self: stretch;

@@ -26,7 +26,7 @@ def timestamp(value):
 
 
 def zone(value):
-    return value if value == "other" else number(value)
+    return value if value == "other" else number(value, 1)
 
 
 def read_rows(upload, columns, parse):
@@ -46,8 +46,10 @@ def read_rows(upload, columns, parse):
 def parse_frame(row):
     ids = row["order_ids"].split(";") if row["order_ids"] else []
     distances = row["pickup_m"].split(";") if row["pickup_m"] else []
-    return timestamp(row["ts"]), [(str(number(key, 1)), number(distance))
-                                  for key, distance in zip(ids, distances, strict=True)]
+    entries = [(str(number(key, 1)), number(distance)) for key, distance in zip(ids, distances, strict=True)]
+    if len({key for key, _ in entries}) != len(entries):
+        raise ValueError("заказ повторяется внутри снимка ленты")
+    return timestamp(row["ts"]), entries
 
 
 def parse_notice(row):

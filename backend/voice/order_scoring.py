@@ -1,4 +1,6 @@
 """Shared, deliberately conservative policy for automated offers."""
+from math import isfinite
+
 from . import work_area
 
 
@@ -19,12 +21,21 @@ def matches_pickup(mode, order):
 
 
 def offer_terms(order, mode, origin):
-    price = max(order["fare"], mode.get("min_fare") or 0)
-    if price > order["counter_limit"] or not matches_pickup(mode, order) or not work_area.matches(mode, order, origin):
+    fare = order.get("fare")
+    pickup = order.get("pickup_minutes")
+    trip = order.get("trip_minutes")
+    ceiling = order.get("counter_limit")
+    distance = order.get("pickup_m")
+    if (type(fare) is not int or fare <= 0 or type(pickup) is not int or pickup < 0
+            or type(trip) is not int or trip <= 0 or type(ceiling) is not int or ceiling <= 0
+            or (distance is not None and (type(distance) not in (int, float) or distance < 0
+                                          or (type(distance) is float and not isfinite(distance))))):
         return None
-    minutes = max(1, order["pickup_minutes"] + order["trip_minutes"])
+    price = max(fare, mode.get("min_fare") or 0)
+    if price > ceiling or not matches_pickup(mode, order) or not work_area.matches(mode, order, origin):
+        return None
     # A higher counteroffer shouldn't make a poor order look profitable.
-    hourly = order["fare"] * 60 / minutes
+    hourly = fare * 60 / (pickup + trip)
     return (hourly, price) if hourly >= MIN_GROSS_RUBLES_PER_HOUR else None
 
 
@@ -43,7 +54,7 @@ def matches_destination_zone(order, destination_zone):
 
 def ranked_offers(order_ids, orders, mode, origin, destination_zone=None):
     candidates = []
-    for key in order_ids:
+    for key in dict.fromkeys(order_ids):
         if key in orders and matches_destination_zone(orders[key], destination_zone):
             terms = offer_terms(orders[key], mode, origin)
             if terms:

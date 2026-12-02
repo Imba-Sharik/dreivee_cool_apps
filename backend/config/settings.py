@@ -1,5 +1,7 @@
 import os
 
+from corsheaders.defaults import default_headers
+
 
 def env_list(name):
     return [item.strip() for item in os.environ.get(name, "").split(",") if item.strip()]
@@ -25,11 +27,15 @@ MIDDLEWARE = [
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
+    "voice.session_access.DemoOwnerMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 CORS_ALLOWED_ORIGINS = env_list("DJANGO_CORS_ALLOWED_ORIGINS")
+CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOW_HEADERS = (*default_headers, "x-voice-recording", "x-voice-source")
 CORS_URLS_REGEX = r"^/api(?:/|$)"
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
+DRIVEE_PUBLIC_ARCHIVE_SHIFT_IDS = frozenset(env_list("DRIVEE_PUBLIC_ARCHIVE_SHIFT_IDS"))
 WEBSOCKET_ALLOWED_ORIGINS = env_list("DJANGO_WEBSOCKET_ALLOWED_ORIGINS")
 
 if os.environ.get("DJANGO_PRODUCTION") == "1":

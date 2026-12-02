@@ -13,6 +13,7 @@ from .llm_service import AssistantUnavailable, REPLY_FORMAT, get_openai_client, 
 
 
 def normalize(text):
+    text = re.sub(r"(?<!\w)[−-]\s*(?=\d)", " минус ", text)
     return " ".join(re.findall(r"[а-яёa-z0-9]+", text.lower().replace("ё", "е")))
 
 
@@ -364,16 +365,30 @@ def prepare_recommendation(text, state, *, use_model, request_id, streaming=Fals
 
 
 def interpret(text, state, history, streaming, request_id):
+    started = perf_counter()
     cmd = local_intent(text, state)
-    logging.getLogger("voice.timing").info("voice_route request_id=%s path=%s", request_id, cmd["action"] if cmd else "openai")
+    logger = logging.getLogger("voice.timing")
+    logger.info("voice_phase request_id=%s phase=intent_local duration_ms=%d",
+                request_id, round((perf_counter() - started) * 1000))
     if cmd:
+        logger.info("voice_route request_id=%s path=%s", request_id, cmd["action"])
         if cmd["action"] == "recommend":
             cmd = yield from prepare_recommendation(text, state, use_model=True, request_id=request_id, streaming=streaming)
         return cmd, None
+    phrase = normalize(text)
+    if "?" not in text and not re.search(
+        r"\b(?:что|как|где|куда|когда|сколько|какой|какие|почему|можно|можешь|давай|"
+        r"найди|подбери|посоветуй|порекомендуй|покажи|скажи|объясни|предложи|поставь|ставь|"
+        r"скинь|сбавь|прибавь|возьми|прими|пропусти|отмени|отправь|напиши|включи|выключи|"
+        r"начни|закончи|заверши|подведи|помоги|хочу|нужно)\b", phrase
+    ):
+        logger.info("voice_route request_id=%s path=clarification", request_id)
+        clarification = "Что нужно сделать?"
+        return None, {"text": clarification, "tts_text": clarification}
+    logger.info("voice_route request_id=%s path=openai", request_id)
     model = os.getenv("OPENAI_MODEL")
     if not model or not os.getenv("OPENAI_API_KEY"):
         raise AssistantUnavailable()
-    phrase = normalize(text)
     profile = prompt_profiles.select_profile(phrase, state)
     orders = order_book(state)
     model_input = text
@@ -413,7 +428,12 @@ def interpret(text, state, history, streaming, request_id):
         client = get_openai_client()
         if streaming:
             yield "working", {}
-        cmd, reply = yield from harness.run_turn(request, messages, context, observations, schemas, orders=orders)
+        started = perf_counter()
+        try:
+            cmd, reply = yield from harness.run_turn(request, messages, context, observations, schemas, orders=orders)
+        finally:
+            logger.info("voice_phase request_id=%s phase=llm_turn duration_ms=%d",
+                        request_id, round((perf_counter() - started) * 1000))
         if cmd and state["stage"] == "offer" and prompt_profiles.RELATIVE_BID.search(phrase):
             clarification = "Какую итоговую сумму предложить?"
             return None, {"text": clarification, "tts_text": clarification}
@@ -422,6 +442,10 @@ def interpret(text, state, history, streaming, request_id):
             if cmd["action"] != "bid" or cmd["value"] != amount or cmd.get("order") not in (None, state["focus"]):
                 raise AssistantUnavailable("Bid does not match the driver's request")
         if cmd and cmd["action"] == "recommend":
+            if not (re.search(r"\b(?:найди|подбери|посоветуй|порекомендуй|покажи|какой|какие)\b", phrase)
+                    and re.search(r"\b(?:заказ\w*|поездк\w*|заявк\w*)\b", phrase)):
+                clarification = "Какой заказ подобрать?"
+                return None, {"text": clarification, "tts_text": clarification}
             cmd = yield from prepare_recommendation(phrase, state, use_model=False, request_id=request_id)
         return cmd, reply
     except (APIError, OSError, ValueError, AssistantUnavailable) as exc:

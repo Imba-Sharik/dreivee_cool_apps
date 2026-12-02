@@ -1,31 +1,38 @@
 import json
 import logging
-from concurrent.futures import ThreadPoolExecutor
+import os
 from functools import wraps
 from pathlib import Path
 from threading import Lock
 from time import monotonic
+import wave
+from uuid import UUID
 
 from asgiref.sync import sync_to_async
 from django.http import StreamingHttpResponse
+from django.db import transaction
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status
 from rest_framework.decorators import api_view, parser_classes, renderer_classes, throttle_classes
-from rest_framework.exceptions import APIException, UnsupportedMediaType, ValidationError
+from rest_framework.exceptions import APIException, NotFound, UnsupportedMediaType, ValidationError
 from rest_framework.parsers import JSONParser, MultiPartParser
 from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
-from .demo_api import DemoContext, DemoLogDetails, DemoSnapshot, HistoryMessage, demo_events, run_demo
+from . import ai_budget
+from .demo_api import DemoContext, DemoLogDetails, DemoSnapshot, HistoryMessage, authorized_demo, demo_events, run_demo
 from .demo_intent import can_confirm_early
-from .llm_service import AssistantUnavailable, generate_answer, generate_answer_async, warm_openai
+from .llm_service import AssistantUnavailable, generate_answer, generate_answer_async
+from .models import DemoRide
+from .session_access import browser_owner
 from .synthesis import SpeechSynthesisError, SpeechSynthesisUnavailable, synthesize, warm_synthesis
-from .transcription import TranscriptionError, TranscriptionUnavailable, transcribe, transcribe_async, warm_transcription
+from .transcription import TranscriptionError, TranscriptionUnavailable, transcribe, transcribe_async, transcription_configured, warm_transcription
 
 
 MAX_AUDIO_BYTES = 10 * 1024 * 1024
+MAX_WAV_SECONDS = 60
 AUDIO_EXTENSIONS = {".flac", ".m4a", ".mp3", ".mp4", ".mpeg", ".mpga", ".ogg", ".wav", ".webm"}
 
 
@@ -42,14 +49,15 @@ _last_warmup = float("-inf")
 @api_view(["POST"])
 def warm_voice(request):
     global _last_warmup
+    if os.getenv("DRIVEE_VOICE_WARMUP", "0") != "1":
+        return Response(status=status.HTTP_204_NO_CONTENT, headers={"Cache-Control": "no-store"})
     with _warmup_lock:
         should_warm = monotonic() - _last_warmup >= 60
         if should_warm:
             _last_warmup = monotonic()
     if should_warm:
-        with ThreadPoolExecutor(max_workers=3) as pool:
-            for warm in (warm_transcription, warm_openai, warm_synthesis):
-                pool.submit(warm)
+        warm_transcription()
+        warm_synthesis()
     return Response(status=status.HTTP_204_NO_CONTENT, headers={"Cache-Control": "no-store"})
 
 
@@ -72,7 +80,12 @@ class VoiceTiming(serializers.Serializer):
     speech_end_at = serializers.DateTimeField()
     end_source = serializers.ChoiceField(choices=["vad", "manual"])
     outcome = serializers.ChoiceField(choices=["playing", "stt_error", "answer_error", "audio_error", "audio_blocked", "cancelled"])
+    stt_http_status = serializers.IntegerField(min_value=100, max_value=599, required=False)
     capture_ms = serializers.IntegerField(min_value=0)
+    speech_to_stop_ms = serializers.IntegerField(min_value=0, required=False)
+    audio_prepare_ms = serializers.IntegerField(min_value=0, required=False)
+    audio_bytes = serializers.IntegerField(min_value=0, required=False)
+    upload_kind = serializers.ChoiceField(choices=["early", "final"], required=False)
     stt_ms = serializers.IntegerField(min_value=0, required=False)
     provider_stt_ms = serializers.IntegerField(min_value=0, required=False)
     answer_ms = serializers.IntegerField(min_value=0, required=False)
@@ -155,8 +168,22 @@ def validate_audio_upload(request):
     audio = upload.validated_data["audio"]
     if audio.size > MAX_AUDIO_BYTES:
         raise AudioTooLarge()
-    if Path(audio.name).suffix.lower() not in AUDIO_EXTENSIONS:
+    extension = Path(audio.name).suffix.lower()
+    if extension not in AUDIO_EXTENSIONS:
         raise UnsupportedMediaType(audio.content_type, detail="Unsupported audio format.")
+    if extension == ".wav":
+        try:
+            with wave.open(audio, "rb") as wav:
+                frames = wav.getnframes()
+                frame_bytes = wav.getnchannels() * wav.getsampwidth()
+                if not frames or frames * frame_bytes > audio.size:
+                    raise ValidationError({"detail": "WAV contains no complete audio."})
+                if frames > wav.getframerate() * MAX_WAV_SECONDS:
+                    raise AudioTooLarge("WAV exceeds the recording duration limit.")
+        except (wave.Error, EOFError):
+            raise ValidationError({"detail": "Invalid WAV recording."}) from None
+        finally:
+            audio.seek(0)
     return audio
 
 
@@ -168,6 +195,23 @@ def transcribe_upload(request):
         raise VoiceUnavailable() from None
     except TranscriptionError:
         raise VoiceUpstreamError() from None
+
+
+@extend_schema(exclude=True)
+@api_view(["GET"])
+def voice_readiness(request):
+    manual = os.getenv("DRIVEE_QA_MANUAL_VOICE") == "1"
+    ready = transcription_configured() and ai_budget.remaining("stt") != 0
+    if manual and ready:
+        try:
+            owner = browser_owner(request)
+        except NotFound:
+            owner = None
+        run = ai_budget.run_id()
+        ride = DemoRide.objects.filter(pk=run, owner=owner).first() if run and owner else None
+        ready = (ride is not None and ride.state.get("qa_manual_stt_armed") is True
+                 and ride.state.get("qa_manual_stt_attempts", 0) < 5)
+    return Response({"ready": ready, "manual": manual}, headers={"Cache-Control": "no-store"})
 
 
 @extend_schema(
@@ -184,7 +228,35 @@ def transcribe_upload(request):
 @renderer_classes([JSONRenderer])
 @throttle_classes([VoiceTranscriptionThrottle])
 def prepare_transcription(request):
-    return prepare_audio_upload(request)
+    prepared = prepare_audio_upload(request)
+    if os.getenv("DRIVEE_QA_MANUAL_VOICE") == "1":
+        run = ai_budget.run_id()
+        owner = browser_owner(request)
+        if not run or ai_budget.remaining("stt") == 0:
+            raise VoiceUnavailable()
+        try:
+            recording = str(UUID(request.headers.get("X-Voice-Recording", "")))
+        except ValueError:
+            return Response({"detail": "Manual recording ID required."}, status=400)
+        if request.headers.get("X-Voice-Source") != "manual":
+            return Response({"detail": "Manual recording source required."}, status=400)
+        with transaction.atomic():
+            ride = DemoRide.objects.select_for_update().filter(pk=run, owner=owner).first()
+            if ride is None:
+                raise VoiceUnavailable()
+            attempts = ride.state.get("qa_manual_stt_attempts", 0)
+            recordings = ride.state.get("qa_manual_recordings", [])
+            if recording in recordings:
+                return Response({"detail": "Recording already submitted."}, status=409)
+            if attempts >= 5:
+                return Response({"detail": "Manual STT limit reached."}, status=429)
+            if ride.state.get("qa_manual_stt_armed") is not True:
+                return Response({"detail": "Manual STT upload has not been armed by the operator."}, status=409)
+            del ride.state["qa_manual_stt_armed"]
+            ride.state["qa_manual_stt_attempts"] = attempts + 1
+            ride.state["qa_manual_recordings"] = [*recordings, recording]
+            ride.save(update_fields=["state"])
+    return prepared
 
 
 def prepare_audio_upload(request):
@@ -217,6 +289,16 @@ async def transcribe_voice(request):
     result = await transcribe_prepared_upload(prepared)
     if isinstance(result, dict):
         prepared.data = result
+    recording = request.headers.get("X-Voice-Recording")
+    source = request.headers.get("X-Voice-Source")
+    if recording and source in ("manual", "vad", "early"):
+        try:
+            recording = UUID(recording)
+        except ValueError:
+            pass
+        else:
+            logging.getLogger("voice.timing").info("voice_stt recording_id=%s source=%s status=%s",
+                                                  recording, source, prepared.status_code)
     return prepared
 
 
@@ -234,6 +316,8 @@ async def transcribe_voice(request):
 @renderer_classes([JSONRenderer])
 @throttle_classes([VoiceTranscriptionThrottle])
 def voice_assistant(request):
+    if os.getenv("DRIVEE_QA_MANUAL_VOICE") == "1":
+        raise VoiceUnavailable()
     result = transcribe_upload(request)
     return Response({**result, **assistant_answer(result["transcript"])})
 
@@ -273,13 +357,14 @@ def answer_voice_transcript(request):
         raise ValidationError(serializer.errors)
     if "demo" in serializer.validated_data:
         data = serializer.validated_data
+        ride = authorized_demo(request, data["demo"], create=True)
         if "text/event-stream" in request.headers.get("Accept", ""):
-            events = demo_events(data["demo"], transcript=data["transcript"], history=data.get("history", []))
+            events = demo_events(data["demo"], transcript=data["transcript"], history=data.get("history", []), ride=ride)
             return StreamingHttpResponse(
                 stream_demo_events(events), content_type="text/event-stream",
                 headers={"Cache-Control": "no-store, no-transform", "X-Accel-Buffering": "no"},
             )
-        return Response(run_demo(data["demo"], transcript=data["transcript"], history=data.get("history", [])))
+        return Response(run_demo(data["demo"], transcript=data["transcript"], history=data.get("history", []), ride=ride))
     return Response(assistant_answer(serializer.validated_data["transcript"]))
 
 
@@ -357,6 +442,8 @@ async def assistant_events(result):
 @renderer_classes([JSONRenderer])
 @throttle_classes([VoiceTranscriptionThrottle])
 def prepare_voice_stream(request):
+    if os.getenv("DRIVEE_QA_MANUAL_VOICE") == "1":
+        raise VoiceUnavailable()
     return prepare_audio_upload(request)
 
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { type RefObject, useEffect, useEffectEvent, useRef, useState } from "react";
+import { type MouseEvent, type RefObject, useEffect, useEffectEvent, useRef, useState } from "react";
 import type { VoiceTranscript } from "@/shared/api/generated/types";
 import { createEarlyTranscription, earlyPauseMs } from "./early-transcription";
 import { endsConversation } from "./conversation-end";
@@ -9,17 +9,22 @@ import { withWebmDuration } from "./webm-duration";
 const formats = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"];
 const vadPollMs = 20;
 const speechOnsetMs = 80;
-type EarlyResult = { reply: VoiceTranscript; upload: number; received: number };
+const maxRecordingMs = 45000;
+type EarlyResult = { reply: VoiceTranscript; upload: number; received: number; prepareStarted: number; bytes: number };
+type Capture = { prepareStarted: number; stopRequestedAt: number };
 
 export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: RefObject<HTMLDivElement | null>,
-  onAudio: (audio: File, speechEnd: number, source: "vad" | "manual", early?: Promise<EarlyResult | undefined>) => void,
+  onAudio: (audio: File, speechEnd: number, source: "vad" | "manual", recordingId: string,
+    capture: Capture, early?: Promise<EarlyResult | undefined>) => void,
   onFailure: (message: string) => void,
-  onEarlyAudio: (audio: File, signal: AbortSignal) => Promise<VoiceTranscript>,
-  sharedAudioContext?: RefObject<AudioContext | null>) {
+  onEarlyAudio: (audio: File, signal: AbortSignal, recordingId: string) => Promise<VoiceTranscript>,
+  sharedAudioContext?: RefObject<AudioContext | null>, manualOnly = false) {
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [manual, setManual] = useState(false);
   const [visible, setVisible] = useState(true);
   const finish = useRef<(() => void) | null>(null);
+  const [manualSubmit, setManualSubmit] = useState<{ id: string; send: () => void } | null>(null);
+  const manualStarted = useRef(false);
   const capturingSpeech = useRef(false);
   const fail = useEffectEvent(onFailure);
   const submit = useEffectEvent(onAudio);
@@ -54,7 +59,7 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
         setStream(acquired);
       } catch (error) {
         if (closed) return;
-        if (!retried && error instanceof DOMException && error.name === "NotReadableError") {
+        if (!manualOnly && !retried && error instanceof DOMException && error.name === "NotReadableError") {
           retryTimer = window.setTimeout(() => { void connect(true); }, 250);
           return;
         }
@@ -73,10 +78,14 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
       });
       setStream(null);
     };
-  }, [enabled, visible]);
+  }, [enabled, visible, manualOnly]);
 
   useEffect(() => {
-    if (!enabled || !visible || !stream?.active || waiting) return;
+    if (!enabled) manualStarted.current = false;
+  }, [enabled]);
+
+  useEffect(() => {
+    if (!enabled || !visible || !stream?.active || waiting || (manualOnly && manualStarted.current)) return;
     const mimeType = formats.find(format => MediaRecorder.isTypeSupported(format));
     if (!mimeType) {
       fail("Браузер не поддерживает формат записи. Попробуйте другой браузер.");
@@ -90,11 +99,26 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
     let lastVoice = 0;
     let manualEnd: number | undefined;
     let started = performance.now();
-    const earlyDelay = earlyPauseMs(mimeType, window.location.search);
+    const earlyDelay = manualOnly ? undefined : earlyPauseMs(mimeType, window.location.search);
     const early = createEarlyTranscription<EarlyResult>();
     let requestedEarly = false;
     let flushAt: number | undefined;
     let disposed = false;
+    let submitted = false;
+    let recordingId = "";
+    let recordingLimit: number | undefined;
+    let stopRequestedAt = 0;
+    const stopRecording = () => {
+      stopRequestedAt = performance.now();
+      recorder.stop();
+    };
+    const startRecording = () => {
+      recordingId = crypto.randomUUID();
+      recorder.start();
+      recordingLimit = window.setTimeout(() => {
+        if (recorder.state === "recording") stopRecording();
+      }, maxRecordingMs);
+    };
     const extension = mimeType.includes("mp4") ? "m4a" : mimeType.includes("ogg") ? "ogg" : "webm";
     const recording = () => new File(chunks, `recording.${extension}`, { type: mimeType });
     try {
@@ -105,23 +129,42 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
         const send = flushAt === lastVoice && recorder.state === "recording" && event.data.size > 0;
         flushAt = undefined;
         if (send) {
+          const prepareStarted = performance.now();
           const audio = recording();
+          const id = recordingId;
           const duration = performance.now() - started;
           early.start(async signal => {
             const uploadable = await withWebmDuration(audio, duration);
             signal.throwIfAborted();
             const upload = performance.now();
-            const reply = await requestEarly(uploadable, signal);
-            return { reply, upload, received: performance.now() };
+            const reply = await requestEarly(uploadable, signal, id);
+            return { reply, upload, received: performance.now(), prepareStarted, bytes: uploadable.size };
           });
         }
       };
       recorder.onstop = async () => {
+        window.clearTimeout(recordingLimit);
+        if (disposed || submitted) return;
+        if (manualOnly) {
+          setManualSubmit(null);
+          stream.getTracks().forEach(track => track.stop());
+          console.info("qa_voice_capture", { recording_id: recordingId, event: "stop",
+            reason: manualEnd === undefined ? "timeout" : "submit", microphone: "released",
+            duration_ms: Math.round(stopRequestedAt - started),
+            audio_bytes: chunks.reduce((bytes, chunk) => bytes + chunk.size, 0) });
+          if (manualEnd === undefined) {
+            fail("Время записи истекло. Включите микрофон для новой попытки.");
+            return;
+          }
+        }
         if (hasSpeech) {
+          submitted = true;
+          const prepareStarted = performance.now();
           const audio = recording();
           if (audio.size) {
             const uploadable = await withWebmDuration(audio, performance.now() - started);
-            if (!disposed) submit(uploadable, manualEnd ?? lastVoice, manualEnd === undefined ? "vad" : "manual", early.take());
+            if (!disposed) submit(uploadable, manualEnd ?? lastVoice, manualEnd === undefined ? "vad" : "manual",
+              recordingId, { prepareStarted, stopRequestedAt: stopRequestedAt || prepareStarted }, early.take());
           }
           else fail("Запись пуста. Включите микрофон и попробуйте ещё раз.");
         } else {
@@ -129,22 +172,31 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
           chunks = [];
           loudSince = undefined;
           started = performance.now();
-          recorder.start();
+          if (!disposed) startRecording();
         }
       };
       recorder.onerror = () => fail("Запись прервалась. Включите микрофон ещё раз.");
-      recorder.start();
+      startRecording();
+      if (manualOnly) manualStarted.current = true;
     } catch {
       fail("Не удалось начать запись. Проверьте микрофон.");
       return;
     }
     finish.current = () => {
-      if (recorder.state !== "recording") return;
+      if (disposed || manualEnd !== undefined || recorder.state !== "recording") return;
       hasSpeech = true;
       manualEnd = performance.now();
       early.cancel();
-      recorder.stop();
+      stopRecording();
     };
+    if (manualOnly) {
+      setManualSubmit({ id: recordingId, send: finish.current });
+      const { echoCancellation, noiseSuppression, autoGainControl } = stream.getAudioTracks()[0]?.getSettings() ?? {};
+      console.info("qa_voice_capture", { recording_id: recordingId, event: "start",
+        source: "manual_mode", microphone: "active", player: waiting ? "busy" : "idle",
+        echoCancellation, noiseSuppression, autoGainControl,
+        at: new Date(performance.timeOrigin + started).toISOString() });
+    }
     let context: AudioContext | undefined;
     let source: MediaStreamAudioSourceNode | undefined;
     let analyser: AnalyserNode | undefined;
@@ -152,6 +204,7 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
     let timer: number | undefined;
     setManual(true);
     try {
+      if (manualOnly) return cleanup;
       const audioContext = sharedAudioContext?.current ?? new AudioContext();
       context = audioContext;
       const meter = audioContext.createAnalyser();
@@ -188,9 +241,9 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
           }
         }
         const silence = now - lastVoice;
-        if (hasSpeech ? silence >= early.silenceMs(({ reply }) => reply.fast_end === true || endsConversation(reply.transcript)) ||
-          now - started >= 45000 : now - started >= 30000) {
-          recorder.stop();
+        if (hasSpeech ? silence >= early.silenceMs(({ reply }) => reply.fast_end === true || endsConversation(reply.transcript)) :
+          now - started >= 30000) {
+          stopRecording();
         } else if (earlyDelay !== undefined && hasSpeech && !requestedEarly && flushAt === undefined && silence >= earlyDelay) {
           requestedEarly = true;
           flushAt = lastVoice;
@@ -200,14 +253,18 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
     } catch {
       // The explicit send action remains available without Web Audio.
     }
-    return () => {
+    return cleanup;
+
+    function cleanup() {
       disposed = true;
+      if (manualOnly) setManualSubmit(null);
       recorder.onstop = null;
       early.cancel();
       recorder.onerror = null;
       if (recorder.state !== "inactive") recorder.stop();
       finish.current = null;
       capturingSpeech.current = false;
+      window.clearTimeout(recordingLimit);
       window.clearInterval(timer);
       workspace?.style.removeProperty("--voice-level");
       source?.disconnect();
@@ -217,8 +274,15 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
         if (context !== sharedAudioContext?.current) void context.close().catch(() => {});
       }
     };
-  }, [enabled, visible, stream, waiting, workspaceRef, sharedAudioContext]);
+  }, [enabled, visible, stream, waiting, workspaceRef, sharedAudioContext, manualOnly]);
 
-  return { connected: Boolean(stream?.active), capturingSpeech, manual: manual && enabled && !waiting && Boolean(stream?.active),
-    finishPhrase: () => finish.current?.() };
+  return { connected: Boolean(stream?.active), capturingSpeech,
+    manual: manual && enabled && !waiting && Boolean(stream?.active) && (!manualOnly || Boolean(manualSubmit)),
+    finishPhrase: (event: MouseEvent<HTMLButtonElement>) => {
+      if (manualOnly) {
+        if (manualSubmit) console.info("qa_voice_capture", { recording_id: manualSubmit.id,
+          event: event.type, trusted: event.isTrusted, reason: event.isTrusted ? undefined : "synthetic_event" });
+        if (event.isTrusted) manualSubmit?.send();
+      } else finish.current?.();
+    } };
 }

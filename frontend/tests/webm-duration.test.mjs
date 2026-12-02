@@ -44,3 +44,17 @@ test("replaces Chrome's one-tick duration placeholder in place", async () => {
   assert.equal(fixed.size, file.size);
   assert.equal(new DataView(await fixed.arrayBuffer()).getFloat32(liveHeader.length + 3), 1850);
 });
+
+test("keeps oversized leading metadata and the complete audio suffix byte-identical", async () => {
+  const paddingSize = 5000;
+  const padding = new Uint8Array(paddingSize).fill(13);
+  const leading = Uint8Array.from([...liveHeader.slice(0, 10), 0xec, 0x53, 0x88]);
+  const info = Uint8Array.from(liveHeader.slice(10));
+  const audio = new Uint8Array(10000).fill(42);
+  const file = new File([leading, padding, info, audio], "voice.webm", { type: "audio/webm" });
+  const result = await withWebmDuration(file, 1650);
+  const bytes = new Uint8Array(await result.arrayBuffer());
+  assert.equal(bytes.length, file.size + 11);
+  assert.deepEqual(bytes.slice(leading.length, leading.length + paddingSize), padding);
+  assert.deepEqual(bytes.slice(-audio.length), audio);
+});

@@ -1,7 +1,7 @@
 "use client";
 
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
-import { playSpeech, prepareSpeechPlayer, SynthesisError } from "./play-speech";
+import { playSpeech, prepareSpeechPlayer, StaleSpeech, SynthesisError, type SynthesisMilestone } from "./play-speech";
 import type { VoiceTiming } from "./voice-timing";
 import type { DemoLogEntryWriter } from "./demo-log";
 import preloadClips from "../public/voice/preload.json";
@@ -59,7 +59,8 @@ function trackSpeechLevel(audio: HTMLAudioElement, context: AudioContext | null,
   };
 }
 
-export function useReplySpeech(apiOrigin: string, workspace: RefObject<HTMLElement | null>) {
+export function useReplySpeech(apiOrigin: string, workspace: RefObject<HTMLElement | null>,
+  recommendationCurrent: (id: string) => boolean) {
   const current = useRef<AbortController | null>(null);
   const player = useRef<HTMLAudioElement | null>(null);
   const warmed = useRef(false);
@@ -139,34 +140,57 @@ export function useReplySpeech(apiOrigin: string, workspace: RefObject<HTMLEleme
     current.current = controller;
     if (!beforePlay) setSpeaking(true);
     let started = false;
+    const playbackRequested = performance.now();
+    const ttsPhases: Partial<Record<SynthesisMilestone, number>> = {};
+    const observe = log ? (stage: SynthesisMilestone) => {
+      ttsPhases[stage] ??= Math.round(performance.now() - playbackRequested);
+    } : undefined;
+    let freshnessRecorded = false;
     let stopMeter: (() => void) | undefined;
     signal.addEventListener("abort", () => stopMeter?.(), { once: true });
     const timeout = timeoutMs === undefined ? undefined : window.setTimeout(() => controller.abort(), timeoutMs);
     try {
       const audio = player.current ??= new Audio();
+      const validate = () => {
+        const order = log?.recommendationOrder();
+        if (order && !recommendationCurrent(order)) {
+          log?.freshness(false);
+          throw new StaleSpeech();
+        }
+      };
       // Each synthesis request accepts up to 1000 characters.
-      async function speak(part: string, previous?: Promise<void>, clip?: string) {
+      async function speak(part: string, partIndex: number, previous?: Promise<void>, clip?: string) {
         signal.throwIfAborted();
         const chunks = part.match(/[\s\S]{1,1000}(?:\s+|$)|[\s\S]{1,1000}/gu) ?? [];
-        for (const chunk of chunks) {
+        for (const [chunkIndex, chunk] of chunks.entries()) {
           const spoken = chunk.trim();
+          let playbackStart: number | undefined;
           await playSpeech(audio, apiOrigin, spoken, controller, previous, source => {
             started = true;
+            playbackStart = performance.timeOrigin + performance.now();
+            if (!freshnessRecorded && log?.recommendationOrder()) {
+              freshnessRecorded = true;
+              log.freshness(true);
+            }
             stopMeter?.();
             stopMeter = trackSpeechLevel(audio, cueContext.current, workspace.current);
             if (beforePlay) setSpeaking(true);
-            log?.spoken(spoken);
             timing?.finish("playing", source);
-          }, chunks.length === 1 ? clip : undefined, beforePlay);
+          }, chunks.length === 1 ? clip : undefined, beforePlay, validate, observe);
+          if (playbackStart !== undefined) log?.spoken(spoken, playbackStart, `${partIndex}:${chunkIndex}`);
         }
       }
-      const first = speak(text, undefined, clipUrl);
+      const first = speak(text, 0, undefined, clipUrl);
       // Fetch the continuation while the first phrase plays. Preserve playback order.
-      await Promise.all([first, remainder?.then(tail => speak(tail, first))]);
+      await Promise.all([first, remainder?.then(tail => speak(tail, 1, first))]);
+      if (started) log?.playback("completed", ttsPhases);
     } catch (error) {
-      timing?.finish(signal.aborted ? "cancelled" :
+      if (started || ttsPhases.request !== undefined) {
+        log?.playback(signal.aborted || error instanceof StaleSpeech ? "interrupted" : "failed", ttsPhases);
+      }
+      timing?.finish(signal.aborted || error instanceof StaleSpeech ? "cancelled" :
         error instanceof DOMException && error.name === "NotAllowedError" ? "audio_blocked" : "audio_error");
-      if (!signal.aborted) {
+      if (!signal.aborted && !(error instanceof StaleSpeech)) {
         setSpeechError(error instanceof DOMException && error.name === "NotAllowedError"
           ? "Браузер заблокировал звук. В чате нажмите «Прослушать ответ»."
           : error instanceof SynthesisError ? "Сервис озвучки недоступен. Ответ есть в чате."

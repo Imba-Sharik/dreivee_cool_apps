@@ -14,6 +14,7 @@ from django.views.decorators.http import require_http_methods
 from redis import Redis, RedisError
 
 from django.conf import settings
+from .ai_budget import controlled
 
 
 LOCAL_ORIGINS = {"localhost": "http://localhost", "localhost:3000": "http://localhost:3000"}
@@ -59,6 +60,8 @@ def issue(secret, subject):
 @never_cache
 @require_http_methods(["GET", "POST"])
 def wake_token(request):
+    if controlled():
+        return JsonResponse({"error": "wake_unavailable"}, status=404)
     secret = os.environ.get("WAKE_JWT_SECRET", "")
     if os.environ.get("DJANGO_PRODUCTION") == "1":
         if len(secret.encode()) < 32:

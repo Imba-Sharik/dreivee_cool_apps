@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { baseSpeedScore, createLogEntry, logCsv, logRows, medianLatency, readDemoLog, responseLatency } from "../app/demo-log.ts";
+import { baseSpeedScore, createLogEntry, logCsv, logDiagnostics, logRows, medianLatency, readDemoLog, responseLatency,
+  startDemoLog } from "../app/demo-log.ts";
 
 test("exports the required seven CSV columns and measures actual spoken replies", t => {
   let stored;
@@ -29,6 +30,8 @@ test("exports the required seven CSV columns and measures actual spoken replies"
   const rows = logRows(log);
   assert.deepEqual(rows.map(row => row.action), ["command", "recommend", "command", "announce"]);
   assert.equal(rows[0].order_id, "market");
+  assert.equal(rows[0].bid, undefined);
+  assert.equal(rows[1].bid, 500);
   assert.equal(rows[1].real_ts, "2026-12-01T08:00:00.950Z");
   assert.equal(rows[1].ts, "2026-12-01 18:00:00");
   assert.deepEqual(log.entries.map(responseLatency), [825, undefined, undefined]);
@@ -36,6 +39,31 @@ test("exports the required seven CSV columns and measures actual spoken replies"
   assert.equal(csv.split("\r\n")[0], "ts,speaker,order_id,action,bid,text,real_ts");
   assert.match(csv, /"Подскажи, какой заказ лучше"/);
   assert.match(csv, /"ТЦ «Туймаада»\. Используй ""500"", если подходит\. Подача четыре минуты\."/);
+});
+
+test("keeps completed chunks once, exports interruption separately and isolates Replay", t => {
+  const entries = new Map();
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "sessionStorage");
+  Object.defineProperty(globalThis, "sessionStorage", {
+    configurable: true,
+    value: { getItem: key => entries.get(key) ?? null, setItem: (key, value) => entries.set(key, value) },
+  });
+  t.after(() => previous ? Object.defineProperty(globalThis, "sessionStorage", previous) : delete globalThis.sessionStorage);
+  const start = "2025-12-01 07:00:00";
+  startDemoLog({ session: "a", start, end: "2025-12-01 07:00:01", started_at: 100 });
+  const turn = createLogEntry("recording-1", 101000);
+  turn.command("Где спрос?");
+  turn.spoken("Первая фраза.", 102000, "0:0");
+  turn.spoken("Первая фраза.", 102000, "0:0");
+  startDemoLog({ session: "b", start, started_at: 100 });
+  turn.playback("interrupted");
+  assert.deepEqual(logRows(readDemoLog()), []);
+  startDemoLog({ session: "a", start, started_at: 100 });
+  const log = readDemoLog();
+  assert.equal(logRows(log)[1].text, "Первая фраза.");
+  assert.equal(logRows(log)[1].ts, "2025-12-01 07:00:01");
+  assert.equal(logDiagnostics(log).turns[0].playback.outcome, "interrupted");
+  assert.equal(logDiagnostics(log).rows[1].turn_id, "recording-1");
 });
 
 test("speed score uses the case thresholds and the measured median", () => {

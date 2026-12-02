@@ -11,6 +11,8 @@ export function prepareSpeechPlayer(audio: HTMLAudioElement) {
 }
 
 export class SynthesisError extends Error {}
+export class StaleSpeech extends Error {}
+export type SynthesisMilestone = "request" | "headers" | "first_bytes";
 
 function waitForEvent(target: EventTarget, name: string, signal: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
@@ -32,15 +34,19 @@ async function appendStream(source: MediaSource, body: ReadableStream<Uint8Array
   await waitForEvent(source, "sourceopen", signal);
   const buffer = source.addSourceBuffer(mp3);
   const reader = body.getReader();
+  let received = false;
   try {
     while (true) {
       const { value, done } = await reader.read();
       if (done) break;
       signal.throwIfAborted();
+      if (!value.byteLength) continue;
+      received = true;
       buffer.appendBuffer(new Uint8Array(value));
       await waitForEvent(buffer, "updateend", signal);
     }
     signal.throwIfAborted();
+    if (!received) throw new SynthesisError("Empty speech synthesis stream");
     source.endOfStream();
   } finally {
     reader.releaseLock();
@@ -49,12 +55,14 @@ async function appendStream(source: MediaSource, body: ReadableStream<Uint8Array
 
 export async function playSpeech(audio: HTMLAudioElement, apiOrigin: string, text: string, controller: AbortController,
   previous?: Promise<void>, onPlaying?: (source: "clip" | "tts") => void, clipUrl?: string,
-  beforePlay?: (signal: AbortSignal) => Promise<boolean>) {
+  beforePlay?: (signal: AbortSignal) => Promise<boolean>, validate?: () => void,
+  observe?: (stage: SynthesisMilestone) => void) {
   const { signal } = controller;
   if (clipUrl && /^\/voice\/[a-f0-9]{24}\.mp3$/.test(clipUrl)) {
     await previous;
     if (beforePlay && !await beforePlay(signal)) return;
     signal.throwIfAborted();
+    validate?.();
     let started = false;
     const attempt = new AbortController();
     const cancel = () => attempt.abort();
@@ -67,6 +75,7 @@ export async function playSpeech(audio: HTMLAudioElement, apiOrigin: string, tex
         audio.play().then(() => {
           attempt.signal.throwIfAborted();
           started = true;
+          validate?.();
           onPlaying?.("clip");
         }),
       ]);
@@ -81,23 +90,41 @@ export async function playSpeech(audio: HTMLAudioElement, apiOrigin: string, tex
     }
   }
   const payload: SynthesizeVoiceMutationRequest = { text };
+  observe?.("request");
   const response = await fetch(`${apiOrigin}/api/voice/synthesize/`, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), signal,
   });
+  observe?.("headers");
   if (!response.ok || !response.body) throw new SynthesisError("Speech synthesis failed");
   await previous;
   signal.throwIfAborted();
 
   const source = !beforePlay && typeof MediaSource !== "undefined" && MediaSource.isTypeSupported(mp3) ? new MediaSource() : null;
-  const url = URL.createObjectURL(source ?? await response.blob());
+  let first = true;
+  const body = observe ? response.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+    transform(value, stream) {
+      if (first && value.byteLength) {
+        first = false;
+        observe("first_bytes");
+      }
+      stream.enqueue(value);
+    },
+  })) : response.body;
+  const audioData = source ?? await new Response(body, {
+    headers: { "Content-Type": response.headers.get("Content-Type") ?? mp3 },
+  }).blob();
+  if (audioData instanceof Blob && !audioData.size) throw new SynthesisError("Empty speech synthesis response");
+  const url = URL.createObjectURL(audioData);
   try {
     if (beforePlay && !await beforePlay(signal)) return;
     signal.throwIfAborted();
+    validate?.();
     const ended = waitForEvent(audio, "ended", signal);
-    const appended = source ? appendStream(source, response.body, signal) : Promise.resolve();
+    const appended = source ? appendStream(source, body, signal) : Promise.resolve();
     audio.src = url;
     await Promise.all([appended, ended, audio.play().then(() => {
       signal.throwIfAborted();
+      validate?.();
       onPlaying?.("tts");
     })]);
   } finally {

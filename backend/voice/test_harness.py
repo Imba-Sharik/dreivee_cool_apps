@@ -26,6 +26,25 @@ class HarnessTests(TestCase):
     def turn(self):
         return run_demo(self.context, transcript="Что сейчас доступно?")
 
+    def test_background_speech_cannot_repeat_an_old_recommendation(self, openai):
+        first = run_demo(self.context, transcript="Найди выгодный заказ")
+        for phrase in ("Мы вчера долго ждали возле магазина", "Да ну", "Там ещё один"):
+            self.context.update(request_id=uuid4(), revision=first["state"]["revision"])
+            first = run_demo(self.context, transcript=phrase, history=[
+                {"role": "user", "content": "Найди выгодный заказ"},
+                {"role": "assistant", "content": first["answer"]},
+            ])
+            self.assertEqual(first["answer"], "Что нужно сделать?")
+            self.assertEqual(first["state"]["stage"], "offer")
+        openai.assert_not_called()
+
+    def test_model_recommendation_requires_current_turn_evidence(self, openai):
+        openai.return_value.responses.create.return_value = tool_call("orders_recommend")
+        result = self.turn()
+        self.assertEqual(result["answer"], "Какой заказ подобрать?")
+        self.assertEqual(result["state"]["stage"], "offer")
+        openai.return_value.responses.create.assert_called_once()
+
     def test_unregistered_tool_cannot_execute(self, openai):
         create = openai.return_value.responses.create
         create.return_value = tool_call("get_orders")
@@ -45,13 +64,11 @@ class HarnessTests(TestCase):
         create.assert_called_once()
 
     def test_conversational_request_enables_auto_replies(self, openai):
-        create = openai.return_value.responses.create
-        create.return_value = tool_call("earnings_configure", '{"min_fare":600,"max_pickup":null,"max_pickup_m":null,"work_area":null,"home_direction":null}')
         result = run_demo(self.context, transcript="Давай ты сама будешь откликаться от шестисот рублей.")
         self.assertTrue(result["state"]["earnings"]["enabled"])
         self.assertEqual(result["state"]["earnings"]["min_fare"], 600)
         self.assertIsNone(result["state"]["earnings"]["max_pickup"])
-        create.assert_called_once()
+        openai.assert_not_called()
 
     def test_general_advice_sends_no_tools_or_shift_history(self, openai):
         create = openai.return_value.responses.create
@@ -175,10 +192,20 @@ class HarnessTests(TestCase):
 
     def test_model_cannot_start_with_invalid_limit(self, openai):
         create = openai.return_value.responses.create
-        create.return_value = tool_call("earnings_configure", '{"min_fare":-500,"max_pickup":null,"max_pickup_m":null,"work_area":null,"home_direction":null}')
+        create.return_value = tool_call("earnings_configure", '{"min_fare":-500,"max_pickup":null,"max_pickup_m":null,"work_area":null,"home_direction":null,"city_only":null}')
         result = self.turn()
         self.assertFalse(result["state"]["earnings"]["enabled"])
         self.assertTrue(result["state"]["earnings"]["configuring"])
+
+    def test_explicit_invalid_conversational_limit_requests_clarification_without_model(self, openai):
+        for amount in ("минус пятисот", "-500", "0"):
+            with self.subTest(amount=amount):
+                result = run_demo(self.context, transcript=f"Давай ты сама будешь откликаться от {amount} рублей.")
+                self.assertFalse(result["state"]["earnings"]["enabled"])
+                self.assertTrue(result["state"]["earnings"]["configuring"])
+                self.assertIsNone(result["state"]["earnings"]["min_fare"])
+                self.context.update(revision=result["state"]["revision"], request_id=uuid4())
+        openai.assert_not_called()
 
     def test_bid_cannot_override_action_or_add_arguments(self, openai):
         create = openai.return_value.responses.create

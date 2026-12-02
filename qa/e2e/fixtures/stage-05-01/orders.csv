@@ -1,0 +1,3 @@
+order_id,created_ts,from_zone,to_zone,passenger_price,recommended_price,trip_duration_s
+401,2025-12-01 06:59:00,20,29,500,550,300
+405,2025-12-01 06:59:30,21,28,500,550,420

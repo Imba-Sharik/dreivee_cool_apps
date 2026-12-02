@@ -21,3 +21,14 @@ test("closing the conversation prevents a retry with an unknown outcome", async 
   await assert.rejects(streamAnswer("", request, () => {}, undefined, () => false), VoiceConnectionLost);
   assert.equal(fetch.mock.callCount(), 1);
 });
+
+test("cancelling an active answer propagates to fetch and prevents retry", async t => {
+  const controller = new AbortController();
+  const fetch = t.mock.method(globalThis, "fetch", async (_url, { signal }) => {
+    controller.abort();
+    signal.throwIfAborted();
+  });
+  await assert.rejects(streamAnswer("", request, () => {}, undefined, undefined, controller.signal),
+    { name: "AbortError" });
+  assert.equal(fetch.mock.callCount(), 1);
+});

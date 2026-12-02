@@ -1,0 +1,18 @@
+{
+  "local": {
+    "suites": ["smoke", "functional", "ai_evaluation", "backtesting", "fault_injection", "dataset_scan", "stress"],
+    "max_workers": 1
+  },
+  "production": {
+    "suites": ["smoke"],
+    "max_workers": 1,
+    "max_sessions": 1,
+    "max_requests": 10,
+    "historical_data_access": false,
+    "fault_injection": false,
+    "stress_testing": false,
+    "parallel_sessions": false,
+    "external_provider_calls": false,
+    "destructive_operations": false
+  }
+}

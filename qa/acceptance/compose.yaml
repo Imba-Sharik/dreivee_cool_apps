@@ -1,0 +1,91 @@
+name: drivee-qa-103
+services:
+  postgres:
+    image: postgres:17-alpine
+    pull_policy: never
+    environment:
+      POSTGRES_DB: drivee_qa
+      POSTGRES_USER: qa
+      POSTGRES_PASSWORD: local-ephemeral-qa
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "qa", "-d", "drivee_qa"]
+      interval: 3s
+      timeout: 2s
+      retries: 12
+  redis:
+    image: redis:7.4-alpine
+    pull_policy: never
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    tmpfs:
+      - /data
+  backend:
+    image: drivee-copilot-backend
+    pull_policy: never
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_started}
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: drivee_qa
+      POSTGRES_USER: qa
+      POSTGRES_PASSWORD: local-ephemeral-qa
+      REDIS_URL: redis://redis:6379/0
+      DJANGO_SECRET_KEY: local-ephemeral-qa-only
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,backend,frontend,testserver
+      DJANGO_CSRF_TRUSTED_ORIGINS: http://localhost:30103
+      DJANGO_PRODUCTION: "0"
+      DRIVEE_AI_BUDGET_REQUIRED: "1"
+      DRIVEE_AI_BUDGET_RUN: ${DRIVEE_AI_BUDGET_RUN:-}
+      DRIVEE_VOICE_WARMUP: "0"
+      OPENAI_API_KEY: ""
+      OPENAI_MODEL: ""
+      GROQ_API_KEY: ""
+      FISH_AUDIO_API_KEY: ""
+      DRIVEE_DATA_DIR: /srv/drivee-data
+    volumes:
+      - ../../backend/voice:/app/voice:ro
+      - ../../backend/config:/app/config:ro
+      - ../../frontend/app/shift/data:/frontend/app/shift/data:ro
+      - ../../data/feed_snapshots_reader.py:/app/drivee_reader/feed_snapshots_reader.py:ro
+      - ../../data/processed/feed_snapshots:/srv/drivee-data/processed/feed_snapshots:ro
+      - ../../data/experiments/out/read_speed:/srv/drivee-data/experiments/out/read_speed:ro
+      - ../e2e:/qa-e2e:ro
+      - ./api_probe.py:/qa-api-probe.py:ro
+    command: ["sh", "-ec", "python -B -m django migrate --noinput && exec uvicorn config.asgi:application --host 0.0.0.0 --port 8000 --workers 1 --no-proxy-headers"]
+  frontend-aligned:
+    image: drivee-copilot-frontend
+    pull_policy: never
+    user: "0:0"
+    working_dir: /app
+    environment:
+      DEV_API_ORIGIN: http://backend:8000
+      NEXT_TELEMETRY_DISABLED: "1"
+      NODE_ENV: development
+      UV_THREADPOOL_SIZE: "1"
+    ports:
+      - 127.0.0.1:30103:3000
+    networks:
+      - default
+      - browser-access
+    volumes:
+      - ../../frontend:/source:ro
+      - frontend-deps:/app/node_modules:ro
+      - ../../backend:/backend:ro
+    command:
+      - sh
+      - -ec
+      - |
+        cd /source
+        cp -R app public src tests *.json *.mjs *.ts *.yaml /app/
+        cd /app
+        npm run dev -- --hostname 0.0.0.0
+volumes:
+  frontend-deps:
+    external: true
+    name: drivee-rag-local-node-modules
+networks:
+  default:
+    internal: true
+  browser-access: {}

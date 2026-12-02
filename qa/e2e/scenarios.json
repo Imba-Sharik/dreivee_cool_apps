@@ -1,0 +1,54 @@
+[
+  {
+    "id": "AIE-002",
+    "phrase": "Найди самый выгодный заказ из ленты",
+    "action": "recommend"
+  },
+  {
+    "id": "stage4-position",
+    "phrase": "Первый",
+    "action": "select_order"
+  },
+  {
+    "id": "AIE-046",
+    "phrase": "Назови ставку 500 рублей на выбранный заказ",
+    "action": "bid",
+    "value": 500
+  },
+  {
+    "id": "stage4-correction",
+    "phrase": "Нет, ставь четыреста",
+    "action": "bid",
+    "value": 400
+  },
+  {
+    "id": "AIE-024",
+    "phrase": "Прими второй заказ",
+    "action": "accept"
+  },
+  {
+    "id": "AIE-071",
+    "phrase": "Я подъехал",
+    "action": "arrive"
+  },
+  {
+    "id": "AIE-081",
+    "phrase": "Начинаем поездку",
+    "action": "start"
+  },
+  {
+    "id": "AIE-086",
+    "phrase": "Закончили поездку",
+    "action": "finish"
+  },
+  {
+    "id": "AIE-116",
+    "phrase": "Сколько я сегодня заработал?",
+    "action": "shift_income"
+  },
+  {
+    "id": "stage4-close",
+    "phrase": "Заверши смену",
+    "action": "shift_close"
+  }
+]

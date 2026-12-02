@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, Mic, MicOff, SendHorizontal, X } from "lucide-react";
 import { answerVoiceTranscript } from "@/shared/api/generated/clients/answerVoiceTranscript";
 import { streamAnswer, VoiceConnectionLost } from "./stream-answer";
@@ -38,11 +38,15 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
   setSmartStatus: (enabled: boolean, state?: { work_state?: Ride["workState"]; stage: Ride["stage"] }, answer?: string) => void) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const pending = useRef(false);
+  const voiceRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => voiceRequest.current?.abort(), []);
   async function send(text: string, capturedContext = ride.context(), timing?: VoiceTiming) {
     const question = text.trim();
     if (!question || pending.current) return timing?.finish("cancelled");
     pending.current = true;
     const voiceSession = session.current;
+    const controller = active ? new AbortController() : null;
+    if (controller) voiceRequest.current = controller;
     const sentAt = Date.now();
     const history = turns.filter(turn => turn.question && turn.reply && !turn.failed).slice(-50).flatMap(turn => [
       { role: "user" as const, content: turn.question },
@@ -59,7 +63,10 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
     const voiceActive = () => active && session.current === voiceSession;
     try {
       const demo = await capturedContext;
+      if (controller && !voiceActive()) controller.abort();
+      controller?.signal.throwIfAborted();
       const payload = { transcript: question, demo: timing ? { ...demo, request_id: timing.requestId } : demo, history };
+      const requestConfig = { baseURL: apiOrigin, withCredentials: true };
       const result = voiceActive() ? await streamAnswer(apiOrigin, payload, phrase => {
         if (!voiceActive() || prefix || !phrase) return;
         cancelCue?.();
@@ -69,9 +76,13 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
         play(phrase, remainder, timing);
       }, () => {
         if (voiceActive() && !prefix && !cancelCue) cancelCue = waitingCue(timing);
-      }, voiceActive) : await answerVoiceTranscript(payload, { baseURL: apiOrigin });
+      }, voiceActive, controller?.signal) : await answerVoiceTranscript(payload, requestConfig);
+      controller?.signal.throwIfAborted();
       timing?.answerReady();
-      if (result.state) ride.sync(result.state);
+      if (result.state) {
+        ride.sync(result.state);
+        timing?.log.committedRevision(result.state.revision);
+      }
       if (session.current === voiceSession && result.smart_enabled !== undefined) {
         setSmartStatus(result.smart_enabled, result.state, result.answer);
       }
@@ -83,12 +94,18 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
         shouldEnd = result.end_conversation === true;
       }
     } catch (error) {
+      if (controller?.signal.aborted) {
+        finishSpeech?.("");
+        setTurns(previous => previous.filter(turn => turn.sentAt !== sentAt || turn.reply !== undefined));
+        return timing?.finish("cancelled");
+      }
       if (error instanceof VoiceConnectionLost) {
         reply = "Связь прервалась. Не удалось проверить статус команды.";
       }
     } finally {
       cancelCue?.();
       pending.current = false;
+      if (voiceRequest.current === controller) voiceRequest.current = null;
     }
     setTurns(previous => previous.map(turn => turn.reply === undefined && turn.sentAt === sentAt
       ? { ...turn, reply, speech, clipUrl, failed: !speech, repliedAt: Date.now() } : turn));
@@ -109,7 +126,8 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
     const now = Date.now();
     setTurns(previous => [...previous, { question: "", sentAt: now, reply: text, speech, clipUrl, repliedAt: now }]);
   }
-  return { turns, send, announce, stage: ride.stage, notified: ride.notified, draftMessage: ride.draft };
+  return { turns, send, announce, cancelVoice: () => voiceRequest.current?.abort(),
+    stage: ride.stage, notified: ride.notified, draftMessage: ride.draft };
 }
 
 export type VoiceView = "voice" | "transcript" | "chat";
@@ -125,7 +143,7 @@ type DriverChatProps = Pick<Conversation, "turns" | "send" | "stage" | "notified
   toggleMic: () => void;
   connected: boolean;
   manual: boolean;
-  finishPhrase: () => void;
+  finishPhrase: (event: MouseEvent<HTMLButtonElement>) => void;
   transcribing: boolean;
   recordingError: string;
   speaking: boolean;

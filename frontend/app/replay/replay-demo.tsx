@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowLeft, List, RotateCcw, Workflow } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { replaySessionKey, type ReplaySession } from "../demo-order";
 import { VoiceRecorder } from "../voice-recorder";
 import { DemoLinks } from "../demo-links";
@@ -10,13 +10,20 @@ import { withPreferenceProfile } from "../preference-profile";
 
 function ShiftClock({ state }: { state: ReplaySession["state"] }) {
   const replay = state.replay;
+  const asUtc = (value: string) => Date.parse(value.replace(" ", "T") + "Z");
+  const duration = replay ? asUtc(replay.end) - asUtc(replay.start) : 0;
+  const deadline = replay ? replay.started_at * 1000 + duration : 0;
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    if (deadline <= Date.now()) return;
+    const timer = window.setInterval(() => {
+      const current = Date.now();
+      setNow(current);
+      if (current >= deadline) window.clearInterval(timer);
+    }, 1000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [deadline]);
   if (!replay) return null;
-  const asUtc = (value: string) => Date.parse(value.replace(" ", "T") + "Z");
   const stamp = Math.min(asUtc(replay.end), asUtc(replay.start) + Math.max(0, now - replay.started_at * 1000));
   return <span className="case-clock"><span className="case-clock-caption">Время смены </span><strong>{new Date(stamp).toISOString().slice(11, 19)}</strong></span>;
 }
@@ -90,8 +97,9 @@ export default function ReplayDemo({ apiOrigin, shift }: { apiOrigin: string; sh
   const [loading, setLoading] = useState(true);
   const [finalPackage, setFinalPackage] = useState<FormData>();
   const [uploading, setUploading] = useState(false);
+  const finalUploadPending = useRef(false);
   const [canUpload, setCanUpload] = useState(false);
-  const isFinal = !!finalPackage && !!replay;
+  const isFinal = shift === undefined && !!replay;
   const key = shift === "70736" ? replaySessionKey : `${replaySessionKey}-${shift}`;
 
   useEffect(() => {
@@ -103,6 +111,19 @@ export default function ReplayDemo({ apiOrigin, shift }: { apiOrigin: string; sh
       try {
         const url = `${apiOrigin}/api/demo/replay/`;
         if (shift === undefined) {
+          let saved: string | null = null;
+          try { saved = sessionStorage.getItem(key); } catch { /* Storage may be disabled. */ }
+          if (saved && /^[a-f0-9-]{36}$/i.test(saved)) {
+            const restored = await fetch(`${url}${saved}/`, {
+              credentials: "include", signal: controller.signal, cache: "no-store",
+            });
+            if (restored.ok) {
+              setReplay(await restored.json() as ReplaySession);
+              return;
+            }
+            if (restored.status !== 404) throw new Error("Не удалось восстановить смену.");
+            try { sessionStorage.removeItem(key); } catch { /* Storage may be disabled. */ }
+          }
           const response = await fetch(url, { signal: controller.signal, cache: "no-store" });
           if (!response.ok) throw new Error("Не удалось загрузить смены.");
           const rows: Shift[] = await response.json();
@@ -115,7 +136,7 @@ export default function ReplayDemo({ apiOrigin, shift }: { apiOrigin: string; sh
           session = sessionStorage.getItem(key) || session;
           sessionStorage.setItem(key, session);
         } catch { /* Session can still run without browser storage. */ }
-        const response = await fetch(withPreferenceProfile(url), { method: "POST", headers: { "Content-Type": "application/json" },
+        const response = await fetch(withPreferenceProfile(url), { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
           signal: controller.signal, body: JSON.stringify({ shift_id: shift, session, manual_feed: false }) });
         if (!response.ok) throw new Error(response.status === 404 ? "Смена не найдена." : "Не удалось открыть смену.");
         const result: ReplaySession = await response.json();
@@ -132,7 +153,7 @@ export default function ReplayDemo({ apiOrigin, shift }: { apiOrigin: string; sh
   }, [apiOrigin, shift, key, attempt]);
 
   function restart() {
-    if (isFinal) {
+    if (isFinal && finalPackage) {
       void startFinal(finalPackage);
       return;
     }
@@ -142,21 +163,25 @@ export default function ReplayDemo({ apiOrigin, shift }: { apiOrigin: string; sh
   }
 
   async function startFinal(files: FormData) {
+    if (finalUploadPending.current) return;
+    finalUploadPending.current = true;
     setUploading(true);
     setError("");
     try {
-      const response = await fetch(withPreferenceProfile(`${apiOrigin}/api/demo/replay/final/`), { method: "POST", body: files });
+      const response = await fetch(withPreferenceProfile(`${apiOrigin}/api/demo/replay/final/`), { method: "POST", body: files, credentials: "include" });
       const data = await response.json();
       if (!response.ok) {
         const message = Array.isArray(data) ? data[0] : data.detail;
         throw new Error(typeof message === "string" ? message : "Не удалось загрузить файлы финала.");
       }
       setFinalPackage(files);
+      try { sessionStorage.setItem(key, data.session); } catch { /* Storage may be disabled. */ }
       setReplay(data as ReplaySession);
     } catch (cause) {
       setError(cause instanceof TypeError ? "Сервер смен недоступен." :
         cause instanceof Error && !(cause instanceof SyntaxError) ? cause.message : "Не удалось загрузить файлы финала.");
     } finally {
+      finalUploadPending.current = false;
       setUploading(false);
     }
   }
@@ -164,7 +189,9 @@ export default function ReplayDemo({ apiOrigin, shift }: { apiOrigin: string; sh
   return <div className="drive-shell case-shell">
     <header className="case-playbar" data-shift={shift !== undefined || isFinal ? true : undefined}>
       {isFinal ? <button type="button" className="docs-link case-back" disabled={uploading} onClick={() => {
+        try { sessionStorage.removeItem(key); } catch { /* Storage may be disabled. */ }
         setReplay(undefined); setFinalPackage(undefined); setError("");
+        setAttempt(value => value + 1);
       }} aria-label="Все смены"><ArrowLeft size={16} aria-hidden="true" /><span>Все смены</span></button> :
       <Link className="docs-link case-back" href={shift === undefined ? "/" : "/replay/"}
         aria-label={shift === undefined ? "К демо" : "Все смены"}>

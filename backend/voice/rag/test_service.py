@@ -27,7 +27,7 @@ class FakeRepository:
         source = SimpleNamespace(last_success_at=datetime.now(timezone.utc), revision=3)
         item = SimpleNamespace(id=1, title="Концерт", venue="Театр", district="Центр",
                                source_url="https://example.test/event", starts_at=None, ends_at=None,
-                               source=source, source_id=1, event_id=None)
+                               source=source, source_id=1, event_id=None, content_hash="test")
         return [item]
 
     def semantic(self, vector, **kwargs):

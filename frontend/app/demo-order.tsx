@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, type ReactNode, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, type MouseEvent, type ReactNode, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { homeDemoSessionKey, restartHomeDemo } from "./home-demo-reset";
 import { withPreferenceProfile } from "./preference-profile";
 import { drivePosition, driveTo, isDistrict, positionAlong, routeFrom, travelDuration, type DistrictDrive, type EventId } from "./district-navigation";
@@ -217,18 +217,25 @@ export function useDemoRide(apiOrigin: string, replaySession: ReplaySession | un
 
   useEffect(() => {
     if (session.current) return;
-    const saved = sessionStorage.getItem(homeDemoSessionKey);
+    let saved: string | null = null;
+    try { saved = sessionStorage.getItem(homeDemoSessionKey); } catch { /* Storage may be disabled. */ }
     session.current = saved || crypto.randomUUID();
-    sessionStorage.setItem(homeDemoSessionKey, session.current);
-    resume.current = fetch(withPreferenceProfile(`${apiOrigin}/api/demo/feed/${session.current}/`), { method: "PUT" })
-      .then(async response => {
-        if (!response.ok) throw new Error();
-        sync(((await response.json()) as ReplaySession).state);
-      }).catch(() => setError("Не удалось загрузить демо. Обновите страницу."));
+    const open = () => fetch(withPreferenceProfile(`${apiOrigin}/api/demo/feed/${session.current}/`),
+      { method: "PUT", credentials: "include" });
+    resume.current = (async () => {
+      let response = await open();
+      if (saved && response.status === 404) {
+        session.current = crypto.randomUUID();
+        response = await open();
+      }
+      if (!response.ok) throw new Error();
+      try { sessionStorage.setItem(homeDemoSessionKey, session.current); } catch { /* Storage may be disabled. */ }
+      sync(((await response.json()) as ReplaySession).state);
+    })().catch(() => setError("Не удалось загрузить демо. Обновите страницу."));
   }, [apiOrigin]);
 
   async function readFeed(sessionId: string, signal?: AbortSignal, method: "GET" | "PUT" = "GET") {
-    const response = await fetch(`${apiOrigin}/api/demo/replay/${sessionId}/`, { cache: "no-store", signal, method });
+    const response = await fetch(`${apiOrigin}/api/demo/replay/${sessionId}/`, { cache: "no-store", signal, method, credentials: "include" });
     if (!response.ok) throw new Error("Не удалось обновить заказы.");
     return (await response.json() as ReplaySession).state;
   }
@@ -279,7 +286,8 @@ export function useDemoRide(apiOrigin: string, replaySession: ReplaySession | un
   async function applyCommand(data: RideCommand) {
     setError("");
     try {
-      const result = await applyDemoCommand({ ...context(), ...data }, { baseURL: apiOrigin });
+      const requestConfig = { baseURL: apiOrigin, withCredentials: true };
+      const result = await applyDemoCommand({ ...context(), ...data }, requestConfig);
       const resolvingOffer = data.action === "earnings_step" && serverState.current.earnings?.offer;
       const sendingOffer = data.action === "accept" || data.action === "bid";
       sync(result.state);
@@ -332,6 +340,15 @@ export function useDemoRide(apiOrigin: string, replaySession: ReplaySession | un
     earnings: snapshot.earnings, completedFares: snapshot.completed_fares, completedTrips: snapshot.completed_trips,
     revision: snapshot.revision, sessionId: session.current, command, replay: snapshot.replay,
     replayEnded: snapshot.replay_ended, workState: snapshot.work_state,
+    isRecommendationCurrent(id: string) {
+      const state = serverState.current;
+      if (state.stage !== "offer" || state.replay_ended || state.work_state || !state.visible.includes(id)) return false;
+      const item = state.orders?.[id];
+      if (!state.feed_ids?.includes(id) && item?.notification_expires_at_ms !== undefined) {
+        return item.notification_expires_at_ms > Date.now();
+      }
+      return item?.feed_expires_at_ms === undefined || item.feed_expires_at_ms > Date.now();
+    },
     feedIds: snapshot.feed_ids,
     dismissedNotices, shownNotice, smartOrderIds: snapshot.smart_order_ids ?? snapshot.notification_ids ?? [],
     dismissSmartOrder: (item: Order) => {
@@ -351,7 +368,7 @@ export function useDemoRide(apiOrigin: string, replaySession: ReplaySession | un
     setFarePaused: async (item: Order, paused: boolean) => {
       try {
         const response = await fetch(`${apiOrigin}/api/demo/replay/${session.current}/`, {
-          method: "POST", headers: { "Content-Type": "application/json" },
+          method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ order: item.id, deadline: item.noticeDeadline ?? item.feedDeadline, paused, revision: revision.current }),
         });
         const data = await response.json();
@@ -485,14 +502,14 @@ type MapVoiceControls = {
   muted: boolean;
   toggleMic: () => void;
   manual: boolean;
-  finishPhrase: () => void;
+  finishPhrase: (event: MouseEvent<HTMLButtonElement>) => void;
   earningsControl: ReactNode;
   modeChoice?: ReactNode;
 };
 
 type MapAssistantProps = {
   mapVoice: MapVoiceControls | null;
-  startVoice: () => void;
+  startVoice: (expanded?: boolean) => void;
   endVoice: (source?: "assistant-button") => void;
   openChat: () => void;
   wakePhrase: { available: boolean; enabled: boolean; status: "off" | "starting" | "listening" | "error"; toggle: () => void };
@@ -601,7 +618,7 @@ function MapAssistant({ mapVoice, startVoice, endVoice, openChat, wakePhrase, ch
             }
             const now = event.timeStamp;
             const doubleTap = lastTap.current !== null && now - lastTap.current <= 400;
-            if (!mapVoice) startVoice();
+            if (!mapVoice) startVoice(doubleTap || event.detail > 1);
             else if (event.detail === 0) {
               lastTap.current = null;
               endVoice("assistant-button");
@@ -778,7 +795,7 @@ function OfferCard({ item, ride, previewId, onPreview, sheetContainer, smart = f
     </MapSheet></Dialog.Content></Dialog.Portal></Dialog.Root>;
   }
   if (smart) return sheet;
-  if (compact) return <article className="offer-card demo-order-row" data-csv-order={csvOrder || undefined}
+  if (compact) return <article className="offer-card demo-order-row" data-csv-order={csvOrder || undefined} data-order-id={item.id}
     aria-label={`Заказ · ${item.passenger}`}>
     {sheet}
     <button ref={fareTrigger} type="button" className="demo-order-row-trigger"
@@ -795,7 +812,7 @@ function OfferCard({ item, ride, previewId, onPreview, sheetContainer, smart = f
       <p className="demo-order-response" role="status">Отклик {ride.earnings.offer.price} ₽ · ждём пассажира</p>
     )}
   </article>;
-  return <article className="offer-card" aria-label={`Заказ · ${item.passenger}`}>
+  return <article className="offer-card" data-order-id={item.id} aria-label={`Заказ · ${item.passenger}`}>
     {sheet}
     <div className="offer-map-row"><p className="offer-tip"><AudioLines size={13} aria-hidden="true" /><span className="sr-only">Подсказка помощника. </span>{item.reason}</p>
       {ride.drive ? <strong className="enroute-label">Заявка по пути</strong> : <button type="button" className="offer-preview" aria-label={`Маршрут: ${item.pickup} — ${item.destination}`}

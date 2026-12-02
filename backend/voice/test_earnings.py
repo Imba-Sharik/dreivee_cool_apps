@@ -69,7 +69,8 @@ class EarningsDemoTests(TestCase):
         self.assertEqual(result["state"]["stage"], "offer")
         self.assertEqual(result["state"]["earnings"]["offer"], {"order": "market", "price": 550})
         self.revision = result["state"]["revision"]
-        self.turn("Отключи автоотклики", revision=0)
+        self.assertTrue(self.turn("Отключи автоотклики", revision=0)["state"]["earnings"]["enabled"])
+        self.turn("Отключи автоотклики")
         confirmed = self.turn(action="earnings_step")["state"]
         self.assertEqual((confirmed["stage"], confirmed["price"]), ("pickup", 550))
         self.assertFalse(confirmed["earnings"]["enabled"])
@@ -90,7 +91,8 @@ class EarningsDemoTests(TestCase):
         self.assertTrue(self.turn("Можешь включить мне режим заработка?")["state"]["earnings"]["configuring"])
         self.turn("Подходит")
         self.assertTrue(self.turn("Режим заработка включён?")["state"]["earnings"]["enabled"])
-        self.assertFalse(self.turn("Можешь выключить автоотклики?", revision=0)["state"]["earnings"]["enabled"])
+        self.assertTrue(self.turn("Можешь выключить автоотклики?", revision=0)["state"]["earnings"]["enabled"])
+        self.assertFalse(self.turn("Можешь выключить автоотклики?")["state"]["earnings"]["enabled"])
 
     def test_restart_uses_saved_limits_without_adding_defaults(self):
         self.turn("Включи режим заработка, ставка от 610")

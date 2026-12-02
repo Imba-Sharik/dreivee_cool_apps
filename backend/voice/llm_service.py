@@ -9,6 +9,7 @@ import httpx
 from asgiref.sync import sync_to_async
 from openai import APIError, OpenAI
 
+from .ai_budget import hooks
 
 REPLY_FIELDS = ("text", "tts_text")
 REPLY_FORMAT = {
@@ -36,7 +37,7 @@ def get_openai_client():
     global _client
     with _client_lock:
         if _client is None:
-            transport = httpx.Client(timeout=httpx.Timeout(10, connect=5),
+            transport = httpx.Client(event_hooks=hooks("llm"), timeout=httpx.Timeout(10, connect=5),
                                      limits=httpx.Limits(max_keepalive_connections=10, keepalive_expiry=150))
             _client = OpenAI(http_client=transport, timeout=10, max_retries=0)
             atexit.register(_client.close)

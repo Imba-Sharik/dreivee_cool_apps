@@ -1,0 +1,25 @@
+services:
+  backend:
+    environment:
+      DRIVEE_AI_LIVE_EGRESS: "1"
+      DRIVEE_QA_MANUAL_VOICE: "1"
+      DRIVEE_AI_BUDGET_REQUIRED: "1"
+      DRIVEE_VOICE_WARMUP: "0"
+      HTTPS_PROXY: http://voice-egress:8080
+      HTTP_PROXY: ""
+      ALL_PROXY: ""
+      NO_PROXY: localhost,127.0.0.1,backend,postgres,redis
+  voice-egress:
+    image: drivee-copilot-backend
+    pull_policy: never
+    entrypoint: ["python", "-B", "/qa-egress.py"]
+    networks:
+      - default
+      - voice-out
+    volumes:
+      - ./stage-05-01-egress.py:/qa-egress.py:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+networks:
+  voice-out: {}

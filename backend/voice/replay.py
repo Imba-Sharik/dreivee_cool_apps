@@ -59,13 +59,16 @@ def replay_order(row):
     key = str(row["order_id"])
     fare = int(row["passenger_price"])
     suggested = int(row["recommended_price"] or fare)
+    trip_seconds = int(row["trip_duration_s"])
+    if fare <= 0 or suggested < 0 or trip_seconds <= 0:
+        raise ValueError("Цена и длительность поездки должны быть положительными.")
     return {
         "id": key, "passenger": f"Заказ №{key}", "pickup": f'Зона {row["from_zone"]}',
         "destination": f'Зона {row["to_zone"]}', "meeting": f'Подача в зоне {row["from_zone"]}',
         "pickup_area": row["from_zone"], "dropoff_area": row["to_zone"],
         "pickup_point": None, "dropoff_point": None,
         "fare": fare, "suggested_fare": suggested,
-        "counter_limit": order_scoring.counter_limit(fare, suggested), "trip_minutes": max(1, ceil(int(row["trip_duration_s"]) / 60)),
+        "counter_limit": order_scoring.counter_limit(fare, suggested), "trip_minutes": ceil(trip_seconds / 60),
     }
 
 
@@ -89,7 +92,10 @@ def archive_slice(shift_id, start_text, end_text):
             SELECT order_id, created_ts, from_zone, to_zone, passenger_price, recommended_price, trip_duration_s
             FROM drivee_data.orders WHERE order_id = ANY(%s)
         """, [sorted(ids)]):
-            orders[str(row["order_id"])] = ((row["created_ts"] - start).total_seconds(), replay_order(row))
+            try:
+                orders[str(row["order_id"])] = ((row["created_ts"] - start).total_seconds(), replay_order(row))
+            except (TypeError, ValueError):
+                continue
     meta = {"shift_id": shift_id, "start": start_text, "end": end_text}
     return meta, orders, frames, [stamp for stamp, _ in frames], notices
 
@@ -110,7 +116,10 @@ def load(folder):
     orders = {}
     for row in rows("orders.csv"):
         key = row["order_id"]
-        orders[key] = (seconds(row["created_ts"]), replay_order(row))
+        try:
+            orders[key] = (seconds(row["created_ts"]), replay_order(row))
+        except (TypeError, ValueError):
+            continue
     frames = []
     for row in rows("feed_snapshots.csv"):
         ids = row["order_ids"].split(";") if row["order_ids"] else []

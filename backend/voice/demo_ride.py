@@ -58,6 +58,11 @@ def recommendation_options(state, cmd, origin, on_route, enroute_order, destinat
                             rubles_per_hour=round(hourly, 2))
     if not choices and missing_coordinates:
         return {}, "Не могу проверить, какие заказы по пути: в данных не хватает координат подачи или высадки."
+    if not choices and mode.get("work_area") and any(
+        str(orders[key].get(field, "")).isdecimal()
+        for key in candidates for field in ("pickup_area", "dropoff_area")
+    ):
+        return {}, "Не могу сопоставить район с числовыми зонами этой смены. Заказ можно выбрать вручную."
     return choices, "Подходящих заказов пока нет."
 
 

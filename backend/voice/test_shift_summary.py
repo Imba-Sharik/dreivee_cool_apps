@@ -2,7 +2,7 @@ from datetime import datetime
 from unittest.mock import patch
 from uuid import uuid4
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 from .demo_api import run_demo
 from .demo_intent import local_intent
@@ -43,20 +43,19 @@ class ShiftSummaryTests(TestCase):
             self.assertFalse(result["state"]["earnings"]["enabled"])
             self.assertEqual(result["state"]["stage"], "completed")
 
-    def test_archive_summary_uses_whole_shift_totals_without_starting_earnings_mode(self):
+    @override_settings(DRIVEE_PUBLIC_ARCHIVE_SHIFT_IDS={"70736"})
+    def test_archive_summary_uses_only_completed_replay_trips(self):
         metadata = {"shift_id": 70736, "driver_id": 1126, "start": "2025-12-01 07:00:00",
                     "end": "2025-12-01 08:00:00", "rides": 2, "earnings": 1000}
-        with (patch("voice.replay.archive_shift", return_value=metadata),
-              patch("voice.shift_summary.archived_idle", return_value=1800)):
+        with patch("voice.replay.archive_shift", return_value=metadata) as archive:
             opened = self.client.post("/api/demo/replay/").json()
             response = self.client.post("/api/voice/answer/", {
                 "transcript": "Подведи итоги смены",
                 "demo": {"session": opened["session"], "request_id": str(uuid4()),
-                         "revision": opened["state"]["revision"], "driver_id": 1126},
+                         "revision": opened["state"]["revision"]},
             }, content_type="application/json").json()
-        self.assertIn("1000 рублей, 2 поездки", response["answer"])
-        self.assertIn("примерно 30 минут, включая возможные перерывы", response["answer"])
-        self.assertIn("проверь спрос в соседнем районе", response["answer"])
+        archive.assert_not_called()
+        self.assertIn("0 рублей, 0 поездок", response["answer"])
         self.assertFalse(response["state"]["earnings"]["configuring"])
 
     def test_archive_estimate_merges_overlaps_and_requires_complete_history(self):

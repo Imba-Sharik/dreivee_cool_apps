@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from uuid import uuid4
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 
 
@@ -141,12 +141,14 @@ class ReplayTests(TestCase):
                 self.assertEqual(advice(26).status_code, 204)
                 self.assertEqual(advice(29).json()["order"], "101")
                 self.assertIsNone(command(action="earnings_step")["state"]["earnings"]["offer"])
-                for phrase in ("Начинай работать", "От 500"):
+                # Zone 29 matches order 101, but its 450 ₽ fare only allows up to 517 ₽.
+                for phrase in ("Начинай работать", "От 525"):
                     configured = self.client.post("/api/voice/answer/",
                         {"demo": {**context, "request_id": str(uuid4())}, "transcript": phrase},
                         content_type="application/json").json()
                     context["revision"] = configured["state"]["revision"]
                 self.assertTrue(configured["state"]["earnings"]["enabled"])
+                self.assertIsNone(command(action="earnings_step", destination_zone=26)["state"]["earnings"]["offer"])
                 self.assertIsNone(command(action="earnings_step", destination_zone=29)["state"]["earnings"]["offer"])
                 offer = command(action="earnings_step", destination_zone=28)
                 self.assertEqual(offer["state"]["earnings"]["offer"], {"order": "102", "price": 525})
@@ -222,7 +224,10 @@ class ReplayTests(TestCase):
     def test_final_upload_restores_city_only_and_filters_outside_notice(self):
         profile = uuid4()
         from .models import DemoDriverPreferences
-        DemoDriverPreferences.objects.create(pk=profile, conditions={"city_only": True})
+        from .session_access import browser_owner, preference_key
+        opened = self.client.put(f"/api/demo/feed/{uuid4()}/")
+        owner = browser_owner(opened.wsgi_request)
+        DemoDriverPreferences.objects.create(pk=preference_key(owner, profile), conditions={"city_only": True})
         with TemporaryDirectory() as folder:
             write_replay_files(folder)
             uploads = {file.stem: SimpleUploadedFile(file.name, file.read_bytes().replace(b",21,28,", b",21,other,"))
@@ -322,15 +327,15 @@ class ReplayTests(TestCase):
                                          content_type="application/json").json()["state"]
             else:
                 state = self.client.put(f"/api/demo/feed/{session}/").json()["state"]
-            context = {"session": session, "request_id": uuid4(), "revision": state["revision"]}
             for facts in (None, [], [RagFact(None, "Спектакль", "Театр", "", "", None, None, None, 1)]):
                 with self.subTest(shift=shift, facts=facts), patch("voice.demo_api.rag_service.retrieve", return_value=facts) as search, patch("voice.demo_api.datetime") as clock:
                     clock.now.return_value = datetime(2026, 12, 1, 12, tzinfo=YAKUTSK)
-                    reply = run_demo(context, transcript="Какие события сегодня")
+                    reply = run_demo({"session": session, "request_id": uuid4(), "revision": state["revision"]},
+                                     transcript="Какие события сегодня")
                     if facts:
                         self.assertEqual(reply["answer"], "Спектакль — Театр")
                     elif shift:
-                        self.assertIn("Пример из демо", reply["answer"])
+                        self.assertIn("известных к моменту", reply["answer"])
                     else:
                         self.assertIn("ЯСИА на 01.12.2026", reply["answer"])
                         self.assertIn("440Гц", reply["answer"])
@@ -354,12 +359,14 @@ class ReplayTests(TestCase):
         with patch("voice.replay.archive_shift", return_value=None):
             self.assertEqual(self.client.post("/api/demo/replay/", {"shift_id": 9999999}).status_code, 404)
 
+    @override_settings(DRIVEE_PUBLIC_ARCHIVE_SHIFT_IDS={"1"})
     def test_lookup_and_open_shift_outside_curated_catalog(self):
         meta = dict(shift_id=1, driver_id=592, start="2025-12-05 18:06:26", end="2025-12-05 23:51:46",
                     preview_end="2025-12-05 18:16:26", rides=8, earnings=3230)
         with patch("voice.replay.archive_shift", return_value=meta) as lookup:
             response = self.client.get("/api/demo/replay/", {"shift_id": "1"})
-            self.assertEqual(response.json(), {**meta, "preview_start": meta["start"]})
+            self.assertEqual(response.json(), {key: meta[key] for key in ("shift_id", "start", "end", "preview_end")} |
+                             {"preview_start": meta["start"]})
             lookup.assert_called_once_with(1)
             with patch("voice.replay.archive_slice", return_value=({**meta, "end": meta["preview_end"]}, {}, [], [], [])):
                 opened = self.client.post("/api/demo/replay/", {"shift_id": 1})
@@ -368,6 +375,7 @@ class ReplayTests(TestCase):
                 self.assertEqual((shift["shift_id"], shift["end"]), (1, meta["preview_end"]))
                 self.assertEqual(self.client.get(f'/api/demo/replay/{opened.json()["session"]}/').status_code, 200)
 
+    @override_settings(DRIVEE_PUBLIC_ARCHIVE_SHIFT_IDS={"999999"})
     def test_shift_lookup_reports_missing_unavailable_and_invalid_separately(self):
         from voice.replay import ArchiveUnavailable
 
@@ -623,9 +631,10 @@ class ReplayVoiceCommandsTests(TestCase):
         self.turn("Пропусти оценку")
         self.assertIn(" 1000 ₽", self.turn("Сколько я заработал за смену?"))
 
-    def test_existing_shift_uses_its_archive_total_including_zero(self):
-        with patch("voice.replay.archive_shift", return_value={"earnings": 0}) as lookup, patch("voice.demo_api.reply_for_driver") as driver_history:
-            self.assertEqual(self.turn("Сколько я заработал?", driver_id=141), "За всю смену №70736 заработок составил 0 ₽.")
-            self.assertEqual(self.turn("Покажи мой заработок за выбранную смену"), "За всю смену №70736 заработок составил 0 ₽.")
-            lookup.assert_called_once_with(70736)
+    @override_settings(DRIVEE_PUBLIC_ARCHIVE_SHIFT_IDS={"70736"})
+    def test_existing_shift_does_not_expose_archived_totals(self):
+        with patch("voice.replay.archive_shift", return_value={"earnings": 9999}) as lookup, patch("voice.demo_api.reply_for_driver") as driver_history:
+            self.assertEqual(self.turn("Сколько я заработал?"), "За завершённые поездки в демофрагменте — 0 ₽.")
+            self.assertEqual(self.turn("Покажи мой заработок за выбранную смену"), "За завершённые поездки в демофрагменте — 0 ₽.")
+            lookup.assert_not_called()
             driver_history.assert_not_called()
