@@ -9,6 +9,7 @@ import httpx
 import av
 from asgiref.sync import sync_to_async
 
+from .ai_budget import BudgetDenied, hooks
 from .overlap import RATE, decoded_mono
 
 
@@ -19,6 +20,7 @@ VOSK_MODEL = "vosk-model-small-ru-0.22"
 
 # Shared by the synchronous Django views in each worker.
 client = httpx.Client(
+    event_hooks=hooks("stt"),
     timeout=httpx.Timeout(30, connect=5),
     limits=httpx.Limits(max_keepalive_connections=10, keepalive_expiry=150),
 )
@@ -89,8 +91,8 @@ def warm_transcription():
         if perf_counter() - last_activity < 60:
             return
         last_activity = perf_counter()
-        client.get(MODEL_URL, headers={"Authorization": f"Bearer {key}"}, timeout=4)
-    except httpx.HTTPError:
+        client.get(os.getenv("GROQ_STT_MODEL_URL", MODEL_URL), headers={"Authorization": f"Bearer {key}"}, timeout=4)
+    except (httpx.HTTPError, httpx.InvalidURL):
         pass
     finally:
         warmup_lock.release()
@@ -114,12 +116,14 @@ def transcribe(audio, filename):
     started = perf_counter()
     try:
         response = client.post(
-            STT_URL,
+            os.getenv("GROQ_STT_URL", STT_URL),
             files={"file": (filename, audio)},
             follow_redirects=False,
             **request,
         )
-    except httpx.HTTPError:
+    except BudgetDenied as exc:
+        raise TranscriptionUnavailable("Speech recognition is unavailable.") from exc
+    except (httpx.HTTPError, httpx.InvalidURL):
         raise TranscriptionError("Could not reach Groq.") from None
 
     last_activity = perf_counter()
