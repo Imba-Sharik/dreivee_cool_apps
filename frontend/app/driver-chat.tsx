@@ -39,13 +39,20 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
   endConversation: (timing?: VoiceTiming) => Promise<void>,
   setSmartStatus: (enabled: boolean, state?: { work_state?: Ride["workState"]; stage: Ride["stage"] }, answer?: string) => void) {
   const [turns, setTurns] = useState<Turn[]>([]);
-  const pending = useRef(false);
+  const pending = useRef<{ done: Promise<void>; interrupted: boolean } | null>(null);
+  function interrupt() {
+    if (pending.current) pending.current.interrupted = true;
+    stop();
+    return pending.current?.done;
+  }
   const voiceRequest = useRef<AbortController | null>(null);
   useEffect(() => () => voiceRequest.current?.abort(), []);
   async function send(text: string, capturedContext = ride.context(), timing?: VoiceTiming, speechOverlap = false) {
     const question = text.trim();
     if (!question || pending.current) return timing?.finish("cancelled");
-    pending.current = true;
+    let complete!: () => void;
+    const request = { done: new Promise<void>(resolve => { complete = resolve; }), interrupted: false };
+    pending.current = request;
     const voiceSession = session.current;
     const controller = active ? new AbortController() : null;
     if (controller) voiceRequest.current = controller;
@@ -72,7 +79,7 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
         ...(speechOverlap && { speech_overlap: true }) }, history };
       const requestConfig = { baseURL: apiOrigin, withCredentials: true };
       const result = voiceActive() ? await streamAnswer(apiOrigin, payload, phrase => {
-        if (!voiceActive() || prefix || !phrase) return;
+        if (!voiceActive() || request.interrupted || prefix || !phrase) return;
         cancelCue?.();
         prefix = phrase;
         timing?.answerReady();
@@ -109,11 +116,16 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
       }
     } finally {
       cancelCue?.();
-      pending.current = false;
+      pending.current = null;
       if (voiceRequest.current === controller) voiceRequest.current = null;
+      complete();
     }
     setTurns(previous => previous.map(turn => turn.reply === undefined && turn.sentAt === sentAt
       ? { ...turn, reply, speech, clipUrl, failed: !speech, repliedAt: Date.now() } : turn));
+    if (request.interrupted) {
+      finishSpeech?.("");
+      return;
+    }
     if (shouldEnd && voiceActive()) {
       finishSpeech?.("");
       void endConversation(timing);
@@ -151,7 +163,7 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
     const now = Date.now();
     setTurns(previous => [...previous, { question: "", sentAt: now, reply: text, speech, clipUrl, repliedAt: now }]);
   }
-  return { turns, send, announce, cancelVoice: () => voiceRequest.current?.abort(),
+  return { turns, send, announce, interrupt, cancelVoice: () => voiceRequest.current?.abort(),
     stage: ride.stage, tripPrompt: ride.tripPrompt, notified: ride.notified, draftMessage: ride.draft };
 }
 

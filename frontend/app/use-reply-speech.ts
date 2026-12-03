@@ -1,11 +1,12 @@
 "use client";
 
-import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { playSpeech, prepareSpeechPlayer, StaleSpeech, SynthesisError, type SynthesisMilestone } from "./play-speech";
 import type { VoiceTiming } from "./voice-timing";
 import type { DemoLogEntryWriter } from "./demo-log";
 import preloadClips from "../public/voice/preload.json";
+import preparedReplies from "../public/voice/mode-replies.json";
 import { scheduleWaitCue } from "./wait-cue";
 
 function trackSpeechLevel(audio: HTMLAudioElement, context: AudioContext | null, workspace: HTMLElement | null) {
@@ -61,7 +62,9 @@ function trackSpeechLevel(audio: HTMLAudioElement, context: AudioContext | null,
 }
 
 export function useReplySpeech(apiOrigin: string, workspace: RefObject<HTMLElement | null>,
-  recommendationCurrent: (id: string) => boolean) {
+  recommendationCurrent: (id: string) => boolean, duplex: boolean) {
+  const duplexEnabled = useEffectEvent(() => duplex);
+  const playingText = useRef("");
   const current = useRef<AbortController | null>(null);
   const player = useRef<HTMLAudioElement | null>(null);
   const warmed = useRef(false);
@@ -84,6 +87,7 @@ export function useReplySpeech(apiOrigin: string, workspace: RefObject<HTMLEleme
   }, []);
 
   const stop = useCallback(() => {
+    playingText.current = "";
     cancelCue.current?.();
     cancelCue.current = null;
     current.current?.abort();
@@ -154,20 +158,21 @@ export function useReplySpeech(apiOrigin: string, workspace: RefObject<HTMLEleme
     try {
       if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
           (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) {
-        // Leave any calling React effect before synchronously releasing both microphone hooks.
+        // Commit the conversation mode before choosing the mobile audio route.
         await Promise.resolve();
         signal.throwIfAborted();
         flushSync(() => setMobilePlayback(true));
         const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
         const previousType = session?.type;
+        const route = duplexEnabled() ? "play-and-record" : "playback";
         signal.addEventListener("abort", () => {
-          if (session && previousType && session.type === "playback") {
+          if (session && previousType && session.type === route) {
             try { session.type = previousType; } catch { /* Browser manages the route. */ }
           }
           setMobilePlayback(false);
         }, { once: true });
         if (session) {
-          try { session.type = "playback"; } catch { /* Releasing the microphone still allows media playback. */ }
+          try { session.type = route; } catch { /* Browser manages the route. */ }
         }
       }
       const audio = player.current ??= new Audio();
@@ -192,12 +197,33 @@ export function useReplySpeech(apiOrigin: string, workspace: RefObject<HTMLEleme
               freshnessRecorded = true;
               log.freshness(true);
             }
+            playingText.current = spoken;
             stopMeter?.();
             stopMeter = trackSpeechLevel(audio, cueContext.current, workspace.current);
             if (beforePlay) setSpeaking(true);
             timing?.finish("playing", source);
           }, chunks.length === 1 ? clip : undefined, beforePlay, validate, observe);
           if (playbackStart !== undefined) log?.spoken(spoken, playbackStart, `${partIndex}:${chunkIndex}`);
+        }
+      }
+      if (!clipUrl && !remainder && !beforePlay) {
+        const { passenger_confirmed, auto_offer_enabled, trip_started, order_selected, bid_limit,
+          waiting_for_minimum, waiting_for_passenger } = preparedReplies;
+        const prefix = [passenger_confirmed, auto_offer_enabled, trip_started, order_selected, bid_limit,
+          waiting_for_minimum].find(clip => text.startsWith(clip.text + " "));
+        if (prefix) {
+          const first = speak(prefix.text, 0, undefined, prefix.url);
+          await Promise.all([first, speak(text.slice(prefix.text.length).trim(), 1, first)]);
+          if (started) log?.playback("completed", ttsPhases);
+          return started;
+        }
+        const suffix = " " + waiting_for_passenger.text;
+        if (/^(?:Откликнулась за|Предложила|Отклик на|Ставка на) /u.test(text) && text.endsWith(suffix)) {
+          const first = speak(waiting_for_passenger.text, 0, undefined, waiting_for_passenger.url);
+          const confirmation = text.slice(0, -suffix.length).replace(/^Откликнулась за /u, "Отклик за ");
+          await Promise.all([first, speak(confirmation, 1, first)]);
+          if (started) log?.playback("completed", ttsPhases);
+          return started;
         }
       }
       const first = speak(text, 0, undefined, clipUrl);
@@ -220,6 +246,7 @@ export function useReplySpeech(apiOrigin: string, workspace: RefObject<HTMLEleme
       window.clearTimeout(timeout);
       controller.abort();
       if (current.current === controller) {
+        playingText.current = "";
         current.current = null;
         setSpeaking(false);
       }
@@ -227,5 +254,5 @@ export function useReplySpeech(apiOrigin: string, workspace: RefObject<HTMLEleme
     return started;
   }
 
-  return { prepare, play, stop, waitingCue, speaking, mobilePlayback, speechError, audioContext: cueContext };
+  return { prepare, play, stop, waitingCue, speaking, playingText, mobilePlayback, speechError, audioContext: cueContext };
 }

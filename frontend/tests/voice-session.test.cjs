@@ -26,7 +26,8 @@ async function setup(t, options = {}) {
   t.after(async () => { await page.close(); assert.deepEqual(errors, []); });
   page.setDefaultTimeout(6000);
   page.setDefaultNavigationTimeout(30000);
-  await page.addInitScript(({ slowPermission, denied, holdSpeech, realPlayer, cabinBackground, mobileAudio }) => {
+  await page.addInitScript(({ slowPermission, denied, holdSpeech, realPlayer, cabinBackground, mobileAudio, disableBargeIn }) => {
+    if (disableBargeIn) localStorage.setItem("drive-barge-in", "0");
     if (mobileAudio) Object.defineProperty(navigator, "audioSession", { value: { type: "auto" } });
     window.tracks = [];
     window.requests = 0;
@@ -271,6 +272,75 @@ test("voice starts on the first SSE phrase and speaks the remainder once", async
   await page.evaluate(() => window.firstPlayer.onended());
   await page.waitForFunction(() => window.playback === window.firstPlayer && window.playback.src !== window.firstSource);
   assert.deepEqual(await page.evaluate(() => window.spoken), ["Я рядом.", "Жду."]);
+});
+
+test("prepared reply plays its local prefix and synthesizes only the continuation", async t => {
+  const page = await setup(t, { holdSpeech: true });
+  const { auto_offer_enabled: clip } = require("../public/voice/mode-replies.json");
+  const continuation = "Лимит подачи пять минут.";
+  await page.evaluate(({ text, continuation }) => {
+    const original = window.fetch.bind(window);
+    window.synthesized = [];
+    window.fetch = (url, options) => {
+      if (String(url).includes("/voice/answer/")) {
+        return Promise.resolve(Response.json({ status: "ok", answer: text + " " + continuation }));
+      }
+      if (String(url).includes("/voice/synthesize/")) {
+        window.synthesized.push(JSON.parse(options.body).text);
+      }
+      return original(url, options);
+    };
+  }, { text: clip.text, continuation });
+
+  const question = page.getByRole("textbox", { name: "Сообщение водителя" });
+  await question.fill("Какие настройки включены?");
+  await question.press("Enter");
+  await page.waitForFunction(url => window.playback?.src === url, clip.url);
+  await page.evaluate(() => window.playback.onended());
+  await page.waitForFunction(() => window.playback?.src.startsWith("blob:"));
+  assert.deepEqual(await page.evaluate(() => window.synthesized), [continuation]);
+});
+
+test("interrupting a streaming answer keeps the next command and suppresses the late reply", async t => {
+  const page = await setup(t, { holdSpeech: true });
+  let uploaded;
+  const capture = new Promise(resolve => { uploaded = resolve; });
+  await page.route("**/api/voice/transcribe/**", route => {
+    uploaded();
+    return route.fulfill({ json: { transcript: "Начинаем поездку", model: "test", stt_latency_ms: 1 } });
+  });
+  await page.evaluate(() => {
+    const original = window.fetch.bind(window);
+    window.commands = [];
+    window.spoken = [];
+    window.fetch = (url, options) => {
+      if (String(url).includes("/voice/synthesize/")) window.spoken.push(JSON.parse(options.body).text);
+      if (!String(url).includes("/voice/answer/")) return original(url, options);
+      window.commands.push(JSON.parse(options.body).transcript);
+      if (window.commands.length > 1) return Promise.resolve(Response.json({ status: "ok", answer: "Начали поездку." }));
+      const encoder = new TextEncoder();
+      return Promise.resolve(new Response(new ReadableStream({ start(controller) {
+        controller.enqueue(encoder.encode('event: speech\ndata: {"text":"Вы на месте."}\n\n'));
+        window.completeAnswer = () => {
+          controller.enqueue(encoder.encode('event: answer\ndata: {"status":"ok","answer":"Поздний ответ.","end_conversation":true}\n\n'));
+          controller.close();
+        };
+      } }), { headers: { "Content-Type": "text/event-stream" } }));
+    };
+  });
+  const input = page.getByRole("textbox", { name: "Сообщение водителя" });
+  await input.fill("Я на месте");
+  await input.press("Enter");
+  await page.waitForFunction(() => window.playback && window.level);
+  await page.waitForTimeout(400);
+  await page.evaluate(() => { window.level.value = 0.4; });
+  await page.waitForFunction(() => !window.playback, undefined, { timeout: 1200 });
+  await page.evaluate(() => { window.level.value = 0; });
+  await Promise.race([capture, page.waitForTimeout(6000).then(() => { throw new Error("Missing interruption recording"); })]);
+  await page.evaluate(() => window.completeAnswer());
+  await page.waitForFunction(() => window.spoken.length === 2);
+  assert.deepEqual(await page.evaluate(() => window.commands), ["Я на месте", "Начинаем поездку"]);
+  assert.deepEqual(await page.evaluate(() => window.spoken), ["Вы на месте.", "Начали поездку."]);
 });
 
 test("MP3 plays before the stream ends and closing voice cancels the download", async t => {
@@ -1234,8 +1304,41 @@ test("ending voice allows text-only chat and reloading never restarts the mic", 
   assert.equal(uploads, 0);
 });
 
-test("mobile replies release the microphone and automatically listen for the next command", async t => {
+test("mobile can interrupt a spoken reply, discard its echo and accept the next command once", async t => {
   const page = await setup(t, { startOnMap: true, waitForAvatar: true, mobileAudio: true, holdSpeech: true });
+  let transcript = "Где спрос?";
+  const commands = [];
+  await page.route("**/api/voice/transcribe/**", route =>
+    route.fulfill({ json: { transcript, model: "test", stt_latency_ms: 1 } }));
+  await page.route("**/api/voice/answer/**", route => {
+    const data = route.request().postDataJSON();
+    commands.push(data.transcript);
+    return route.fulfill({ json: { status: "ok", answer: "Можно ехать в центр." } });
+  });
+  await page.locator(".assistant-entry").click();
+  async function interrupt() {
+    await page.waitForFunction(() => window.playback && window.level && navigator.audioSession.type === "play-and-record");
+    await page.waitForTimeout(400);
+    await page.evaluate(() => { window.level.value = 0.4; });
+    await page.waitForFunction(() => !window.playback, undefined, { timeout: 1000 });
+    await page.waitForTimeout(350);
+    await page.evaluate(() => { window.level.value = 0; });
+  }
+  await interrupt();
+  await page.waitForFunction(() => window.playback);
+  transcript = "Ехать в центр";
+  await interrupt();
+  await page.getByText("Слушаю вас", { exact: true }).waitFor();
+  await page.waitForTimeout(1300);
+  assert.deepEqual(commands, ["Где спрос?"]);
+  transcript = "Сколько я заработал?";
+  await speak(page);
+  await page.waitForFunction(() => window.playback);
+  assert.deepEqual(commands, ["Где спрос?", "Сколько я заработал?"]);
+});
+
+test("mobile replies release the microphone and automatically listen for the next command", async t => {
+  const page = await setup(t, { startOnMap: true, waitForAvatar: true, mobileAudio: true, holdSpeech: true, disableBargeIn: true });
   await page.route("**/api/voice/transcribe/**", route =>
     route.fulfill({ json: { transcript: "Где спрос?", model: "test", stt_latency_ms: 1 } }));
   await page.locator(".assistant-entry").click();

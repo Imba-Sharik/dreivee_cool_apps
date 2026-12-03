@@ -30,5 +30,33 @@
   "route_unavailable": {
     "text": "Поиск по пути доступен между поездками в демо на главной.",
     "url": "/voice/a984c0f194810ff855a0987e.mp3"
+  },
+  "passenger_confirmed": {
+    "text": "Пассажир подтвердил.",
+    "url": "/voice/373158e0dd7bc45dccfcede5.mp3"
+  },
+  "auto_offer_enabled": {
+    "text": "Автоотклик включён.",
+    "url": "/voice/f7d23e17df057bb46cb7777d.mp3"
+  },
+  "waiting_for_passenger": {
+    "text": "Ждём пассажира.",
+    "url": "/voice/8489352b0794ecf954905ea3.mp3"
+  },
+  "trip_started": {
+    "text": "Поездка началась.",
+    "url": "/voice/2e28857643cd5de4d7fe9b2a.mp3"
+  },
+  "order_selected": {
+    "text": "Выбрала заказ.",
+    "url": "/voice/52c1f33438449e43fd3367c1.mp3"
+  },
+  "bid_limit": {
+    "text": "Ставка выше лимита.",
+    "url": "/voice/9750c2f616a73e4386013422.mp3"
+  },
+  "waiting_for_minimum": {
+    "text": "Жду ваш минимум.",
+    "url": "/voice/845df037b4d13a7e9104c63f.mp3"
   }
 }

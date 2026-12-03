@@ -7,6 +7,12 @@ export function addressedCommand(transcript: string): string | undefined {
   return /[\p{L}\p{N}]/u.test(command) ? command : undefined;
 }
 
+export function repeatsPlayback(transcript: string, playback: string) {
+  const words = (text: string) => text.toLowerCase().replaceAll("ё", "е").match(/[\p{L}\p{N}]+/gu)?.join(" ") ?? "";
+  const heard = words(transcript);
+  return Boolean(heard && (" " + words(playback) + " ").includes(" " + heard + " "));
+}
+
 // Use the quieter fifth of the last second to estimate background between syllables.
 // The recorder still buffers the beginning of the phrase while onset is being checked.
 export function createCabinSpeechGate() {

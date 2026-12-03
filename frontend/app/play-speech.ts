@@ -104,8 +104,6 @@ export async function playSpeech(audio: HTMLAudioElement, apiOrigin: string, tex
   });
   observe?.("headers");
   if (!response.ok || !response.body) throw new SynthesisError("Speech synthesis failed");
-  await previous;
-  signal.throwIfAborted();
 
   const source = typeof MediaSource !== "undefined" && MediaSource.isTypeSupported(mp3) ? new MediaSource() : null;
   let first = true;
@@ -122,6 +120,10 @@ export async function playSpeech(audio: HTMLAudioElement, apiOrigin: string, tex
     headers: { "Content-Type": response.headers.get("Content-Type") ?? mp3 },
   }).blob();
   if (audioData instanceof Blob && !audioData.size) throw new SynthesisError("Empty speech synthesis response");
+  await previous;
+  signal.throwIfAborted();
+  await previous;
+  signal.throwIfAborted();
   const url = URL.createObjectURL(audioData);
   try {
     if (!source && beforePlay && !await beforePlay(signal)) return;
