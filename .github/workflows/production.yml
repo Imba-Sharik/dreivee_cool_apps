@@ -21,6 +21,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Test deployment disk checks and image retention
+        run: bash infra/test-deploy.sh
+
       - name: Audit npm dependencies
         run: docker run --rm -v "$PWD/frontend:/app:ro" -w /app node:22-bookworm-slim npm audit
 
