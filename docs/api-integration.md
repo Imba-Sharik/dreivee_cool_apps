@@ -49,22 +49,20 @@ npm --prefix frontend run api:generate
 - Django проверяет и применяет команду. Fish Audio озвучивает динамические ответы. Частые подтверждения воспроизводятся из подготовленного аудио.
 - Один WebSocket сессии передаёт события симулятора и аудио между Django и браузером. Kubb и TanStack Query обслуживают REST-операции. Фронтенд использует браузерные аудио-API и работает без Vercel AI SDK. Владение состоянием, восстановление соединения и временные метки описаны в [архитектуре MVP](architecture.md).
 
-## Проверка Groq STT из Django
+## Проверка распознавания речи из Django
 
 Фронтенд записывает реплику через MediaRecorder и после остановки отправляет файл в поле `audio` запроса `multipart/form-data` на `POST /api/voice/transcribe/`. Django принимает записи до 10 МиБ и возвращает `transcript`, `model` и `stt_latency_ms`. В браузере микрофон работает на HTTPS или localhost.
 
-Добавь `GROQ_API_KEY` в корневой `.env`. Подготовь короткую запись на русском в WAV.
+Локальный Compose по умолчанию использует Vosk с русской моделью `vosk-model-small-ru-0.22`. Модель входит в локальный образ Django, ключ для распознавания не нужен. Для проверки подготовь короткую запись на русском в WAV.
 
 Из корня проекта выполни:
 
 ```sh
 docker compose up -d --build --wait
-docker compose cp command.wav backend:/tmp/command.wav
-docker compose exec -T backend python -m django check_groq_stt /tmp/command.wav --output /tmp/groq-stt-result.json
-docker compose cp backend:/tmp/groq-stt-result.json ./groq-stt-result.json
+curl -F audio=@command.wav http://localhost/api/voice/transcribe/
 ```
 
-В JSON сохраняются модель Whisper Large V3 Turbo, финальный транскрипт и `stt_latency_ms` от начала HTTP-запроса до получения ответа, включая загрузку файла. [Протокол Groq STT](https://console.groq.com/docs/speech-to-text)
+Для сравнения с прежним распознаванием на локальном стенде задай `STT_PROVIDER=groq` и `GROQ_API_KEY` в `.env`, затем пересоздай бэкенд. Production по умолчанию использует Groq. `stt_latency_ms` показывает время работы распознавания на стороне Django, включая декодирование для Vosk или запрос к Groq.
 
 ## Текстовый ответ голосового помощника
 
