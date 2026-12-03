@@ -1,6 +1,8 @@
 const assert = require("node:assert/strict");
-const { readFileSync, writeFileSync } = require("node:fs");
-const { join } = require("node:path");
+const { createHash, randomUUID } = require("node:crypto");
+const { execFileSync } = require("node:child_process");
+const { mkdirSync, readFileSync, writeFileSync } = require("node:fs");
+const { join, relative } = require("node:path");
 const { test } = require("node:test");
 const { chromium } = require("playwright");
 const ts = require("typescript");
@@ -14,6 +16,47 @@ const multiOrder = process.env.VOICE_QA_MULTI === "1";
 const wordBid = process.env.VOICE_QA_WORD_BID === "1";
 const output = process.env.VOICE_QA_ARTIFACT_DIR || __dirname;
 const stage53 = process.env.VOICE_QA_ARTIFACT_DIR || join(__dirname, "stage-05-03");
+const manifestOutput = process.env.VOICE_QA_MANIFEST_DIR;
+const sha256 = bytes => createHash("sha256").update(bytes).digest("hex");
+
+async function saveRunManifest(download, prepared, state, files, browser) {
+  const started = state.replay.started_at;
+  assert.ok(Number.isFinite(started));
+  const historicalStart = files.feed_snapshots.split("\n")[1].split(",")[0];
+  const historicalEnd = new Date(Date.parse(historicalStart.replace(" ", "T") + "Z") + 600_000)
+    .toISOString().slice(0, 19).replace("T", " ");
+  mkdirSync(manifestOutput, { recursive: true });
+  const packageDir = join(manifestOutput, "package");
+  mkdirSync(packageDir, { recursive: true });
+  const packageHashes = {};
+  for (const [name, csv] of Object.entries(files)) {
+    const filename = name + ".csv";
+    writeFileSync(join(packageDir, filename), csv);
+    packageHashes[filename] = sha256(Buffer.from(csv));
+  }
+  const log = join(manifestOutput, "LEDOROOB_log.csv");
+  await download.saveAs(log);
+  const manifest = {
+    run_id: randomUUID(),
+    session_id: prepared.session,
+    origin: "synthetic_fixture",
+    run_type: "synthetic",
+    app_version: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(),
+    captured_at: new Date().toISOString(),
+    shift_start: historicalStart,
+    shift_end: historicalEnd,
+    real_start: new Date(started * 1000).toISOString().slice(0, -1),
+    browser: { channel: process.env.PLAYWRIGHT_CHANNEL || "msedge", version: browser.version() },
+    device: { platform: process.platform, architecture: process.arch, viewport: "390x844" },
+    providers: { stt: "fixture transcript", llm: "disabled", tts: "fixture MP3" },
+    label_source: null,
+    reviewer: "Codex QA",
+    diagnostics: [relative(manifestOutput, join(output, "mock-final-metrics.json")).replaceAll("\\", "/")],
+    package_sha256: packageHashes,
+    log_sha256: sha256(readFileSync(log)),
+  };
+  writeFileSync(join(manifestOutput, "run-manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
+}
 
 test("final shift recommends twice with microphone active and binds the bid to the audible order",
   { timeout: fullWindow ? 660000 : 60000 }, async () => {
@@ -93,12 +136,17 @@ test("final shift recommends twice with microphone active and binds the bid to t
       writeFileSync(join(stage53, "multi-order-mock.csv"), csv);
       return;
     }
+    // The second recommendation may begin while the first answer is still playing.
+    const secondRecommendation = interruptAdvice
+      ? page.waitForResponse(response => response.url().endsWith("/api/demo/recommendation/") &&
+          response.request().postDataJSON()?.candidate === "102" && response.ok())
+      : null;
+    secondRecommendation?.catch(() => {});
     await recommendation("101");
     await ready();
     for (const [phrase, id] of [["А далеко ехать?", "101"], [wordBid ? "Предложи пятьсот рублей" : "Бери", "102"]]) {
       if (id === "102" && interruptAdvice) {
-        await page.waitForResponse(response => response.url().endsWith("/api/demo/recommendation/") &&
-          response.request().postDataJSON()?.candidate === "102" && response.ok());
+        await secondRecommendation;
         await page.locator('.assistant-entry [data-avatar-state="speaking"]').waitFor();
         const interrupted = page.waitForRequest(request => request.url().endsWith("/api/voice/answer/") &&
           request.postDataJSON()?.transcript === transcript);
@@ -163,9 +211,10 @@ test("final shift recommends twice with microphone active and binds the bid to t
       await page.getByRole("button", { name: "Скачать LEDOROOB_log.csv" }).click();
       const file = await download;
       assert.equal(file.suggestedFilename(), "LEDOROOB_log.csv");
-      await file.saveAs(join(__dirname, "mock-final-at-minute-ten.csv"));
-      assert.match(readFileSync(join(__dirname, "mock-final-at-minute-ten.csv"), "utf8"), /,driver,102,command,,Бери,/u);
-      writeFileSync(join(__dirname, "minute-ten.json"), JSON.stringify({
+      const finalLog = join(output, "mock-final-at-minute-ten.csv");
+      await file.saveAs(finalLog);
+      assert.match(readFileSync(finalLog, "utf8"), /,driver,102,command,,Бери,/u);
+      writeFileSync(join(output, "minute-ten.json"), JSON.stringify({
         before_end_ms: before.snapshot_at_ms - end, observed_end_ms: after.snapshot_at_ms - end,
         filename: file.suggestedFilename(), paidProviderRequests: 0,
       }, null, 2) + "\n");
@@ -175,6 +224,7 @@ test("final shift recommends twice with microphone active and binds the bid to t
         recommendations: rows.filter(row => row.action === "recommend").map(({ order_id, ts, real_ts }) => ({ order_id, ts, real_ts })),
         syntheticEligibleOrders: 2, localSynthesisRequests: syntheses.length, paidProviderRequests: 0,
       }, null, 2) + "\n");
+      const state = manifestOutput ? (await (await page.request.get(stateUrl)).json()).state : null;
       await page.goto(origin + "/logs/");
       await page.getByRole("button", { name: "Скачать LEDOROOB_log.csv" }).waitFor();
       await page.context().setOffline(true);
@@ -183,6 +233,7 @@ test("final shift recommends twice with microphone active and binds the bid to t
       const offlineFile = await offlineDownload;
       assert.equal(offlineFile.suggestedFilename(), "LEDOROOB_log.csv");
       await offlineFile.saveAs(join(output, "mock-final-offline-log.csv"));
+      if (manifestOutput) await saveRunManifest(offlineFile, prepared, state, files, browser);
       assert.match(readFileSync(join(output, "mock-final-offline-log.csv"), "utf8"), /,driver,102,command,,Бери,/u);
     }
   } finally {

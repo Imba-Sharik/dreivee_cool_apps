@@ -1,5 +1,6 @@
 // Start frontend-dev first. Run with npm run test:voice after npx playwright install chromium.
 const assert = require("node:assert/strict");
+const { writeFileSync } = require("node:fs");
 const { before, after, test } = require("node:test");
 const { chromium } = require("playwright");
 
@@ -773,8 +774,16 @@ test("one microphone session recommends, accepts, drives and skips the rating", 
     [/Оценка пропущена/, page.getByRole("article", { name: "Заказ · Иван" })],
   ];
   for (const [confirmation, screen] of stages) {
+    const expectedPhrase = phrases[0];
     const playedBefore = await page.evaluate(() => window.playedSources.length);
-    const [result] = await Promise.all([page.waitForResponse("**/api/voice/answer/**"), speak(page)]);
+    const [result] = await Promise.all([page.waitForResponse("**/api/voice/answer/**"), speak(page)]).catch(async error => {
+      t.diagnostic(JSON.stringify({
+        expectedPhrase,
+        transcribed: phrases[0] !== expectedPhrase,
+        voiceStatus: await page.locator(".map-voice-status").allTextContents(),
+      }));
+      throw error;
+    });
     assert.match(result.headers()["content-type"], /text\/event-stream/);
     const phrase = result.request().postDataJSON().transcript;
     await page.waitForFunction(({ count, phrase, pattern }) => {
@@ -1180,14 +1189,44 @@ async function checkParkRelocation(t, confirmation) {
   await speech;
   assert.equal(await button("Отменить маршрут").count(), 0);
   if (confirmation === "Поехать") {
-    await advice.getByRole("button", { name: confirmation }).click();
+    const tracePath = process.env.VOICE_QA_RELOCATION_TRACE;
+    const responses = [];
+    const observe = response => {
+      if (!new URL(response.url()).pathname.includes("/api/demo/")) return;
+      responses.push(response.json().then(({ state }) => ({
+        path: new URL(response.url()).pathname,
+        method: response.request().method(),
+        status: response.status(),
+        revision: state?.revision,
+        stage: state?.stage,
+        demand: state?.demand,
+        relocation: state?.zone_advice,
+      })).catch(() => ({ status: response.status() })));
+    };
+    if (tracePath) {
+      await page.context().tracing.start({ screenshots: true, snapshots: true });
+      page.on("response", observe);
+    }
+    try {
+      await advice.getByRole("button", { name: confirmation }).click();
+      await button("Отменить маршрут").waitFor();
+      if (tracePath) await page.context().tracing.stop();
+    } catch (error) {
+      if (tracePath) {
+        await page.context().tracing.stop({ path: tracePath + ".zip" });
+        writeFileSync(tracePath + ".json", JSON.stringify(await Promise.all(responses), null, 2));
+      }
+      throw error;
+    } finally {
+      page.off("response", observe);
+    }
   } else {
     await enterAssistant(page);
     const input = page.getByRole("textbox", { name: "Сообщение водителя" });
     await input.fill(confirmation);
     await input.press("Enter");
+    await button("Отменить маршрут").waitFor();
   }
-  await button("Отменить маршрут").waitFor();
   await page.getByText("В район «Центр»", { exact: true }).waitFor();
   await advice.waitFor({ state: "hidden" });
 }
