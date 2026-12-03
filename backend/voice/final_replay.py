@@ -40,11 +40,15 @@ def order_id(value):
 
 def read_rows(upload, columns, parse):
     stream = TextIOWrapper(upload.file, encoding="utf-8-sig", newline="")
-    reader = csv.DictReader(stream)
+    reader = csv.DictReader(stream, strict=True)
     try:
         if not set(columns).issubset(reader.fieldnames or ()):
             raise ValueError("не хватает обязательных столбцов: " + ", ".join(columns))
+        if len(set(reader.fieldnames)) != len(reader.fieldnames):
+            raise ValueError("повторяются заголовки столбцов")
         for row in reader:
+            if None in row or None in row.values():
+                raise ValueError("число полей строки не совпадает с заголовком")
             yield parse(row)
     except (ValueError, TypeError, AttributeError, csv.Error) as exc:
         raise ValidationError(f"{upload.name}, строка {max(1, reader.line_num)}: {exc}") from exc
@@ -55,9 +59,10 @@ def read_rows(upload, columns, parse):
 def parse_frame(row):
     ids = row["order_ids"].split(";") if row["order_ids"] else []
     distances = row["pickup_m"].split(";") if row["pickup_m"] else []
-    return (timestamp(row["ts"]), [(order_id(key), number(distance))
-                                   for key, distance in zip(ids, distances, strict=True)],
-            zone(row["driver_zone"]) if row.get("driver_zone") else None)
+    if len(set(ids)) != len(ids):
+        raise ValueError("заказ повторяется в снимке ленты")
+    entries = [(order_id(key), number(distance)) for key, distance in zip(ids, distances, strict=True)]
+    return timestamp(row["ts"]), entries, zone(row["driver_zone"]) if row.get("driver_zone") else None
 
 
 def parse_notice(row):
