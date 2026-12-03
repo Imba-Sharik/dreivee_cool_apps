@@ -39,6 +39,7 @@ test("exports the required seven CSV columns and measures actual spoken replies"
   const csv = logCsv(log);
   assert.equal(csv.split("\r\n")[0], "ts,speaker,order_id,action,bid,text,real_ts");
   assert.match(csv, /"Подскажи, какой заказ лучше"/);
+  assert.match(csv, /2026-12-01 08:00:00\.950\r\n/);
   assert.match(csv, /"ТЦ «Туймаада»\. Используй ""500"", если подходит\. Подача четыре минуты\."/);
   assert.doesNotMatch(csv, /Метка конца речи неизвестна/);
 });
@@ -49,4 +50,25 @@ test("speed score uses the case thresholds and the measured median", () => {
   for (const [ms, score] of [[1000, 20], [1000.5, 16], [1500, 16], [1501, 12], [2000, 12], [2001, 6], [3000, 6], [3001, 0]]) {
     assert.equal(baseSpeedScore(ms), score);
   }
+});
+
+test("competition CSV expands multi-order speech, filters bids and stops at minute ten", () => {
+  const start = Date.parse("2026-12-04T08:00:00.000Z");
+  const csv = logCsv({
+    competition: true, start, shiftStart: "2025-12-22 07:55:00", shiftEnd: "2025-12-22 08:05:00",
+    entries: [{
+      id: "two-orders",
+      driver: { speaker: "driver", action: "command", order_id: "00101", bid: 500, text: "Бери", real: start + 113 },
+      assistantSegments: [
+        { speaker: "assistant", action: "info", order_id: "00101", order_ids: ["00101", "102"], bid: 500,
+          text: 'Тариф "500", рядом', real: start + 750 },
+        { speaker: "assistant", action: "info", text: "Вне окна", real: start + 600000 },
+      ],
+    }],
+  });
+  assert.deepEqual(csv.trimEnd().split("\r\n").slice(1), [
+    "2025-12-22 07:55:00,driver,00101,command,,Бери,2026-12-04 08:00:00.113",
+    '2025-12-22 07:55:00,assistant,00101,info,500,"Тариф ""500"", рядом",2026-12-04 08:00:00.750',
+    '2025-12-22 07:55:00,assistant,102,info,500,"Тариф ""500"", рядом",2026-12-04 08:00:00.750',
+  ]);
 });

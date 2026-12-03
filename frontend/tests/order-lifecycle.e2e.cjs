@@ -1,5 +1,7 @@
 const assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
+const { readFileSync } = require("node:fs");
+const { join } = require("node:path");
 const { test } = require("node:test");
 const { chromium } = require("playwright");
 
@@ -12,6 +14,7 @@ const stamp = seconds => new Date(Date.UTC(2025, 11, 1, 23, 59, 57, seconds * 10
 
 async function openShift(page, frames, notices = []) {
   const files = {
+    zone_distances: readFileSync(join(__dirname, "../../data/zone_distances.csv"), "utf8").trimEnd().split(/\r?\n/),
     feed_snapshots: ["ts,order_ids,pickup_m", ...frames.map(([at, ids, distance]) => [stamp(at), ids, distance].join(","))],
     smart_notifications: ["sent_ts,order_id,pickup_m,price", ...notices.map(([at, id, meters, fare]) =>
       [stamp(at), id, meters, fare].join(","))],
@@ -77,6 +80,7 @@ test("final CSV keeps independent sources and resolves a submitted bid once", { 
     const [bid, otherBid] = await Promise.all([
       command("bid", latest, bidTerms),
       voice(secondTab, "Предложи 500 рублей", latest, {
+        spoken_order: order, spoken_order_version: latest.order_versions[order],
         shown_notice: order, shown_notice_deadline: latest.orders[order].notification_expires_at_ms,
         displayed_order_versions: latest.order_versions,
       }),

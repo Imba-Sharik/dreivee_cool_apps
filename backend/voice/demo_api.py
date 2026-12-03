@@ -25,6 +25,8 @@ from .rag import service as rag_service
 
 
 class DemoContext(serializers.Serializer):
+    spoken_order = serializers.RegexField(r"^[0-9]+$", max_length=24, required=False)
+    spoken_order_version = serializers.RegexField(r"^[0-9a-f]{24}$", required=False)
     displayed_order_versions = serializers.DictField(
         child=serializers.RegexField(r"^[0-9a-f]{24}$"), required=False,
     )
@@ -101,6 +103,7 @@ class ReplayShift(serializers.Serializer):
     started_at = serializers.FloatField(allow_null=True)
     earnings = serializers.IntegerField(required=False)
     manual_feed_at = serializers.FloatField(required=False)
+    competition = serializers.BooleanField(required=False)
 
 
 class CompletedTrip(serializers.Serializer):
@@ -138,6 +141,7 @@ class DemoSnapshot(serializers.Serializer):
     notification_ids = serializers.ListField(child=serializers.CharField(), required=False)
     smart_order_ids = serializers.ListField(child=serializers.CharField(), required=False)
     feed_ids = serializers.ListField(child=serializers.CharField(), required=False)
+    recorded_sources = serializers.DictField(required=False)
     replay = ReplayShift(required=False)
     replay_ended = serializers.BooleanField(required=False)
     shift_ended_at_ms = serializers.IntegerField(required=False)
@@ -243,6 +247,16 @@ def demo_events(context, cmd=None, transcript=None, history=(), *, streaming=Tru
     if caution and ORDER_VERB.search(normalize(transcript)):
         yield "answer", result(ride, REPEAT, speech=REPEAT)
         return
+    if (transcript and ride.state.get("replay", {}).get("competition") and ride.state["stage"] == "offer"
+            and re.fullmatch(r"(?:а )?(?:далеко ехать|далеко подавать|сколько ехать до пассажира)", normalize(transcript))):
+        key = context.get("spoken_order")
+        if key not in ride.state["visible"] or context.get("spoken_order_version") != recommendation_version(ride.state, key):
+            yield "answer", result(ride, "Озвученный заказ уже недоступен.")
+        else:
+            pickup = order_book(ride.state)[key]["pickup_minutes"]
+            yield "answer", result(ride, f"Подача займёт около {pickup} мин.",
+                                   log_details={"action": "info", "order_id": key})
+        return
     if transcript and agenda.matches_question(normalize(transcript)):
         answer = agenda.answer_question(transcript)
         yield "answer", result(ride, answer["text"], speech=answer["tts_text"])
@@ -288,7 +302,8 @@ def demo_events(context, cmd=None, transcript=None, history=(), *, streaming=Tru
                 turn_state["feed_order_ids"] = context["feed_order_ids"]
             cmd, model_reply = yield from interpret(
                 transcript, turn_state, history,
-                streaming and not caution and not ride.state.get("notification_ids"), context["request_id"],
+                streaming and not caution and not ride.state.get("notification_ids")
+                and not ride.state.get("replay", {}).get("competition"), context["request_id"],
             )
             if model_reply:
                 reply, speech = model_reply["text"], model_reply["tts_text"]
@@ -302,6 +317,16 @@ def demo_events(context, cmd=None, transcript=None, history=(), *, streaming=Tru
         cmd = {**cmd, "action": "request_finish"}
     elif transcript and cmd and cmd["action"] == "confirm_finish" and ride.state.get("trip_prompt") == "finish":
         cmd = {"action": "finish", "order": ride.state["order"]}
+    if (transcript and cmd and ride.state.get("replay", {}).get("competition")
+            and cmd["action"] in ("bid", "accept", "decline") and not cmd.get("order")
+            and ride.state["stage"] == "offer"):
+        key, version = context.get("spoken_order"), context.get("spoken_order_version")
+        if key and version:
+            cmd = {**cmd, "order": key}
+            context = {**context, "order_version": version}
+        elif not context.get("advice_claim"):
+            yield "answer", commit_demo(ride, context, None, "Назови номер заказа или попроси рекомендацию.", None, transcript)
+            return
     notice = ride.state.get("recommended_notice")
     if (transcript and notice and cmd and cmd["action"] in ("bid", "accept")
             and not cmd.get("order") and not cmd.get("expected_fare")):
@@ -888,19 +913,42 @@ def start_replay(request):
     return Response({"session": str(ride.pk), **result(ride, "")}, status=201 if created else 200)
 
 
-@extend_schema(exclude=True)
+class FinalReplayReply(DemoReply):
+    session = serializers.UUIDField()
+
+
+FINAL_UPLOAD_SCHEMA = {
+    "type": "object",
+    "properties": {
+        **{name: {"type": "string", "format": "binary"}
+           for name in ("feed_snapshots", "smart_notifications", "orders", "zone_distances")},
+        "session": {"type": "string", "format": "uuid"},
+        "source_session": {"type": "string", "format": "uuid"},
+        "defer_start": {"type": "boolean", "default": True},
+    },
+    "oneOf": [
+        {"required": ["feed_snapshots", "smart_notifications", "orders", "zone_distances"],
+         "not": {"required": ["source_session"]}},
+        {"required": ["source_session"]},
+    ],
+}
+
+
+@extend_schema(operation_id="prepareFinalReplay", request={"multipart/form-data": FINAL_UPLOAD_SCHEMA},
+               responses={200: FinalReplayReply, 201: FinalReplayReply})
 @api_view(["POST"])
 @parser_classes([MultiPartParser])
 @throttle_classes([DemoThrottle])
 def upload_final_replay(request):
     session = serializers.UUIDField().run_validation(request.data["session"]) if "session" in request.data else uuid4()
-    defer_start = serializers.BooleanField().run_validation(request.data.get("defer_start", False))
+    defer_start = serializers.BooleanField().run_validation(request.data.get("defer_start", True))
     existing = DemoRide.objects.filter(pk=session).first() if "session" in request.data else None
     if existing:
         if existing.state.get("replay", {}).get("final_session") != str(session):
             return Response({"detail": "Эта сессия относится к другому демо."}, status=409)
         replay.refresh(existing.state)
         return Response({"session": str(existing.pk), **result(existing, "")})
+    source_id = None
     if "source_session" in request.data:
         source_id = serializers.UUIDField().run_validation(request.data["source_session"])
         source = FinalReplay.objects.filter(ride_id=source_id).first()
@@ -911,9 +959,22 @@ def upload_final_replay(request):
         timeline = final_replay.import_fragment(request.FILES)
     state = new_shift_state(request)
     state["completed_fares"] = {}
-    state["replay"] = {**timeline[0], "final_session": str(session),
-                       "started_at": None if defer_start else time.time()}
     with transaction.atomic():
+        if source_id is not None and timeline[0].get("competition"):
+            previous = DemoRide.objects.select_for_update().get(pk=source_id)
+            retried = DemoRide.objects.filter(pk=session).first()
+            if retried and previous.state.get("competition_restart") == str(session):
+                replay.refresh(retried.state)
+                return Response({"session": str(session), **result(retried, "")})
+            started_at = previous.state["replay"]["started_at"]
+            if (started_at is None or time.time() >= started_at + 120
+                    or previous.state.get("competition_restart") or previous.state.get("competition_restarted")):
+                return Response({"detail": "Перезапуск доступен один раз в первые две минуты смены."}, status=409)
+            previous.state["competition_restart"] = str(session)
+            previous.save(update_fields=["state"])
+            state["competition_restarted"] = True
+        state["replay"] = {**timeline[0], "final_session": str(session),
+                           "started_at": None if defer_start or source_id is not None else time.time()}
         ride, created = DemoRide.objects.get_or_create(pk=session, defaults={"state": state})
         if created:
             FinalReplay.objects.create(ride=ride, timeline=timeline)

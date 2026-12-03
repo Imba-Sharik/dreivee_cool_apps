@@ -19,14 +19,15 @@ function ShiftClock({ state, endedAt, clock }: { state: ReplaySession["state"]; 
   }, []);
   if (!replay) return null;
   const asUtc = (value: string) => Date.parse(value.replace(" ", "T") + "Z");
-  const elapsed = replay.started_at == null ? 0 : Math.max(0, (endedAt ?? state.shift_ended_at_ms ?? clock.now()) - replay.started_at * 1000);
+  const now = replay.competition ? clock.now() : endedAt ?? state.shift_ended_at_ms ?? clock.now();
+  const elapsed = replay.started_at == null ? 0 : Math.max(0, now - replay.started_at * 1000);
   const stamp = Math.min(asUtc(replay.end), asUtc(replay.start) + elapsed);
   return <span className="case-clock"><span className="case-clock-caption">Время смены </span><strong>{new Date(stamp).toISOString().slice(11, 19)}</strong></span>;
 }
 
 type Shift = Pick<NonNullable<ReplaySession["state"]["replay"]>, "shift_id" | "start" | "end">;
 
-const finalFiles = ["feed_snapshots", "smart_notifications", "orders"] as const;
+const finalFiles = ["feed_snapshots", "smart_notifications", "orders", "zone_distances"] as const;
 const finalSessionKey = `${replaySessionKey}-final`;
 
 function shiftTime({ start, end }: Shift) {

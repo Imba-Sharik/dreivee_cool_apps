@@ -158,9 +158,13 @@ def configured_slice(shift_id):
 def final_slice(session):
     from .models import FinalReplay
 
-    metadata, orders, frames, notices = FinalReplay.objects.values_list("timeline", flat=True).get(pk=session)
+    metadata, orders, frames, notices, *extra = FinalReplay.objects.values_list("timeline", flat=True).get(pk=session)
     # Equal timestamps represent one effective frame, with the last physical row winning.
-    frames = list({stamp: (stamp, entries) for stamp, entries in frames}.values())
+    effective = {row[0]: row for row in frames}
+    frames = [(row[0], row[1]) for row in effective.values()]
+    if extra:
+        metadata["frame_zones"] = [row[2] for row in effective.values()]
+        metadata["distances_m"] = extra[0]
     starts = {}
     previous = set()
     for index, (_, entries) in enumerate(frames):
@@ -280,9 +284,9 @@ def zone_distances():
     return distances
 
 
-def mark_orders_on_way(details, state, frame_zone):
+def mark_orders_on_way(details, state, frame_zone, imported_distances=None):
     trips = state.get("completed_trips")
-    if state["replay"].get("final_session"):
+    if state["replay"].get("final_session") and imported_distances is None:
         return
     origin = str(frame_zone)
     if trips:
@@ -291,22 +295,23 @@ def mark_orders_on_way(details, state, frame_zone):
     if not origin.isdecimal():
         return
     try:
-        distances = zone_distances()
+        distances = zone_distances() if imported_distances is None else imported_distances
     except ArchiveUnavailable:
         return
-    direct = distances.get(int(origin), {})
+    zone_key = int if imported_distances is None else str
+    direct = distances.get(zone_key(origin), {})
     for order in details.values():
         pickup, dropoff = str(order.get("pickup_area")), str(order.get("dropoff_area"))
         if not pickup.isdecimal() or not dropoff.isdecimal():
             continue
-        a, b = int(pickup), int(dropoff)
+        a, b = zone_key(pickup), zone_key(dropoff)
         via, rest = distances.get(a, {}), distances.get(b, {})
         if a not in direct or b not in via or not rest:
             continue
         # Same progress and 1.2 km detour rule as on the demo map.
-        order["on_way_zones"] = [z for z in direct.keys() & via.keys() & rest.keys()
+        order["on_way_zones"] = sorted(int(z) for z in direct.keys() & via.keys() & rest.keys()
                                  if rest[z] < min(direct[z], via[z])
-                                 and direct[a] + via[b] + rest[z] <= direct[z] + 1200]
+                                 and direct[a] + via[b] + rest[z] <= direct[z] + 1200)
 
 
 def csv_timeline(shift):
@@ -336,9 +341,22 @@ def refresh(state, now=None):
         return
     metadata, orders, frames, frame_times, notices = dataset
     duration = (instant(metadata["end"]) - instant(metadata["start"])).total_seconds()
-    ended = state.get("work_state") == "ended" or (not demo and elapsed >= duration)
+    window_ended = not demo and elapsed >= duration
+    ended = state.get("work_state") == "ended" or window_ended
     manual_feed_at = replay.get("manual_feed_at")
     index = bisect_right(frame_times, elapsed if manual_feed_at is None else min(manual_feed_at, elapsed)) - 1
+    if replay.get("competition"):
+        state["recorded_sources"] = {
+            "frame": {"offset": frames[index][0], "orders": [
+                {"order_id": key, "pickup_m": distance, "price": orders[key][1]["fare"]}
+                for key, distance in frames[index][1] if orders[key][0] <= elapsed
+            ]} if index >= 0 and not window_ended else None,
+            "notifications": [
+                {"offset": sent, "order_id": key, "pickup_m": distance, "price": fare}
+                for sent, key, distance, fare in notices
+                if not window_ended and sent <= elapsed < sent + NOTIFICATION_LIFETIME and orders[key][0] <= elapsed
+            ],
+        }
     if manual_feed_at == 0 and (index < 0 or not frames[index][1]):
         # A new shift can start before its first populated feed snapshot.
         for first, (timestamp, entries) in enumerate(frames):
@@ -469,8 +487,10 @@ def refresh(state, now=None):
     if not demo:
         location_index = bisect_right(frame_times, elapsed) - 1
         zones = metadata.get("frame_zones")
-        mark_orders_on_way(details, state, zones[location_index] if zones and location_index >= 0 else None)
-    state.update(orders=details, visible=visible, notification_ids=notification_ids, feed_ids=feed_ids, replay_ended=ended)
+        mark_orders_on_way(details, state, zones[location_index] if zones and location_index >= 0 else None,
+                           metadata.get("distances_m"))
+    state.update(orders=details, visible=visible, notification_ids=notification_ids, feed_ids=feed_ids,
+                 replay_ended=window_ended if replay.get("competition") else ended)
     if state["stage"] == "offer" and state.get("focus") not in visible:
         state["focus"] = None
 

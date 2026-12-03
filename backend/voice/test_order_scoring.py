@@ -78,11 +78,12 @@ class OrderScoringTests(SimpleTestCase):
         for duration in (0, -1):
             with self.subTest(duration=duration):
                 texts = {
+                    "zone_distances": "zone_a,zone_b,distance_km\n1,1,0\n1,2,1\n2,1,1\n2,2,0\n",
                     "feed_snapshots": "ts,order_ids,pickup_m\n2025-12-01 10:00:00,1,0\n",
                     "smart_notifications": "sent_ts,order_id,pickup_m,price\n",
                     "orders": "order_id,created_ts,from_zone,to_zone,passenger_price,recommended_price,trip_duration_s\n"
                               f"1,2025-12-01 09:59:59,1,2,200,,{duration}\n",
                 }
                 files = MultiValueDict({name: [SimpleUploadedFile(name + ".csv", text.encode())] for name, text in texts.items()})
-                with self.assertRaises(ValidationError):
+                with self.assertRaisesMessage(ValidationError, "orders.csv"):
                     final_replay.import_fragment(files)

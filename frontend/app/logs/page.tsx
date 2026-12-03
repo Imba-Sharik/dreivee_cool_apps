@@ -89,7 +89,7 @@ export default function LogsPage() {
     const url = URL.createObjectURL(new Blob([logCsv(latest)], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = "log.csv";
+    link.download = "LEDOROOB_log.csv";
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -99,7 +99,7 @@ export default function LogsPage() {
     <header className={styles.header}>
       <h1>Логи ответов</h1>
       <button className={styles.download} onClick={download} disabled={!rows.length}>
-        <Download size={17} aria-hidden="true" /> Скачать log.csv
+        <Download size={17} aria-hidden="true" /> Скачать LEDOROOB_log.csv
       </button>
     </header>
     <dl className={styles.metrics}>

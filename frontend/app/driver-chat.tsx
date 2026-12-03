@@ -37,7 +37,8 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
   active: boolean, play: ReturnType<typeof useReplySpeech>["play"],
   stop: () => void, waitingCue: (timing?: VoiceTiming) => (() => void) | undefined,
   endConversation: (timing?: VoiceTiming) => Promise<void>,
-  setSmartStatus: (enabled: boolean, state?: { work_state?: Ride["workState"]; stage: Ride["stage"] }, answer?: string) => void) {
+  setSmartStatus: (enabled: boolean, state?: { work_state?: Ride["workState"]; stage: Ride["stage"] }, answer?: string) => void,
+  rememberOrder: (id: string, version: string) => void) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const pending = useRef<{ done: Promise<void>; interrupted: boolean } | null>(null);
   function interrupt() {
@@ -145,6 +146,8 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
               }
               expired = deadline !== undefined && ride.clock.now() >= deadline;
               return voiceActive() && !request.interrupted && !expired && !unavailable;
+            }, () => {
+              if (recommendedOrder && orderVersion) rememberOrder(recommendedOrder, orderVersion);
             });
             if (!started && !expired && !unavailable) timing?.finish("cancelled");
           }

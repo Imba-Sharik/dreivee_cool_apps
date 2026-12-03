@@ -138,7 +138,7 @@ export function useReplySpeech(apiOrigin: string, workspace: RefObject<HTMLEleme
 
   async function play(text: string, remainder?: Promise<string>, timing?: VoiceTiming, clipUrl?: string,
     timeoutMs?: number, log: DemoLogEntryWriter | undefined = timing?.log,
-    beforePlay?: (signal: AbortSignal) => Promise<boolean>) {
+    beforePlay?: (signal: AbortSignal) => Promise<boolean>, onAudible?: () => void) {
     stop();
     const controller = new AbortController();
     const { signal } = controller;
@@ -175,16 +175,22 @@ export function useReplySpeech(apiOrigin: string, workspace: RefObject<HTMLEleme
         const chunks = part.match(/[\s\S]{1,1000}(?:\s+|$)|[\s\S]{1,1000}/gu) ?? [];
         for (const chunk of chunks) {
           const spoken = chunk.trim();
+          let audibleAt: number | undefined;
           await playSpeech(audio, apiOrigin, spoken, controller, previous, source => {
             const playedAt = performance.now();
+            audibleAt = playedAt;
+            if (!started) onAudible?.();
             started = true;
             playingText.current = spoken;
             stopMeter?.();
             stopMeter = trackSpeechLevel(audio, cueContext.current, workspace.current);
             if (beforePlay) setSpeaking(true);
-            log?.spoken(spoken, log.epochAt(playedAt));
+            if (log && !log.competition) log.spoken(spoken, log.epochAt(playedAt));
             timing?.finish("playing", source, playedAt);
           }, chunks.length === 1 ? clip : undefined, beforePlay);
+          if (log?.competition && audibleAt !== undefined && !signal.aborted) {
+            log.spoken(spoken, log.epochAt(audibleAt));
+          }
         }
       }
       if (!clipUrl && !remainder && !beforePlay) {

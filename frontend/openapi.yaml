@@ -29,6 +29,64 @@ paths:
               schema:
                 $ref: '#/components/schemas/DemoReply'
           description: ''
+  /api/demo/replay/final/:
+    post:
+      operationId: prepareFinalReplay
+      tags:
+      - demo
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                feed_snapshots:
+                  type: string
+                  format: binary
+                smart_notifications:
+                  type: string
+                  format: binary
+                orders:
+                  type: string
+                  format: binary
+                zone_distances:
+                  type: string
+                  format: binary
+                session:
+                  type: string
+                  format: uuid
+                source_session:
+                  type: string
+                  format: uuid
+                defer_start:
+                  type: boolean
+                  default: true
+              oneOf:
+              - required:
+                - feed_snapshots
+                - smart_notifications
+                - orders
+                - zone_distances
+                not:
+                  required:
+                  - source_session
+              - required:
+                - source_session
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FinalReplayReply'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FinalReplayReply'
+          description: ''
   /api/health/:
     get:
       operationId: getHealth
@@ -522,6 +580,15 @@ components:
     DemoCommandRequestRequest:
       type: object
       properties:
+        spoken_order:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: ^[0-9]+$
+        spoken_order_version:
+          type: string
+          minLength: 1
+          pattern: ^[0-9a-f]{24}$
         displayed_order_versions:
           type: object
           additionalProperties:
@@ -643,6 +710,15 @@ components:
     DemoContextRequest:
       type: object
       properties:
+        spoken_order:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: ^[0-9]+$
+        spoken_order_version:
+          type: string
+          minLength: 1
+          pattern: ^[0-9a-f]{24}$
         displayed_order_versions:
           type: object
           additionalProperties:
@@ -856,6 +932,9 @@ components:
           type: array
           items:
             type: string
+        recorded_sources:
+          type: object
+          additionalProperties: {}
         replay:
           $ref: '#/components/schemas/ReplayShift'
         replay_ended:
@@ -914,6 +993,28 @@ components:
       - max_pickup
       - min_fare
       - offer
+    FinalReplayReply:
+      type: object
+      properties:
+        answer:
+          type: string
+        tts_text:
+          type: string
+        audio_url:
+          type: string
+        log_details:
+          $ref: '#/components/schemas/DemoLogDetails'
+        state:
+          $ref: '#/components/schemas/DemoSnapshot'
+        smart_enabled:
+          type: boolean
+        session:
+          type: string
+          format: uuid
+      required:
+      - answer
+      - session
+      - state
     HealthOk:
       type: object
       properties:
@@ -979,6 +1080,8 @@ components:
         manual_feed_at:
           type: number
           format: double
+        competition:
+          type: boolean
       required:
       - end
       - shift_id

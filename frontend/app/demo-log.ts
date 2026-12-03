@@ -1,9 +1,10 @@
-export type LogDetails = { action: "announce" | "recommend" | "info"; order_id?: string; bid?: number };
+export type LogDetails = { action: "announce" | "recommend" | "info"; order_id?: string; order_ids?: string[]; bid?: number };
 
 type Event = {
   speaker: "driver" | "assistant";
   action: "command" | LogDetails["action"];
   order_id?: string;
+  order_ids?: string[];
   bid?: number;
   text: string;
   real: number;
@@ -13,6 +14,7 @@ export type LogEntry = {
   id: string;
   driver?: Event;
   assistant?: Event;
+  assistantSegments?: Event[];
   unmeasuredCommand?: string;
   timing?: {
     outcome: string;
@@ -26,7 +28,7 @@ export type LogEntry = {
   };
 };
 
-type DemoLog = { start: number; entries: LogEntry[]; shiftStart?: string; shiftEnd?: string; endedAt?: number };
+type DemoLog = { start: number; entries: LogEntry[]; shiftStart?: string; shiftEnd?: string; endedAt?: number; competition?: boolean };
 const storageKey = "drive-demo-log";
 const activeKey = "drive-active-log";
 
@@ -63,11 +65,11 @@ export function readDemoLog(key = logKey()): DemoLog | undefined {
   } catch { return log; }
 }
 
-export function startDemoLog(replay?: { session: string; start: string; started_at: number; end?: string; endedAt?: number }) {
+export function startDemoLog(replay?: { session: string; start: string; started_at: number; end?: string; endedAt?: number; competition?: boolean }) {
   const key = replay ? `${storageKey}-${replay.session}` : storageKey;
   try { sessionStorage.setItem(activeKey, key); } catch { /* Storage may be disabled. */ }
   const initial = { start: replay ? replay.started_at * 1000 : Date.now(), entries: [],
-    shiftStart: replay?.start, shiftEnd: replay?.end, endedAt: replay?.endedAt };
+    shiftStart: replay?.start, shiftEnd: replay?.end, endedAt: replay?.endedAt, competition: replay?.competition };
   try {
     if (!sessionStorage.getItem(key)) saveDemoLog(key, initial);
   } catch { /* Shared storage may still be available. */ }
@@ -96,6 +98,7 @@ export function createLogEntry(id: string, speechEnd?: number, details: LogDetai
   epochOffset = performance.timeOrigin) {
   const entry: LogEntry = { id };
   const key = logKey();
+  const competition = Boolean(readTabLog(key)?.competition);
   function save() {
     if (key.startsWith(storageKey + "-")) {
       try {
@@ -111,6 +114,7 @@ export function createLogEntry(id: string, speechEnd?: number, details: LogDetai
     saveDemoLog(key, log);
   }
   return {
+    competition,
     command(text: string) {
       if (!text.trim()) return;
       if (speechEnd === undefined) entry.unmeasuredCommand = text;
@@ -119,13 +123,15 @@ export function createLogEntry(id: string, speechEnd?: number, details: LogDetai
     },
     details(value: LogDetails) {
       details = value;
-      if (entry.driver) Object.assign(entry.driver, { order_id: value.order_id, bid: value.bid });
+      if (entry.driver) Object.assign(entry.driver, { order_id: value.order_id, order_ids: value.order_ids, bid: value.bid });
       if (entry.assistant) Object.assign(entry.assistant, value);
+      for (const segment of entry.assistantSegments ?? []) Object.assign(segment, value);
       if (entry.driver || entry.assistant) save();
     },
     spoken(text: string, at = epochOffset + performance.now()) {
       if (entry.assistant) entry.assistant.text += " " + text;
       else entry.assistant = { speaker: "assistant", ...details, text, real: at };
+      if (competition) (entry.assistantSegments ??= []).push({ speaker: "assistant", ...details, text, real: at });
       save();
     },
     timing(value: LogEntry["timing"]) {
@@ -144,8 +150,8 @@ const columns = ["ts", "speaker", "order_id", "action", "bid", "text", "real_ts"
 export function logRows(log: DemoLog) {
   const shiftStart = Date.parse(log.shiftStart ? log.shiftStart.replace(" ", "T") + "Z" : shiftDate.format(log.start) + "T18:00:00Z");
   const shiftEnd = log.shiftEnd ? Date.parse(log.shiftEnd.replace(" ", "T") + "Z") : Infinity;
-  return log.entries.flatMap(({ id, driver, assistant }) =>
-    [driver, assistant].filter((event): event is Event => event !== undefined)
+  return log.entries.flatMap(({ id, driver, assistant, assistantSegments }) =>
+    [driver, ...(assistantSegments ?? [assistant])].filter((event): event is Event => event !== undefined)
       .map(event => ({ ...event, entryId: id })))
     .sort((a, b) => a.real - b.real)
     .map(event => ({
@@ -161,8 +167,16 @@ export function logCsv(log: DemoLog) {
     const text = String(value ?? "");
     return /[",\r\n]/.test(text) ? '"' + text.replaceAll('"', '""') + '"' : text;
   };
-  const rows = logRows(log).map(({ ts, speaker, order_id, action, bid, text, real_ts }) =>
-    [ts, speaker, order_id, action, bid, text, real_ts].map(escape).join(","));
+  const limit = log.competition && log.shiftStart && log.shiftEnd
+    ? log.start + Date.parse(log.shiftEnd.replace(" ", "T") + "Z") - Date.parse(log.shiftStart.replace(" ", "T") + "Z")
+    : Infinity;
+  const rows = logRows(log).filter(event => event.real < limit).flatMap(({ ts, speaker, order_id, order_ids, action, bid, text, real_ts }) => {
+    // Export only tariffs evidenced by the recorded phrase, never a calculated fallback.
+    const recordedBid = log.competition && bid !== undefined && !new RegExp(`(?<!\\d)${bid}(?!\\d)`, "u").test(text)
+      ? undefined : bid;
+    return [...new Set([...(order_id ? [order_id] : []), ...(order_ids ?? [])])].concat(order_id || order_ids?.length ? [] : [""])
+      .map(id => [ts, speaker, id, action, recordedBid, text, real_ts.slice(0, 23).replace("T", " ")].map(escape).join(","));
+  });
   return [columns.join(","), ...rows].join("\r\n") + "\r\n";
 }
 

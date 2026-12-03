@@ -3,6 +3,8 @@ const assert = require("node:assert/strict");
 const { test } = require("node:test");
 const { performance } = require("node:perf_hooks");
 const { randomUUID } = require("node:crypto");
+const { readFileSync } = require("node:fs");
+const { join } = require("node:path");
 const { chromium } = require("playwright");
 
 const origin = process.env.SHIFT_E2E_ORIGIN || "http://localhost:3181";
@@ -14,7 +16,7 @@ function stamp(offset) {
   return new Date(Date.UTC(2025, 11, 1, 23, 59, 57 + offset)).toISOString().slice(0, 19).replace("T", " ");
 }
 
-test("final fragment prepares, resumes, finishes, exports and restarts in the browser", { timeout: (seconds + 120) * 1000 }, async () => {
+test("final fragment prepares, resumes, exports and restarts in the browser", { timeout: (seconds + 120) * 1000 }, async () => {
   const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
   try {
     const context = await browser.newContext();
@@ -22,6 +24,7 @@ test("final fragment prepares, resumes, finishes, exports and restarts in the br
     page.setDefaultTimeout(20000);
     await page.goto(`${origin}/replay/`);
     const files = {
+      zone_distances: readFileSync(join(__dirname, "../../data/zone_distances.csv"), "utf8"),
       feed_snapshots: `ts,order_ids,pickup_m\n${stamp(0)},984123,500\n${stamp(5)},984124,300\n${stamp(seconds)},984124,200\n`,
       smart_notifications: `sent_ts,order_id,pickup_m,price\n${stamp(0)},984123,500,450\n`,
       orders: `order_id,created_ts,from_zone,to_zone,passenger_price,recommended_price,trip_duration_s\n984123,${stamp(-60)},20,29,450,500,300\n984124,${stamp(4)},21,30,550,600,300\n`,
@@ -90,11 +93,10 @@ test("final fragment prepares, resumes, finishes, exports and restarts in the br
     assert.equal(await status.getAttribute("aria-checked"), "false");
     assert.equal((await read()).replay.started_at, started.replay.started_at);
 
-    await page.getByText("Смена завершена", { exact: true }).first().waitFor({ timeout: (seconds + 30) * 1000 });
-    const finished = await read();
-    assert.equal(finished.replay_ended, true);
-    assert.deepEqual(finished.visible, []);
-    console.log(`Natural end after ${Math.round(Date.now() / 1000 - started.replay.started_at)} s`);
+    const active = await read();
+    assert.equal(active.replay_ended, false);
+    const toUtc = value => Date.parse(value.replace(" ", "T") + "Z");
+    assert.equal(toUtc(active.replay.end) - toUtc(active.replay.start), 600_000);
 
     // Exercise the real download with a fixture entry. This run has no speech provider.
     await page.evaluate(() => {
@@ -107,8 +109,9 @@ test("final fragment prepares, resumes, finishes, exports and restarts in the br
     });
     await page.goto(`${origin}/logs`);
     const downloadPromise = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Скачать log.csv" }).click();
+    await page.getByRole("button", { name: "Скачать LEDOROOB_log.csv" }).click();
     const download = await downloadPromise;
+    assert.equal(download.suggestedFilename(), "LEDOROOB_log.csv");
     const chunks = [];
     for await (const chunk of await download.createReadStream()) chunks.push(chunk);
     const csv = Buffer.concat(chunks).toString("utf8").replace(/^\uFEFF/, "");
@@ -128,7 +131,11 @@ test("final fragment prepares, resumes, finishes, exports and restarts in the br
     }));
     assert.equal(restartedStates[0].replay.started_at, restartedStates[1].replay.started_at);
     assert.equal(restartedStates[0].revision, restartedStates[1].revision);
-    assert.equal((await read()).replay_ended, true);
+    assert.equal((await read()).replay.started_at, started.replay.started_at);
+    const duplicateRestart = await page.request.post(`${origin}/api/demo/replay/final/`, {
+      multipart: { source_session: session, session: randomUUID() },
+    });
+    assert.equal(duplicateRestart.status(), 409);
   } finally {
     await browser.close();
   }
