@@ -30,6 +30,8 @@ def message(text):
 
 
 def recommendation_options(state, cmd, origin, on_route, enroute_order, destination_zone=None):
+    if not order_scoring.can_recommend_now(state):
+        return {}, next_step_reply(state)
     mode = state.get("earnings") or {}
     direction = cmd.get("direction") or mode.get("home_direction")
     if cmd.get("unknown_direction"):
@@ -148,6 +150,8 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, ne
         state.update(initial_state(), earnings=mode)
         return "Демозаказы снова доступны."
     if action == "recommend" and stage == "offer":
+        if not order_scoring.can_recommend_now(state):
+            return next_step_reply(state)
         if cmd.get("selection_unavailable"):
             state.update(focus=None, pending=None)
             return "Не удалось подобрать заказ по этому условию. Повтори или упрости запрос."

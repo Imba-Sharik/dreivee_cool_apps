@@ -340,7 +340,7 @@ def demo_log_details(ride, cmd, context):
     state = ride.state
     orders = order_book(state)
     action = cmd["action"]
-    if action == "recommend" and state["stage"] == "offer" and state.get("focus"):
+    if action == "recommend" and order_scoring.can_recommend_now(state) and state.get("focus"):
         order_id = state["focus"]
         bid = max(orders[order_id]["fare"], state["earnings"].get("min_fare") or 0)
         details = {"action": "recommend", "order_id": order_id, "bid": bid}
@@ -383,8 +383,7 @@ def recommendation_version(state, key):
 
 
 def proactive_terms(state, key, origin, destination_zone=None):
-    if (state.get("wellbeing_pending") or key not in state["visible"] or state["stage"] != "offer"
-            or state.get("work_state") or state["earnings"].get("offer")):
+    if state.get("wellbeing_pending") or key not in state["visible"] or not order_scoring.can_recommend_now(state):
         return None
     order = order_book(state)[key]
     if not order_scoring.matches_destination_zone(order, destination_zone):
@@ -446,7 +445,7 @@ def proactive_recommendation(request):
         replay.refresh(state)
         if context.get("validate_only"):
             key = context.get("candidate")
-            valid = (state["stage"] == "offer" and not state.get("work_state") and not state["earnings"].get("offer") and
+            valid = (order_scoring.can_recommend_now(state) and
                      key in order_scoring.available_order_ids(state, context.get("enroute_order"))
                      and context.get("order_version") == recommendation_version(state, key))
             return Response(status=200 if valid else 204)
