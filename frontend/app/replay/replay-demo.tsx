@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { replaySessionKey, type ReplaySession } from "../demo-order";
 import { VoiceRecorder } from "../voice-recorder";
 import { DemoLinks } from "../demo-links";
-import { withPreferenceProfile } from "../preference-profile";
+import { resetPreferenceProfile, withPreferenceProfile } from "../preference-profile";
 
 function ShiftClock({ state }: { state: ReplaySession["state"] }) {
   const replay = state.replay;
@@ -132,6 +132,7 @@ export default function ReplayDemo({ apiOrigin, shift }: { apiOrigin: string; sh
   }, [apiOrigin, shift, key, attempt]);
 
   function restart() {
+    resetPreferenceProfile();
     if (isFinal) {
       void startFinal(finalPackage);
       return;

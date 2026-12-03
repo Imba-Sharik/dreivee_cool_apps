@@ -2,12 +2,14 @@
 
 import { RotateCcw } from "lucide-react";
 import { resetHomeDemoLog } from "./demo-log";
+import { resetPreferenceProfile } from "./preference-profile";
 
 export const homeDemoSessionKey = "drive-demo-ride";
 
 export function restartHomeDemo() {
   resetHomeDemoLog(sessionStorage.getItem(homeDemoSessionKey));
   sessionStorage.removeItem(homeDemoSessionKey);
+  resetPreferenceProfile();
   window.location.reload();
 }
 

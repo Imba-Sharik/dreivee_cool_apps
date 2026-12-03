@@ -1,15 +1,20 @@
 let profile: string | undefined;
+const preferenceProfileKey = "drivee.preference-profile";
+
+export function resetPreferenceProfile() {
+  profile = crypto.randomUUID();
+  try { localStorage.setItem(preferenceProfileKey, profile); } catch { /* The current page can use its in-memory profile. */ }
+}
 
 export function withPreferenceProfile(url: string) {
   if (!profile) {
-    const key = "drivee.preference-profile";
     profile = crypto.randomUUID();
     try {
-      const saved = localStorage.getItem(key);
+      const saved = localStorage.getItem(preferenceProfileKey);
       if (saved && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(saved)) {
         profile = saved;
       } else {
-        localStorage.setItem(key, profile);
+        localStorage.setItem(preferenceProfileKey, profile);
       }
     } catch { /* The current page can use its in-memory profile. */ }
   }
