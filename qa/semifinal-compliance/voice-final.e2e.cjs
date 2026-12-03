@@ -12,8 +12,8 @@ const fullWindow = process.env.VOICE_QA_WALL_END === "1";
 const interruptAdvice = process.env.VOICE_QA_INTERRUPT === "1";
 const multiOrder = process.env.VOICE_QA_MULTI === "1";
 const wordBid = process.env.VOICE_QA_WORD_BID === "1";
-const stage53 = join(__dirname, "stage-05-03");
 const output = process.env.VOICE_QA_ARTIFACT_DIR || __dirname;
+const stage53 = process.env.VOICE_QA_ARTIFACT_DIR || join(__dirname, "stage-05-03");
 
 test("final shift recommends twice with microphone active and binds the bid to the audible order",
   { timeout: fullWindow ? 660000 : 60000 }, async () => {
