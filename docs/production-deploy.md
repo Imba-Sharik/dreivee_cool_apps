@@ -104,10 +104,8 @@ umask 077
 | `VPS_SSH_KNOWN_HOSTS` | Проверенная строка `known_hosts` для `94.183.159.195` |
 | `GROQ_API_KEY` | Однострочный ключ Groq для распознавания речи |
 | `FISH_AUDIO_API_KEY` | Однострочный ключ Fish Audio для синтеза речи |
-| `OPENAI_API_KEY` | Ключ OpenAI, если ответы генерирует OpenAI |
+| `OPENAI_API_KEY` | Ключ OpenAI для генерации ответов |
 | `OPENAI_MODEL` | Модель OpenAI. Секрет имеет приоритет над переменной Actions, по умолчанию `gpt-4.1-mini` |
-| `DEEPSEEK_API_KEY` | Ключ DeepSeek. Если задан, прод использует DeepSeek вместо OpenAI |
-| `DEEPSEEK_MODEL` | Модель DeepSeek, по умолчанию `deepseek-flash` |
 
 Секрет модели и ключ задаются в **Settings → Secrets and variables → Actions → Secrets**. Новая настройка применяется при следующем деплое.
 

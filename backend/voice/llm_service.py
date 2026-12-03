@@ -35,8 +35,14 @@ DEEPSEEK_MODEL = "deepseek-v4-pro"
 DEEPSEEK_MODELS = {DEEPSEEK_MODEL, "deepseek-flash", "deepseek-v4-flash"}
 
 
+def deepseek_api_key():
+    if os.getenv("LLM_PROVIDER") == "openai":
+        return ""
+    return os.getenv("DEEPSEEK_API_KEY", "").strip()
+
+
 def configured_model():
-    if os.getenv("DEEPSEEK_API_KEY", "").strip():
+    if deepseek_api_key():
         return os.getenv("DEEPSEEK_MODEL", "").strip() or DEEPSEEK_MODEL
     if os.getenv("OPENAI_API_KEY", "").strip():
         return os.getenv("OPENAI_MODEL", "").strip()
@@ -49,7 +55,7 @@ def get_openai_client():
         if _client is None:
             transport = httpx.Client(timeout=httpx.Timeout(10, connect=5),
                                      limits=httpx.Limits(max_keepalive_connections=10, keepalive_expiry=150))
-            deepseek_key = os.getenv("DEEPSEEK_API_KEY", "").strip()
+            deepseek_key = deepseek_api_key()
             provider = {"api_key": deepseek_key, "base_url": "https://api.deepseek.com"} if deepseek_key else {}
             _client = OpenAI(http_client=transport, timeout=10, max_retries=0, **provider)
             atexit.register(_client.close)

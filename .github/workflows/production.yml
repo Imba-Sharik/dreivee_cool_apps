@@ -93,6 +93,9 @@ jobs:
           assert os.environ.get("OPENAI_MODEL") == "ci-openai-model", "OpenAI model fixture changed after restart"
           assert os.environ.get("DEEPSEEK_API_KEY") == "ci-deepseek=$literal#fixture", "DeepSeek key fixture changed after restart"
           assert os.environ.get("DEEPSEEK_MODEL") == "deepseek-flash", "DeepSeek model fixture changed after restart"
+          from voice.llm_service import configured_model
+          assert configured_model() == "ci-openai-model", "Production must select the configured OpenAI model"
+          assert os.environ.get("STT_PROVIDER") == "groq", "Production must select Groq transcription"
           assert os.environ.get("WAKE_JWT_SECRET") == "ci-wake-fixture-at-least-32-bytes", "Vosk fixture changed after restart"
           print("Django voice configuration preserved after restart")
           PY
@@ -148,8 +151,8 @@ jobs:
           wake_secret=$WAKE_JWT_SECRET
           unset WAKE_JWT_SECRET
           voice_settings=()
-          if [[ $OPENAI_API_KEY != *[![:space:]]* && $DEEPSEEK_API_KEY != *[![:space:]]* ]]; then
-            echo 'Configure OPENAI_API_KEY or DEEPSEEK_API_KEY.' >&2
+          if [[ $OPENAI_API_KEY != *[![:space:]]* ]]; then
+            echo 'Configure OPENAI_API_KEY for production.' >&2
             exit 1
           fi
           for name in GROQ_API_KEY FISH_AUDIO_API_KEY OPENAI_API_KEY OPENAI_MODEL DEEPSEEK_API_KEY DEEPSEEK_MODEL; do

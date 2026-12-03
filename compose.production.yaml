@@ -24,6 +24,8 @@ services:
         required: false
         format: raw
     environment:
+      STT_PROVIDER: groq
+      LLM_PROVIDER: openai
       GROQ_API_KEY: !reset null
       FISH_AUDIO_API_KEY: !reset null
       OPENAI_API_KEY: !reset null

@@ -53,7 +53,7 @@ npm --prefix frontend run api:generate
 
 Фронтенд записывает реплику через MediaRecorder и после остановки отправляет файл в поле `audio` запроса `multipart/form-data` на `POST /api/voice/transcribe/`. Django принимает записи до 10 МиБ и возвращает `transcript`, `model` и `stt_latency_ms`. В браузере микрофон работает на HTTPS или localhost.
 
-Локальный Compose по умолчанию использует Vosk с русской моделью `vosk-model-small-ru-0.22`. Модель входит в локальный образ Django, ключ для распознавания не нужен. Для проверки подготовь короткую запись на русском в WAV.
+Локальный Compose и production по умолчанию используют Groq. Для локального запуска задай `GROQ_API_KEY` в `.env`. Для проверки подготовь короткую запись на русском в WAV.
 
 Из корня проекта выполни:
 
@@ -62,7 +62,7 @@ docker compose up -d --build --wait
 curl -F audio=@command.wav http://localhost/api/voice/transcribe/
 ```
 
-Для сравнения с прежним распознаванием на локальном стенде задай `STT_PROVIDER=groq` и `GROQ_API_KEY` в `.env`, затем пересоздай бэкенд. Production по умолчанию использует Groq. `stt_latency_ms` показывает время работы распознавания на стороне Django, включая декодирование для Vosk или запрос к Groq.
+Для локального сравнения с Vosk задай `STT_PROVIDER=vosk` в `.env` и пересоздай бэкенд. Русская модель Vosk `vosk-model-small-ru-0.22` входит в локальный образ Django. `stt_latency_ms` показывает время работы распознавания на стороне Django, включая декодирование для Vosk или запрос к Groq.
 
 ## Текстовый ответ голосового помощника
 
@@ -72,7 +72,7 @@ curl -F audio=@command.wav http://localhost/api/voice/transcribe/
 
 Второй маршрут вызывает OpenAI с инструкциями из `system.md`. При успехе `answer` содержит текст для чата, `tts_text` содержит версию для озвучки, а `status` равен `ok`. При сбое OpenAI или некорректном ответе модели API возвращает `status: "partial"` и запасную фразу в `answer`.
 
-Для DeepSeek добавь `DEEPSEEK_API_KEY` в корневой `.env` и пересоздай контейнер Django. Локальный Compose по умолчанию использует `deepseek-flash` через Responses API. Для сравнения с Pro задай `DEEPSEEK_MODEL=deepseek-v4-pro` в `.env` и пересоздай контейнер. Если ключ DeepSeek не задан, для этих сценариев используются `OPENAI_API_KEY` и `OPENAI_MODEL`. Инструкции хранятся в [system.md](../backend/voice/prompts/system.md) и читаются один раз на процесс. После изменения файла перезапусти Django.
+Для локального запуска с OpenAI задай `OPENAI_API_KEY` и `OPENAI_MODEL` в `.env`. Для сравнения с DeepSeek задай `LLM_PROVIDER=auto`, `DEEPSEEK_API_KEY` и при необходимости `DEEPSEEK_MODEL`. Локальный Compose подставляет `deepseek-flash`, если модель DeepSeek не указана. После смены настроек пересоздай контейнер Django. Инструкции хранятся в [system.md](../backend/voice/prompts/system.md) и читаются один раз на процесс.
 
 `POST /api/voice/assistant/` принимает поле `audio` в `multipart/form-data` с теми же требованиями, что и `/api/voice/transcribe/`. Django передаёт транскрипт Groq и содержимое инструкций в отдельных полях запроса OpenAI. Данные конкретной смены пока отсутствуют, поэтому помощник сообщает об их отсутствии, если вопрос их требует.
 

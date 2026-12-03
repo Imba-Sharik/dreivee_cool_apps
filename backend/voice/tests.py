@@ -14,10 +14,10 @@ from .models import DemoRide
 from .views import assistant_answer
 
 
-@patch.dict(os.environ, {"OPENAI_API_KEY": "test-key", "OPENAI_MODEL": "gpt-6-luna"})
+@patch.dict(os.environ, {"OPENAI_API_KEY": "test-key", "OPENAI_MODEL": "gpt-6-luna", "LLM_PROVIDER": "openai"})
 @patch("voice.llm_service.get_openai_client")
 class AssistantReplyTests(SimpleTestCase):
-    @patch.dict(os.environ, {"DEEPSEEK_API_KEY": "test-key"})
+    @patch.dict(os.environ, {"DEEPSEEK_API_KEY": "test-key", "LLM_PROVIDER": "auto"})
     def test_deepseek_reply_accepts_prose_before_json(self, openai):
         create = openai.return_value.responses.create
         create.return_value.output_text = (
@@ -44,6 +44,7 @@ class AssistantReplyTests(SimpleTestCase):
             "status": "ok",
         })
         output_format = create.call_args.kwargs["text"]["format"]
+        self.assertEqual(create.call_args.kwargs["model"], "gpt-6-luna")
         self.assertEqual(create.call_args.kwargs["reasoning"], {"effort": "none"})
         self.assertTrue(output_format["strict"])
         self.assertEqual(output_format["schema"]["required"], ["text", "tts_text"])
