@@ -140,6 +140,10 @@ def local_intent(text, state):
             if request in {"да", "подтверждаю", "причина отмены"}:
                 return {"action": "request_cancel"}
     if "?" not in text:
+        if request in {"начнем смену", "начни смену", "начать смену", "запустим смену", "запусти смену", "выйди на линию"}:
+            return {"action": "shift_start"}
+        if request in {"не откликайся сама", "откликайся только по команде", "откликайся только по моей команде"}:
+            return {"action": "earnings_stop"}
         if request in {
             "я устал", "я устала", "устал", "устала", "хочу отдохнуть",
             "хочу спать", "я хочу спать", "клонит в сон", "меня клонит в сон",
@@ -147,7 +151,8 @@ def local_intent(text, state):
             "чо то спать", "что то спать",
         }:
             return {"action": "break_advice"}
-        if request in {"напомни об отдыхе позже", "отложи перерыв", "напомни о перерыве позже"}:
+        if request in {"напомни об отдыхе позже", "отложи перерыв", "напомни о перерыве позже",
+                       "напомни через 30 минут", "напомни через тридцать минут"}:
             return {"action": "break_later"}
         if request in {"отмени поездку", "отменить поездку", "отмени заказ", "отменить заказ"}:
             return {"action": "request_cancel"}
@@ -168,7 +173,7 @@ def local_intent(text, state):
     if RECOMMEND.match(phrase):
         return {"action": "recommend"}
     if "?" not in text or earnings.START.match(phrase) or earnings.STOP.fullmatch(phrase) or earnings.STATUS.fullmatch(phrase):
-        mode_command = earnings.earnings_intent(phrase, state)
+        mode_command = earnings.earnings_intent(request if request.startswith("откликайся сама") else phrase, state)
         if mode_command:
             return mode_command
     if SHIFT_SUMMARY.fullmatch(request):
@@ -190,10 +195,11 @@ def local_intent(text, state):
                 index = 0 if position[2].startswith("перв") else 1
                 if index >= len(ids):
                     return {"action": "missing_order_position", "value": index}
+                source = {"from_feed": True} if ids[index] in state.get("feed_ids", ()) else {}
                 if not position[1]:
-                    return {**(state["pending"] or {"action": "select_order"}), "order": ids[index]}
+                    return {**(state["pending"] or {"action": "select_order"}), "order": ids[index], **source}
                 action = "decline" if position[1] in ("пропусти", "отклони") else "accept"
-                return {"action": action, "order": ids[index]}
+                return {"action": action, "order": ids[index], **source}
             target = re.fullmatch(r"(прими|возьми|отклони|пропусти) заказ (?:номер )?([0-9]+)", request)
             if target:
                 return {"action": "accept" if target[1] in ("прими", "возьми") else "decline", "order": target[2]}
