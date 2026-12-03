@@ -6,6 +6,8 @@ import { Dialog } from "radix-ui";
 import { isAxiosError } from "axios";
 import Image from "next/image";
 import { BannerAvatar } from "./banner-avatar";
+import { HomeDemoReset } from "./home-demo-reset";
+import Link from "next/link";
 import { useTranscribeVoice } from "@/shared/api/generated/hooks/useTranscribeVoice";
 import { transcribeVoice } from "@/shared/api/generated/clients/transcribeVoice";
 import { DriverChat, type VoiceView, useConversation } from "./driver-chat";
@@ -811,6 +813,10 @@ export function VoiceRecorder({ apiOrigin, replaySession, shiftPanel, startFree 
                       ))}
                     </ul>
                   </section>
+                  {embedded && <>
+                    <Link className="docs-link" href="/logs/"><List size={16} aria-hidden="true" /> Логи ответов</Link>
+                    <HomeDemoReset />
+                  </>}
                 </>}
                 <Dialog.Close type="button" aria-label="Закрыть"><X size={20} aria-hidden="true" /></Dialog.Close>
               </Dialog.Content>

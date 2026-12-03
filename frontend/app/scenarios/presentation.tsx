@@ -1,7 +1,6 @@
 import { ArrowDown, ArrowUpRight, CalendarDays, Database, GitBranch, Layers, Server, Upload, Workflow } from "lucide-react";
 import { NextSection } from "./next-section";
 import { IntroVideo } from "./intro-video";
-import { HomeDemoReset } from "../home-demo-reset";
 import { AssistantIntro } from "./assistant-intro";
 import { PresentationPhone } from "./presentation-phone";
 import { PresentationAvatar } from "./presentation-avatar";
@@ -156,10 +155,7 @@ export default function Presentation() {
         <p>Загрузите фрагмент жюри и произнесите каждую из 10 команд один раз.</p>
         <p>После прогона откройте журнал смены. В нём будут команды, ответы и медиана от конца команды до начала озвучки. Для жюри можно скачать log.csv.</p>
         <div className={styles.liveCheckActions}>
-          <Link className={`${styles.next} ${styles.uploadAction}`} href="/replay/#final-upload"><Upload size={18} aria-hidden="true" /> Загрузить CSV жюри</Link>
-          <Link className={styles.next} href="/replay/#shift-archive"><CalendarDays size={18} aria-hidden="true" /> Открыть архивную смену</Link>
-          <Link className={styles.next} href="/logs/">Логи ответов</Link>
-          <HomeDemoReset />
+          <Link className={`${styles.next} ${styles.uploadAction}`} href="/replay/"><Upload size={18} aria-hidden="true" /> Загрузить CSV жюри</Link>
         </div>
       </div>
     </section>
