@@ -145,6 +145,7 @@ export default function Presentation() {
           <a className={styles.next} href="https://github.com/NocarDvanSiegfried/dreivee_cool_apps">
             <GitBranch size={16} aria-hidden="true" /> GitHub
           </a>
+          <a className={styles.next} href={`${apiOrigin}/api/docs/`}>Документация API</a>
         </div>
       </section>
       </div>
