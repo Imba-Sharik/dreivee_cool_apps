@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef } from "react";
+import Image from "next/image";
 import { AssistantAvatar } from "../assistant-avatar";
 import { useAvatarArrival } from "./presentation-avatar";
 import styles from "./scenarios.module.css";
@@ -63,6 +64,10 @@ export function AssistantIntro() {
     <div className={styles.assistantIntroCopy}>
       <h2 id="assistant-intro-title">Знакомьтесь, Драйви</h2>
       <p>Подбирает заказы, принимает голосовые команды и помогает до конца смены.</p>
+      <a className={styles.introQr} href="https://drive-assist.ru/" target="_blank" rel="noopener noreferrer" aria-label="Попробуйте на телефоне — открыть сайт Драйви">
+        <span>Попробуйте на телефоне</span>
+        <Image src="/drive-assist-qr.png" width={165} height={165} unoptimized alt="" />
+      </a>
       <a className={`${styles.next} ${styles.mobileDemoLink}`} href="#demo">Открыть демо</a>
     </div>
     <div className={styles.introStage} aria-hidden="true">
