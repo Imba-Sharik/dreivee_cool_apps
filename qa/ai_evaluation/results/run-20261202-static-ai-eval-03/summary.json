@@ -1,0 +1,16 @@
+{
+  "run_id": "run-20261202-static-ai-eval-03",
+  "source_commit": "f685f85de6590d63fa95720a8f6fd52aa9e89f9f",
+  "golden_cases": 200,
+  "known_examples": 10,
+  "contract_validation": "PASS",
+  "real_ai_attempted": 0,
+  "mock_attempted": 0,
+  "unit_fixture_only": 0,
+  "PASS": 0,
+  "FAIL": 0,
+  "BLOCKED": 200,
+  "NOT_RUN": 0,
+  "status": "DATASET_VALIDATED_MODEL_EVALUATION_BLOCKED",
+  "provider_calls": 0
+}

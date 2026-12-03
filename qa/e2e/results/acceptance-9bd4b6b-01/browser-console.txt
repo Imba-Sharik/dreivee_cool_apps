@@ -1,0 +1,65 @@
+[   15220ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://127.0.0.1:30103/replay/:1
+[   15582ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ webpack-internal:///(pages-dir-browser)/../../app/node_modules/react-dom/cjs/react-dom-client.development.js:31149
+[   15676ms] ModuleParseError: Module parse failed: Unexpected token (1:0)
+File was processed with these loaders:
+ * ../../app/node_modules/next/dist/build/webpack/loaders/next-flight-css-loader.js
+You may need an additional loader to handle the result of these loaders.
+> .maplibregl-map{font:12px/20px Helvetica Neue,Arial,Helvetica,sans-serif;overflow:hidden;position:relative;-webkit-tap-highlight-color:rgb(0 0 0/0);-webkit-touch-callout:none}.maplibregl-canvas{position:absolute;left:0;top:0}.maplibregl-map:fullscreen{width:100%;height:100%}.maplibregl-ctrl-group 
+    at <unknown> (File was processed with these loaders:)
+    at handleParseError (file:///app/node_modules/next/dist/compiled/webpack/bundle5.js:29:410428)
+    at <unknown> (file:///app/node_modules/next/dist/compiled/webpack/bundle5.js:29:412044)
+    at processResult (file:///app/node_modules/next/dist/compiled/webpack/bundle5.js:29:407909)
+    at <unknown> (file:///app/node_modules/next/dist/compiled/webpack/bundle5.js:29:408931)
+    at <unknown> (file:///app/node_modules/next/dist/compiled/loader-runner/LoaderRunner.js:1:8725)
+    at iterateNormalLoaders (file:///app/node_modules/next/dist/compiled/loader-runner/LoaderRunner.js:1:5563)
+    at iterateNormalLoaders (file:///app/node_modules/next/dist/compiled/loader-runner/LoaderRunner.js:1:5648)
+    at <unknown> (file:///app/node_modules/next/dist/compiled/loader-runner/LoaderRunner.js:1:5877)
+    at runSyncOrAsync (file:///app/node_modules/next/dist/compiled/loader-runner/LoaderRunner.js:1:4291)
+    at iterateNormalLoaders (file:///app/node_modules/next/dist/compiled/loader-runner/LoaderRunner.js:1:5780)
+    at <unknown> (file:///app/node_modules/next/dist/compiled/loader-runner/LoaderRunner.js:1:5424)
+    at <unknown> (file:///app/node_modules/next/dist/compiled/webpack/bundle5.js:29:408421)
+    at eval (file:///app/node_modules/next/dist/compiled/webpack/bundle5.js:14:9222)
+    at Array.<anonymous> (file:///app/node_modules/next/dist/build/webpack/plugins/profiling-plugin.js:177:29)
+    at runCallbacks (file:///app/node_modules/next/dist/compiled/webpack/bundle5.js:1:166162)
+    at <unknown> (file:///app/node_modules/next/dist/compiled/webpack/bundle5.js:1:168289)
+    at <unknown> (file:///app/node_modules/next/dist/compiled/webpack/bundle5.js:1:267665)
+    at FSReqCallback.readFileAfterClose [as oncomplete] (node:internal/fs/read/context:68:3)
+[   15668ms] [ERROR] WebSocket connection to 'ws://127.0.0.1:30103/_next/hmr' failed: Error during WebSocket handshake: net::ERR_INVALID_HTTP_RESPONSE @ webpack-internal:///(pages-dir-browser)/../../app/node_modules/next/dist/client/dev/hot-reloader/pages/websocket.js:87
+[   15734ms] [ERROR] Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://127.0.0.1:30103/__nextjs_original-stack-frames:1
+[   16687ms] [ERROR] WebSocket connection to 'ws://127.0.0.1:30103/_next/hmr' failed: Error during WebSocket handshake: net::ERR_INVALID_HTTP_RESPONSE @ webpack-internal:///(pages-dir-browser)/../../app/node_modules/next/dist/client/dev/hot-reloader/pages/websocket.js:87
+[   17697ms] [ERROR] WebSocket connection to 'ws://127.0.0.1:30103/_next/hmr' failed: Error during WebSocket handshake: net::ERR_INVALID_HTTP_RESPONSE @ webpack-internal:///(pages-dir-browser)/../../app/node_modules/next/dist/client/dev/hot-reloader/pages/websocket.js:87
+[   18711ms] [ERROR] WebSocket connection to 'ws://127.0.0.1:30103/_next/hmr' failed: Error during WebSocket handshake: net::ERR_INVALID_HTTP_RESPONSE @ webpack-internal:///(pages-dir-browser)/../../app/node_modules/next/dist/client/dev/hot-reloader/pages/websocket.js:87
+[   19724ms] [ERROR] WebSocket connection to 'ws://127.0.0.1:30103/_next/hmr' failed: Error during WebSocket handshake: net::ERR_INVALID_HTTP_RESPONSE @ webpack-internal:///(pages-dir-browser)/../../app/node_modules/next/dist/client/dev/hot-reloader/pages/websocket.js:87
+[   20749ms] [ERROR] WebSocket connection to 'ws://127.0.0.1:30103/_next/hmr' failed: Error during WebSocket handshake: net::ERR_INVALID_HTTP_RESPONSE @ webpack-internal:///(pages-dir-browser)/../../app/node_modules/next/dist/client/dev/hot-reloader/pages/websocket.js:87
+[   25807ms] [ERROR] WebSocket connection to 'ws://127.0.0.1:30103/_next/hmr' failed: Error during WebSocket handshake: net::ERR_INVALID_HTTP_RESPONSE @ webpack-internal:///(pages-dir-browser)/../../app/node_modules/next/dist/client/dev/hot-reloader/pages/websocket.js:87
+[   30843ms] [ERROR] WebSocket connection to 'ws://127.0.0.1:30103/_next/hmr' failed: Error during WebSocket handshake: net::ERR_INVALID_HTTP_RESPONSE @ webpack-internal:///(pages-dir-browser)/../../app/node_modules/next/dist/client/dev/hot-reloader/pages/websocket.js:87
+[   35869ms] [ERROR] WebSocket connection to 'ws://127.0.0.1:30103/_next/hmr' failed: Error during WebSocket handshake: net::ERR_INVALID_HTTP_RESPONSE @ webpack-internal:///(pages-dir-browser)/../../app/node_modules/next/dist/client/dev/hot-reloader/pages/websocket.js:87
+[   40907ms] [ERROR] WebSocket connection to 'ws://127.0.0.1:30103/_next/hmr' failed: Connection closed before receiving a handshake response @ webpack-internal:///(pages-dir-browser)/../../app/node_modules/next/dist/client/dev/hot-reloader/pages/websocket.js:87
+[   45985ms] [ERROR] WebSocket connection to 'ws://127.0.0.1:30103/_next/hmr' failed: Connection closed before receiving a handshake response @ webpack-internal:///(pages-dir-browser)/../../app/node_modules/next/dist/client/dev/hot-reloader/pages/websocket.js:87
+[   51125ms] [ERROR] WebSocket connection to 'ws://127.0.0.1:30103/_next/hmr' failed: Error during WebSocket handshake: net::ERR_INVALID_HTTP_RESPONSE @ webpack-internal:///(pages-dir-browser)/../../app/node_modules/next/dist/client/dev/hot-reloader/pages/websocket.js:87
+[   56381ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:30103/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[   56922ms] [ERROR] WebSocket connection to 'ws://127.0.0.1:30103/_next/hmr?id=pBoUf6kNOCylzfw72lro3' failed: Error during WebSocket handshake: net::ERR_INVALID_HTTP_RESPONSE @ http://127.0.0.1:30103/_next/static/chunks/node_modules_next_dist_client_1165-soo5tfpf._.js:16257
+[   58929ms] [ERROR] WebSocket connection to 'ws://127.0.0.1:30103/_next/hmr?id=pBoUf6kNOCylzfw72lro3' failed: Error during WebSocket handshake: net::ERR_INVALID_HTTP_RESPONSE @ http://127.0.0.1:30103/_next/static/chunks/node_modules_next_dist_client_1165-soo5tfpf._.js:16257
+[   60697ms] [ERROR] WebSocket connection to 'ws://127.0.0.1:30103/_next/hmr?id=pBoUf6kNOCylzfw72lro3' failed: Error during WebSocket handshake: net::ERR_INVALID_HTTP_RESPONSE @ http://127.0.0.1:30103/_next/static/chunks/node_modules_next_dist_client_1165-soo5tfpf._.js:16257
+[   65198ms] [ERROR] WebSocket connection to 'ws://127.0.0.1:30103/_next/hmr?id=pBoUf6kNOCylzfw72lro3' failed: Error during WebSocket handshake: net::ERR_INVALID_HTTP_RESPONSE @ http://127.0.0.1:30103/_next/static/chunks/node_modules_next_dist_client_1165-soo5tfpf._.js:16257
+[   70355ms] [ERROR] WebSocket connection to 'ws://127.0.0.1:30103/_next/hmr?id=pBoUf6kNOCylzfw72lro3' failed: Error during WebSocket handshake: net::ERR_INVALID_HTTP_RESPONSE @ http://127.0.0.1:30103/_next/static/chunks/node_modules_next_dist_client_1165-soo5tfpf._.js:16257
+[   75659ms] [ERROR] WebSocket connection to 'ws://127.0.0.1:30103/_next/hmr?id=pBoUf6kNOCylzfw72lro3' failed: Error during WebSocket handshake: net::ERR_INVALID_HTTP_RESPONSE @ http://127.0.0.1:30103/_next/static/chunks/node_modules_next_dist_client_1165-soo5tfpf._.js:16257
+[   83346ms] [ERROR] WebSocket connection to 'ws://127.0.0.1:30103/_next/hmr?id=pBoUf6kNOCylzfw72lro3' failed: Error during WebSocket handshake: net::ERR_INVALID_HTTP_RESPONSE @ http://127.0.0.1:30103/_next/static/chunks/node_modules_next_dist_client_1165-soo5tfpf._.js:16257
+[   91797ms] [ERROR] WebSocket connection to 'ws://127.0.0.1:30103/_next/hmr?id=pBoUf6kNOCylzfw72lro3' failed: Error during WebSocket handshake: net::ERR_INVALID_HTTP_RESPONSE @ http://127.0.0.1:30103/_next/static/chunks/node_modules_next_dist_client_1165-soo5tfpf._.js:16257
+[   99728ms] [ERROR] WebSocket connection to 'ws://127.0.0.1:30103/_next/hmr?id=pBoUf6kNOCylzfw72lro3' failed: Error during WebSocket handshake: net::ERR_INVALID_HTTP_RESPONSE @ http://127.0.0.1:30103/_next/static/chunks/node_modules_next_dist_client_1165-soo5tfpf._.js:16257
+[  106819ms] [ERROR] WebSocket connection to 'ws://127.0.0.1:30103/_next/hmr?id=pBoUf6kNOCylzfw72lro3' failed: Error during WebSocket handshake: net::ERR_INVALID_HTTP_RESPONSE @ http://127.0.0.1:30103/_next/static/chunks/node_modules_next_dist_client_1165-soo5tfpf._.js:16257
+[  113929ms] [ERROR] WebSocket connection to 'ws://127.0.0.1:30103/_next/hmr?id=pBoUf6kNOCylzfw72lro3' failed: Error during WebSocket handshake: net::ERR_INVALID_HTTP_RESPONSE @ http://127.0.0.1:30103/_next/static/chunks/node_modules_next_dist_client_1165-soo5tfpf._.js:16257
+[  121713ms] [ERROR] WebSocket connection to 'ws://127.0.0.1:30103/_next/hmr?id=pBoUf6kNOCylzfw72lro3' failed: Error during WebSocket handshake: net::ERR_INVALID_HTTP_RESPONSE @ http://127.0.0.1:30103/_next/static/chunks/node_modules_next_dist_client_1165-soo5tfpf._.js:16257
+[  128451ms] [ERROR] WebSocket connection to 'ws://127.0.0.1:30103/_next/hmr?id=pBoUf6kNOCylzfw72lro3' failed: Error during WebSocket handshake: net::ERR_INVALID_HTTP_RESPONSE @ http://127.0.0.1:30103/_next/static/chunks/node_modules_next_dist_client_1165-soo5tfpf._.js:16257
+[  128695ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:30103/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[  132564ms] [ERROR] WebSocket connection to 'ws://127.0.0.1:30103/_next/hmr?id=_84HirvU03awKl9K9cFi6' failed: Error during WebSocket handshake: net::ERR_INVALID_HTTP_RESPONSE @ http://127.0.0.1:30103/_next/static/chunks/node_modules_next_dist_client_1165-soo5tfpf._.js:16257
+[  134800ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:30103/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[  134859ms] [LOG] [HMR] connected @ http://localhost:30103/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[  159969ms] [ERROR] Failed to load resource: net::ERR_FAILED @ https://basemaps.cartocdn.com/gl/positron-gl-style/style.json:1
+[  159970ms] [ERROR] zn: AJAXError: Failed to fetch (0): https://basemaps.cartocdn.com/gl/positron-gl-style/style.json
+    at Hn (http://localhost:30103/_next/static/chunks/node_modules_maplibre-gl_dist_maplibre-gl_mjs_16esp180l2fmy._.js:1327:27)
+    at async _j.loadURL (http://localhost:30103/_next/static/chunks/node_modules_maplibre-gl_dist_maplibre-gl_mjs_16esp180l2fmy._.js:31793:21) @ http://localhost:30103/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:1037
+[  159983ms] [ERROR] Error: Worker failed to load. Check that the worker URL is correct.
+    at Worker.<anonymous> (http://localhost:30103/_next/static/chunks/node_modules_maplibre-gl_dist_maplibre-gl_mjs_16esp180l2fmy._.js:11590:42) @ http://localhost:30103/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:1037
+[  159984ms] [ERROR] Error: Worker failed to load. Check that the worker URL is correct.
+    at Worker.<anonymous> (http://localhost:30103/_next/static/chunks/node_modules_maplibre-gl_dist_maplibre-gl_mjs_16esp180l2fmy._.js:11590:42) @ http://localhost:30103/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:1037

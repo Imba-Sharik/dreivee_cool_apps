@@ -1,0 +1,600 @@
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+frontend-aligned-1  |   hostname: 'backend'
+frontend-aligned-1  | }
+frontend-aligned-1  | Failed to proxy http://backend:8000/api/demo/replay/96c6d55b-c6da-450e-9fb4-b2f91b5f1587/ Error: getaddrinfo ENOTFOUND backend
+frontend-aligned-1  |     at ignore-listed frames {
+frontend-aligned-1  |   errno: -3008,
+frontend-aligned-1  |   code: 'ENOTFOUND',
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+frontend-aligned-1  |   hostname: 'backend'
+frontend-aligned-1  | }
+frontend-aligned-1  | Error: getaddrinfo ENOTFOUND backend
+backend-1           | INFO:     Application shutdown complete.
+backend-1           | INFO:     Finished server process [1]
+backend-1           | Operations to perform:
+backend-1           |   Apply all migrations: contenttypes, sessions, voice
+backend-1           | Running migrations:
+backend-1           |   Applying contenttypes.0001_initial... OK
+backend-1           |   Applying contenttypes.0002_remove_content_type_name... OK
+backend-1           |   Applying sessions.0001_initial... OK
+frontend-aligned-1  |     at ignore-listed frames {
+backend-1           |   Applying voice.0001_demo_ride... OK
+backend-1           |   Applying voice.0002_event... OK
+backend-1           |   Applying voice.0003_rag_storage... OK
+backend-1           |   Applying voice.0004_final_replay... OK
+backend-1           |   Applying voice.0005_demo_driver_preferences... OK
+frontend-aligned-1  |   errno: -3008,
+frontend-aligned-1  |   code: 'ENOTFOUND',
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+backend-1           |   Applying voice.0006_demoride_owner... OK
+frontend-aligned-1  |   hostname: 'backend'
+backend-1           |   Applying voice.0007_airequestbudget... OK
+frontend-aligned-1  | }
+frontend-aligned-1  | Failed to proxy http://backend:8000/api/demo/replay/96c6d55b-c6da-450e-9fb4-b2f91b5f1587/ Error: getaddrinfo ENOTFOUND backend
+frontend-aligned-1  |     at ignore-listed frames {
+backend-1           | INFO:     Started server process [1]
+frontend-aligned-1  |   errno: -3008,
+backend-1           | INFO:     Waiting for application startup.
+frontend-aligned-1  |   code: 'ENOTFOUND',
+backend-1           | INFO:     Application startup complete.
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+frontend-aligned-1  |   hostname: 'backend'
+frontend-aligned-1  | }
+backend-1           | INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+frontend-aligned-1  | Error: getaddrinfo ENOTFOUND backend
+backend-1           | INFO:     172.19.0.4:59384 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:59378 - "GET /api/health/ HTTP/1.1" 200 OK
+frontend-aligned-1  |     at ignore-listed frames {
+frontend-aligned-1  |   errno: -3008,
+frontend-aligned-1  |   code: 'ENOTFOUND',
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+frontend-aligned-1  |   hostname: 'backend'
+backend-1           | INFO:     172.19.0.4:59368 - "PUT /api/demo/feed/41604d3c-e208-4e3f-a6cd-80e1fd132b91/?preference_profile=7720fa15-e4ff-4413-9cac-a1087274e665 HTTP/1.1" 200 OK
+frontend-aligned-1  | }
+frontend-aligned-1  | Failed to proxy http://backend:8000/api/demo/replay/96c6d55b-c6da-450e-9fb4-b2f91b5f1587/ Error: getaddrinfo ENOTFOUND backend
+frontend-aligned-1  |     at ignore-listed frames {
+backend-1           | INFO:     172.19.0.4:59368 - "GET /api/demo/replay/41604d3c-e208-4e3f-a6cd-80e1fd132b91/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   errno: -3008,
+backend-1           | INFO:     172.19.0.4:59368 - "GET /api/demo/replay/41604d3c-e208-4e3f-a6cd-80e1fd132b91/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   code: 'ENOTFOUND',
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+frontend-aligned-1  |   hostname: 'backend'
+frontend-aligned-1  | }
+frontend-aligned-1  | Error: getaddrinfo ENOTFOUND backend
+frontend-aligned-1  |     at ignore-listed frames {
+backend-1           | INFO:     172.19.0.4:59368 - "GET /api/demo/replay/41604d3c-e208-4e3f-a6cd-80e1fd132b91/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:59368 - "GET /api/demo/replay/41604d3c-e208-4e3f-a6cd-80e1fd132b91/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   errno: -3008,
+frontend-aligned-1  |   code: 'ENOTFOUND',
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+frontend-aligned-1  |   hostname: 'backend'
+backend-1           | INFO:     172.19.0.4:59368 - "GET /api/demo/replay/41604d3c-e208-4e3f-a6cd-80e1fd132b91/ HTTP/1.1" 200 OK
+backend-1           | voice_timing {"request_id": "58d449d4-2f90-48fb-8a8c-bef7a8530c7f", "speech_end_at": "2026-12-02T15:48:46.988000-06:00", "end_source": "vad", "outcome": "playing", "capture_ms": 232, "speech_to_stop_ms": 1001, "audio_prepare_ms": 2, "audio_bytes": 15186, "upload_kind": "early", "stt_ms": 1198, "provider_stt_ms": 10, "answer_ms": 111, "audio_start_ms": 106, "audio_source": "tts", "elapsed_ms": 1646}
+backend-1           | INFO:     172.19.0.4:59368 - "POST /api/voice/timing/ HTTP/1.1" 204 No Content
+frontend-aligned-1  | }
+backend-1           | INFO:     172.19.0.4:59368 - "PUT /api/demo/feed/1aa22c23-6fb5-4956-9228-8b5e10ad02e2/?preference_profile=43e37b6c-2530-47a2-a901-d26d4967d036 HTTP/1.1" 200 OK
+frontend-aligned-1  | Failed to proxy http://backend:8000/api/demo/replay/96c6d55b-c6da-450e-9fb4-b2f91b5f1587/ Error: getaddrinfo ENOTFOUND backend
+backend-1           | INFO:     172.19.0.4:59368 - "GET /api/health/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:59368 - "GET /api/demo/replay/1aa22c23-6fb5-4956-9228-8b5e10ad02e2/ HTTP/1.1" 200 OK
+frontend-aligned-1  |     at ignore-listed frames {
+frontend-aligned-1  |   errno: -3008,
+frontend-aligned-1  |   code: 'ENOTFOUND',
+backend-1           | INFO:     172.19.0.4:59368 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:59368 - "GET /api/demo/replay/1aa22c23-6fb5-4956-9228-8b5e10ad02e2/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:59368 - "GET /api/demo/replay/1aa22c23-6fb5-4956-9228-8b5e10ad02e2/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:59368 - "GET /api/demo/replay/1aa22c23-6fb5-4956-9228-8b5e10ad02e2/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:59368 - "GET /api/demo/replay/1aa22c23-6fb5-4956-9228-8b5e10ad02e2/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:59368 - "GET /api/demo/replay/1aa22c23-6fb5-4956-9228-8b5e10ad02e2/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+frontend-aligned-1  |   hostname: 'backend'
+backend-1           | INFO:     172.19.0.4:59368 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:59368 - "PUT /api/demo/feed/d2d436a7-6e99-43ec-8b94-a2c9d79a1c6c/?preference_profile=f6378c18-3bf6-47c5-8ae7-f22264446c3b HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:59368 - "GET /api/health/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:59368 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+frontend-aligned-1  | }
+backend-1           | INFO:     172.19.0.4:59368 - "PUT /api/demo/feed/ee1b391a-37f5-4504-a719-8bc823e5bccd/?preference_profile=2a5d9a31-7ae9-4dec-afba-fddd3896b60d HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:59368 - "GET /api/health/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:59368 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:59368 - "PUT /api/demo/feed/549e348c-991a-4901-b029-67e04c8febe5/?preference_profile=d557397e-94ba-4586-b004-b0fc4d448f1f HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:59368 - "GET /api/health/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Error: getaddrinfo ENOTFOUND backend
+backend-1           | INFO:     172.19.0.4:59368 - "PUT /api/demo/feed/549e348c-991a-4901-b029-67e04c8febe5/?preference_profile=d557397e-94ba-4586-b004-b0fc4d448f1f HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52582 - "GET /api/health/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52582 - "GET /api/demo/replay/549e348c-991a-4901-b029-67e04c8febe5/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52582 - "GET /api/demo/replay/549e348c-991a-4901-b029-67e04c8febe5/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52582 - "GET /api/demo/replay/549e348c-991a-4901-b029-67e04c8febe5/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52582 - "GET /api/demo/replay/549e348c-991a-4901-b029-67e04c8febe5/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52582 - "PUT /api/demo/feed/ad30b50f-f746-46a4-8de6-74900c12be36/?preference_profile=9cf4c78f-3c97-48a1-a3ca-8c6748077f79 HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52582 - "GET /api/health/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52582 - "PUT /api/demo/feed/ad30b50f-f746-46a4-8de6-74900c12be36/?preference_profile=9cf4c78f-3c97-48a1-a3ca-8c6748077f79 HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:55274 - "GET /api/health/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:55274 - "PUT /api/demo/feed/f8b27618-c2ac-4077-8367-170a3164c75a/?preference_profile=189ba6a7-0f37-4596-8971-2879e6347d28 HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:55274 - "GET /api/health/ HTTP/1.1" 200 OK
+frontend-aligned-1  |     at ignore-listed frames {
+frontend-aligned-1  |   errno: -3008,
+backend-1           | INFO:     172.19.0.4:55274 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:55274 - "GET /api/demo/replay/f8b27618-c2ac-4077-8367-170a3164c75a/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:55274 - "GET /api/demo/replay/f8b27618-c2ac-4077-8367-170a3164c75a/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   code: 'ENOTFOUND',
+backend-1           | INFO:     172.19.0.4:55274 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+frontend-aligned-1  |   hostname: 'backend'
+backend-1           | INFO:     172.19.0.4:55274 - "PUT /api/demo/feed/13c33216-44b1-4f52-95f0-4e55b777f800/?preference_profile=8d3173b1-00ac-4bc1-b6ab-d9f803488259 HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:55274 - "GET /api/health/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:55274 - "PUT /api/demo/feed/e3162617-83c5-43d9-8e9e-457ab2c3ba35/?preference_profile=7399b83c-bda5-478e-94ca-2bd1a2eaaddc HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:55274 - "GET /api/health/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:55274 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:55274 - "GET /api/demo/replay/e3162617-83c5-43d9-8e9e-457ab2c3ba35/ HTTP/1.1" 200 OK
+frontend-aligned-1  | }
+frontend-aligned-1  |  GET / 200 in 41ms (next.js: 1.0ms, application-code: 40ms)
+backend-1           | INFO:     172.19.0.4:55274 - "GET /api/demo/replay/e3162617-83c5-43d9-8e9e-457ab2c3ba35/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Failed to proxy http://backend:8000/api/demo/feed/982fdd6f-a47f-406a-b478-01a14bb10ccf/?preference_profile=3a888834-6188-4622-8e50-7967603a6045 Error: getaddrinfo ENOTFOUND backend
+frontend-aligned-1  |     at ignore-listed frames {
+frontend-aligned-1  |   errno: -3008,
+frontend-aligned-1  |   code: 'ENOTFOUND',
+backend-1           | voice_timing {"request_id": "7564143d-4212-4052-bb4a-32937d465b1b", "speech_end_at": "2026-12-02T15:49:11.237000-06:00", "end_source": "vad", "outcome": "audio_error", "capture_ms": 204, "speech_to_stop_ms": 1020, "audio_prepare_ms": 1, "audio_bytes": 14768, "upload_kind": "early", "stt_ms": 7, "provider_stt_ms": 10, "answer_ms": 852, "elapsed_ms": 1095}
+backend-1           | INFO:     172.19.0.4:55274 - "POST /api/voice/timing/ HTTP/1.1" 204 No Content
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+backend-1           | INFO:     172.19.0.4:48346 - "GET /api/demo/replay/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   hostname: 'backend'
+backend-1           | INFO:     172.19.0.4:48346 - "POST /api/demo/replay/final/?preference_profile=1686ff03-6be4-4b18-adeb-9088485e02cf HTTP/1.1" 201 Created
+backend-1           | INFO:     172.19.0.4:48346 - "GET /api/demo/replay/0a83928d-22e3-4da2-ae8b-7d5a84793a98/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:48346 - "GET /api/demo/replay/0a83928d-22e3-4da2-ae8b-7d5a84793a98/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:48346 - "GET /api/demo/replay/0a83928d-22e3-4da2-ae8b-7d5a84793a98/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:48346 - "GET /api/demo/replay/0a83928d-22e3-4da2-ae8b-7d5a84793a98/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:48346 - "GET /api/demo/replay/0a83928d-22e3-4da2-ae8b-7d5a84793a98/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:48346 - "GET /api/demo/replay/0a83928d-22e3-4da2-ae8b-7d5a84793a98/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:48346 - "GET /api/demo/replay/0a83928d-22e3-4da2-ae8b-7d5a84793a98/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:48346 - "GET /api/demo/replay/0a83928d-22e3-4da2-ae8b-7d5a84793a98/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:48346 - "GET /api/demo/replay/0a83928d-22e3-4da2-ae8b-7d5a84793a98/ HTTP/1.1" 200 OK
+frontend-aligned-1  | }
+frontend-aligned-1  | Error: getaddrinfo ENOTFOUND backend
+frontend-aligned-1  |     at ignore-listed frames {
+frontend-aligned-1  |   errno: -3008,
+frontend-aligned-1  |   code: 'ENOTFOUND',
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+frontend-aligned-1  |   hostname: 'backend'
+frontend-aligned-1  | }
+backend-1           | INFO:     172.19.0.4:48346 - "GET /api/demo/replay/0a83928d-22e3-4da2-ae8b-7d5a84793a98/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Failed to proxy http://backend:8000/api/health/ Error: getaddrinfo ENOTFOUND backend
+backend-1           | INFO:     172.19.0.4:48346 - "GET /api/voice/readiness/ HTTP/1.1" 200 OK
+frontend-aligned-1  |     at ignore-listed frames {
+frontend-aligned-1  |   errno: -3008,
+frontend-aligned-1  |   code: 'ENOTFOUND',
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+backend-1           | INFO:     172.19.0.4:48346 - "GET /api/demo/replay/0a83928d-22e3-4da2-ae8b-7d5a84793a98/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   hostname: 'backend'
+frontend-aligned-1  | }
+frontend-aligned-1  | Error: getaddrinfo ENOTFOUND backend
+frontend-aligned-1  |     at ignore-listed frames {
+frontend-aligned-1  |   errno: -3008,
+frontend-aligned-1  |   code: 'ENOTFOUND',
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+backend-1           | INFO:     172.19.0.4:48346 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | voice_phase request_id=7091f765-f142-44c5-ae60-c10f3c5b7a42 phase=intent_local duration_ms=1
+frontend-aligned-1  |   hostname: 'backend'
+frontend-aligned-1  | }
+frontend-aligned-1  | Failed to proxy http://backend:8000/api/demo/replay/982fdd6f-a47f-406a-b478-01a14bb10ccf/ Error: getaddrinfo ENOTFOUND backend
+frontend-aligned-1  |     at ignore-listed frames {
+frontend-aligned-1  |   errno: -3008,
+backend-1           | voice_route request_id=7091f765-f142-44c5-ae60-c10f3c5b7a42 path=earnings_configure
+backend-1           | voice_commit request_id=7091f765-f142-44c5-ae60-c10f3c5b7a42 rules_ms=5 persistence_write_ms=1
+frontend-aligned-1  |   code: 'ENOTFOUND',
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+backend-1           | INFO:     172.19.0.4:48346 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   hostname: 'backend'
+backend-1           | voice_phase request_id=7cd908c5-a3b8-415f-8d64-175b046ad1e2 phase=intent_local duration_ms=0
+frontend-aligned-1  | }
+backend-1           | voice_route request_id=7cd908c5-a3b8-415f-8d64-175b046ad1e2 path=earnings_configure
+frontend-aligned-1  | Error: getaddrinfo ENOTFOUND backend
+backend-1           | voice_commit request_id=7cd908c5-a3b8-415f-8d64-175b046ad1e2 rules_ms=1 persistence_write_ms=2
+frontend-aligned-1  |     at ignore-listed frames {
+backend-1           | INFO:     172.19.0.4:48346 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   errno: -3008,
+backend-1           | voice_phase request_id=0d7947b3-d9b4-4d6d-b083-c6a8a40ea490 phase=intent_local duration_ms=0
+frontend-aligned-1  |   code: 'ENOTFOUND',
+backend-1           | voice_route request_id=0d7947b3-d9b4-4d6d-b083-c6a8a40ea490 path=earnings_configure
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+backend-1           | voice_commit request_id=0d7947b3-d9b4-4d6d-b083-c6a8a40ea490 rules_ms=3 persistence_write_ms=1
+frontend-aligned-1  |   hostname: 'backend'
+backend-1           | INFO:     172.19.0.4:48346 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+frontend-aligned-1  | }
+backend-1           | INFO:     172.19.0.4:48346 - "GET /api/demo/replay/0a83928d-22e3-4da2-ae8b-7d5a84793a98/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Failed to proxy http://backend:8000/api/demo/replay/982fdd6f-a47f-406a-b478-01a14bb10ccf/ Error: getaddrinfo ENOTFOUND backend
+backend-1           | voice_phase request_id=5ffb6ca9-c55b-4415-a844-d82cd38cb6ac phase=intent_local duration_ms=0
+frontend-aligned-1  |     at ignore-listed frames {
+backend-1           | voice_route request_id=5ffb6ca9-c55b-4415-a844-d82cd38cb6ac path=shift_pause
+frontend-aligned-1  |   errno: -3008,
+backend-1           | voice_commit request_id=5ffb6ca9-c55b-4415-a844-d82cd38cb6ac rules_ms=1 persistence_write_ms=1
+backend-1           | INFO:     172.19.0.4:48346 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:48346 - "GET /api/demo/replay/0a83928d-22e3-4da2-ae8b-7d5a84793a98/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   code: 'ENOTFOUND',
+backend-1           | INFO:     172.19.0.4:48346 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+frontend-aligned-1  |   hostname: 'backend'
+backend-1           | INFO:     172.19.0.4:48346 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:48346 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+frontend-aligned-1  | }
+frontend-aligned-1  | Error: getaddrinfo ENOTFOUND backend
+backend-1           | voice_phase request_id=3912b516-9ff6-448c-8436-fd525e4ae6c9 phase=intent_local duration_ms=0
+backend-1           | voice_route request_id=3912b516-9ff6-448c-8436-fd525e4ae6c9 path=demand_plan
+frontend-aligned-1  |     at ignore-listed frames {
+backend-1           | voice_commit request_id=3912b516-9ff6-448c-8436-fd525e4ae6c9 rules_ms=31 persistence_write_ms=2
+backend-1           | INFO:     172.19.0.4:48346 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   errno: -3008,
+frontend-aligned-1  |   code: 'ENOTFOUND',
+backend-1           | INFO:     172.19.0.4:48346 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+backend-1           | voice_phase request_id=de85fd9d-f6e1-42bf-996c-0cb0bb318905 phase=intent_local duration_ms=0
+backend-1           | voice_route request_id=de85fd9d-f6e1-42bf-996c-0cb0bb318905 path=shift_close
+backend-1           | voice_commit request_id=de85fd9d-f6e1-42bf-996c-0cb0bb318905 rules_ms=1 persistence_write_ms=2
+frontend-aligned-1  |   hostname: 'backend'
+backend-1           | INFO:     172.19.0.4:48346 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+frontend-aligned-1  | }
+backend-1           | INFO:     172.19.0.4:49426 - "GET /api/demo/replay/0a83928d-22e3-4da2-ae8b-7d5a84793a98/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Failed to proxy http://backend:8000/api/demo/replay/982fdd6f-a47f-406a-b478-01a14bb10ccf/ Error: getaddrinfo ENOTFOUND backend
+backend-1           | INFO:     172.19.0.4:48346 - "GET /api/demo/replay/ HTTP/1.1" 200 OK
+frontend-aligned-1  |     at ignore-listed frames {
+backend-1           | INFO:     172.19.0.4:48346 - "POST /api/demo/replay/final/?preference_profile=52a70e1c-7c2b-4f96-8ffa-c650eebfb227 HTTP/1.1" 201 Created
+backend-1           | INFO:     172.19.0.4:49440 - "GET /api/demo/replay/4a6632f0-ea87-4041-b0d2-b63e8ee1a226/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   errno: -3008,
+backend-1           | INFO:     172.19.0.4:49440 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   code: 'ENOTFOUND',
+backend-1           | INFO:     172.19.0.4:49440 - "GET /api/demo/replay/4a6632f0-ea87-4041-b0d2-b63e8ee1a226/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+backend-1           | INFO:     172.19.0.4:49440 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   hostname: 'backend'
+backend-1           | INFO:     172.19.0.4:49440 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+frontend-aligned-1  | }
+backend-1           | INFO:     172.19.0.4:49440 - "GET /api/demo/replay/4a6632f0-ea87-4041-b0d2-b63e8ee1a226/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Error: getaddrinfo ENOTFOUND backend
+backend-1           | INFO:     172.19.0.4:60520 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+frontend-aligned-1  |     at ignore-listed frames {
+backend-1           | INFO:     172.19.0.4:60520 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   errno: -3008,
+frontend-aligned-1  |   code: 'ENOTFOUND',
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+frontend-aligned-1  |   hostname: 'backend'
+frontend-aligned-1  | }
+frontend-aligned-1  | Failed to proxy http://backend:8000/api/demo/replay/982fdd6f-a47f-406a-b478-01a14bb10ccf/ Error: getaddrinfo ENOTFOUND backend
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/demo/replay/4a6632f0-ea87-4041-b0d2-b63e8ee1a226/ HTTP/1.1" 200 OK
+frontend-aligned-1  |     at ignore-listed frames {
+frontend-aligned-1  |   errno: -3008,
+backend-1           | INFO:     172.19.0.4:60520 - "PUT /api/demo/feed/cf9c8699-3715-45ec-999a-3830a4560d6a/?preference_profile=6f4a43c3-0dee-44ad-96ff-5b479bb3e00f HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/health/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/demo/replay/cf9c8699-3715-45ec-999a-3830a4560d6a/ HTTP/1.1" 200 OK
+backend-1           | voice_timing {"request_id": "132d7326-53eb-4bce-a7c9-46fd5b070042", "speech_end_at": "2026-12-02T15:49:33.070000-06:00", "end_source": "manual", "outcome": "stt_error", "stt_http_status": 503, "capture_ms": 5, "speech_to_stop_ms": 0, "audio_prepare_ms": 5, "audio_bytes": 14919, "upload_kind": "final", "elapsed_ms": 88}
+frontend-aligned-1  |   code: 'ENOTFOUND',
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+backend-1           | INFO:     172.19.0.4:60520 - "POST /api/voice/timing/ HTTP/1.1" 204 No Content
+frontend-aligned-1  |   hostname: 'backend'
+frontend-aligned-1  | }
+frontend-aligned-1  | Error: getaddrinfo ENOTFOUND backend
+frontend-aligned-1  |     at ignore-listed frames {
+frontend-aligned-1  |   errno: -3008,
+backend-1           | INFO:     172.19.0.4:60520 - "PUT /api/demo/feed/6371b87c-2aaf-47d5-b12c-fdea0aba4928/?preference_profile=aee744ee-0fe8-4ead-b5d8-2832dc44cecb HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/health/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   code: 'ENOTFOUND',
+backend-1           | INFO:     172.19.0.4:60520 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+frontend-aligned-1  |   hostname: 'backend'
+frontend-aligned-1  | }
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/demo/replay/6371b87c-2aaf-47d5-b12c-fdea0aba4928/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Failed to proxy http://backend:8000/api/demo/replay/982fdd6f-a47f-406a-b478-01a14bb10ccf/ Error: getaddrinfo ENOTFOUND backend
+frontend-aligned-1  |     at ignore-listed frames {
+frontend-aligned-1  |   errno: -3008,
+backend-1           | INFO:     172.19.0.4:60520 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   code: 'ENOTFOUND',
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/demo/replay/6371b87c-2aaf-47d5-b12c-fdea0aba4928/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+backend-1           | INFO:     172.19.0.4:60520 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:60520 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/demo/replay/6371b87c-2aaf-47d5-b12c-fdea0aba4928/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:60520 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+frontend-aligned-1  |   hostname: 'backend'
+frontend-aligned-1  | }
+backend-1           | INFO:     172.19.0.4:60520 - "PUT /api/demo/feed/c23e32bb-be09-48a6-98a4-771dd3a2a3d1/?preference_profile=9dc78a14-1bcd-439a-b132-4ccf4c6b901e HTTP/1.1" 200 OK
+frontend-aligned-1  | Error: getaddrinfo ENOTFOUND backend
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/health/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:60520 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+frontend-aligned-1  |     at ignore-listed frames {
+backend-1           | INFO:     172.19.0.4:60520 - "PUT /api/demo/feed/a867087f-019d-49ae-8610-d30b89fae642/?preference_profile=72c998b1-7af7-4e36-8d81-0bcc61ab7c1f HTTP/1.1" 200 OK
+frontend-aligned-1  |   errno: -3008,
+frontend-aligned-1  |   code: 'ENOTFOUND',
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+frontend-aligned-1  |   hostname: 'backend'
+frontend-aligned-1  | }
+frontend-aligned-1  |  GET / 200 in 39ms (next.js: 0.7ms, application-code: 38ms)
+frontend-aligned-1  | Failed to proxy http://backend:8000/api/demo/feed/35f04660-b553-45c7-8ab1-0957b7e304c5/?preference_profile=9e5a0105-f2be-4bed-98f0-5f5e48b2a489 Error: getaddrinfo ENOTFOUND backend
+frontend-aligned-1  |     at ignore-listed frames {
+frontend-aligned-1  |   errno: -3008,
+frontend-aligned-1  |   code: 'ENOTFOUND',
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/health/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+frontend-aligned-1  |   hostname: 'backend'
+frontend-aligned-1  | }
+backend-1           | INFO:     172.19.0.4:60520 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/demo/replay/a867087f-019d-49ae-8610-d30b89fae642/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/demo/replay/a867087f-019d-49ae-8610-d30b89fae642/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Error: getaddrinfo ENOTFOUND backend
+backend-1           | INFO:     172.19.0.4:60520 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/demo/replay/a867087f-019d-49ae-8610-d30b89fae642/ HTTP/1.1" 200 OK
+frontend-aligned-1  |     at ignore-listed frames {
+backend-1           | INFO:     172.19.0.4:60520 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+frontend-aligned-1  |   errno: -3008,
+frontend-aligned-1  |   code: 'ENOTFOUND',
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/demo/replay/a867087f-019d-49ae-8610-d30b89fae642/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:60520 - "PUT /api/demo/feed/d03d97ed-eab8-43f7-bb7a-3de42a09c356/?preference_profile=0d862b6c-6e24-4442-96bb-adf9b2e6b090 HTTP/1.1" 200 OK
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/health/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   hostname: 'backend'
+frontend-aligned-1  | }
+frontend-aligned-1  | Failed to proxy http://backend:8000/api/health/ Error: getaddrinfo ENOTFOUND backend
+backend-1           | INFO:     172.19.0.4:60520 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+frontend-aligned-1  |     at ignore-listed frames {
+frontend-aligned-1  |   errno: -3008,
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/demo/replay/d03d97ed-eab8-43f7-bb7a-3de42a09c356/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   code: 'ENOTFOUND',
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/demo/replay/d03d97ed-eab8-43f7-bb7a-3de42a09c356/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/demo/replay/d03d97ed-eab8-43f7-bb7a-3de42a09c356/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/demo/replay/d03d97ed-eab8-43f7-bb7a-3de42a09c356/ HTTP/1.1" 200 OK
+backend-1           | voice_timing {"request_id": "734f9524-37d6-4f47-9c0b-66f09c053d60", "speech_end_at": "2026-12-02T15:49:46.765000-06:00", "end_source": "vad", "outcome": "playing", "capture_ms": 221, "speech_to_stop_ms": 1019, "audio_prepare_ms": 2, "audio_bytes": 6172, "upload_kind": "early", "stt_ms": 6, "provider_stt_ms": 10, "answer_ms": 1090, "audio_start_ms": 37, "audio_source": "tts", "elapsed_ms": 1355}
+backend-1           | INFO:     172.19.0.4:60520 - "POST /api/voice/timing/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:60520 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:60520 - "PUT /api/demo/feed/9e340821-5019-4982-bcc0-5531f45d21c2/?preference_profile=d83526e5-c65b-431f-b2c7-55417b8e0163 HTTP/1.1" 200 OK
+frontend-aligned-1  |   hostname: 'backend'
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/health/ HTTP/1.1" 200 OK
+frontend-aligned-1  | }
+backend-1           | INFO:     172.19.0.4:60520 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+frontend-aligned-1  | Error: getaddrinfo ENOTFOUND backend
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/demo/replay/9e340821-5019-4982-bcc0-5531f45d21c2/ HTTP/1.1" 200 OK
+frontend-aligned-1  |     at ignore-listed frames {
+frontend-aligned-1  |   errno: -3008,
+frontend-aligned-1  |   code: 'ENOTFOUND',
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/demo/replay/9e340821-5019-4982-bcc0-5531f45d21c2/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/demo/replay/9e340821-5019-4982-bcc0-5531f45d21c2/ HTTP/1.1" 200 OK
+backend-1           | voice_timing {"request_id": "3e1430d7-cde5-4b51-96e6-6589c4d3f7d4", "speech_end_at": "2026-12-02T15:49:51.320000-06:00", "end_source": "vad", "outcome": "playing", "capture_ms": 161, "speech_to_stop_ms": 1019, "audio_prepare_ms": 1, "audio_bytes": 31857, "upload_kind": "early", "stt_ms": 4, "provider_stt_ms": 1, "answer_ms": 906, "audio_start_ms": 43, "audio_source": "tts", "elapsed_ms": 1114}
+frontend-aligned-1  |   hostname: 'backend'
+backend-1           | INFO:     172.19.0.4:60520 - "POST /api/voice/timing/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:60520 - "PUT /api/demo/feed/1abdf3dd-e871-4972-9125-64fc04d18063/?preference_profile=aee91b93-ac67-4193-bb02-e4e5af98e4e8 HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/health/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:60520 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+frontend-aligned-1  | }
+frontend-aligned-1  | Failed to proxy http://backend:8000/api/demo/replay/35f04660-b553-45c7-8ab1-0957b7e304c5/ Error: getaddrinfo ENOTFOUND backend
+frontend-aligned-1  |     at ignore-listed frames {
+frontend-aligned-1  |   errno: -3008,
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/demo/replay/1abdf3dd-e871-4972-9125-64fc04d18063/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   code: 'ENOTFOUND',
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/demo/replay/1abdf3dd-e871-4972-9125-64fc04d18063/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/demo/replay/1abdf3dd-e871-4972-9125-64fc04d18063/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+backend-1           | voice_timing {"request_id": "f1ba9f65-0eda-4fd1-bef9-d3de4f7923a8", "speech_end_at": "2026-12-02T15:49:55.383000-06:00", "end_source": "vad", "outcome": "playing", "capture_ms": 202, "speech_to_stop_ms": 1001, "audio_prepare_ms": 1, "audio_bytes": 33461, "upload_kind": "early", "stt_ms": 5, "provider_stt_ms": 1, "answer_ms": 842, "audio_start_ms": 44, "audio_source": "tts", "elapsed_ms": 1092}
+frontend-aligned-1  |   hostname: 'backend'
+backend-1           | INFO:     172.19.0.4:60520 - "POST /api/voice/timing/ HTTP/1.1" 204 No Content
+frontend-aligned-1  | }
+backend-1           | INFO:     172.19.0.4:60520 - "PUT /api/demo/feed/68ebf5c7-b9e9-43d6-a592-92428e3fdccc/?preference_profile=888c6f85-5bf2-4c7b-bd70-55bd97e08a76 HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/health/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:60520 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/demo/replay/68ebf5c7-b9e9-43d6-a592-92428e3fdccc/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Error: getaddrinfo ENOTFOUND backend
+frontend-aligned-1  |     at ignore-listed frames {
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/demo/replay/68ebf5c7-b9e9-43d6-a592-92428e3fdccc/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/demo/replay/68ebf5c7-b9e9-43d6-a592-92428e3fdccc/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   errno: -3008,
+backend-1           | voice_timing {"request_id": "a467b278-fc91-4c56-9be4-095950dd05a9", "speech_end_at": "2026-12-02T15:49:59.397000-06:00", "end_source": "vad", "outcome": "playing", "capture_ms": 301, "speech_to_stop_ms": 1000, "audio_prepare_ms": 1, "audio_bytes": 34427, "upload_kind": "early", "stt_ms": 5, "provider_stt_ms": 1, "answer_ms": 746, "audio_start_ms": 42, "audio_source": "tts", "elapsed_ms": 1094}
+frontend-aligned-1  |   code: 'ENOTFOUND',
+backend-1           | INFO:     172.19.0.4:60520 - "POST /api/voice/timing/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:60520 - "PUT /api/demo/feed/d31617aa-7edf-41e2-9c3e-a926c3479f60/?preference_profile=0cf67165-7715-45f0-b8a4-6c794d2336ba HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/health/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:60520 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/demo/replay/d31617aa-7edf-41e2-9c3e-a926c3479f60/ HTTP/1.1" 200 OK
+backend-1           | voice_timing {"request_id": "32993ffc-2d78-433d-9bcd-01796c3ed1c3", "speech_end_at": "2026-12-02T15:50:02.141000-06:00", "end_source": "vad", "outcome": "playing", "capture_ms": 212, "speech_to_stop_ms": 706, "audio_prepare_ms": 6, "audio_bytes": 14768, "upload_kind": "early", "stt_ms": 7, "provider_stt_ms": 1, "answer_ms": 488, "audio_start_ms": 0, "audio_source": "clip", "elapsed_ms": 708}
+backend-1           | INFO:     172.19.0.4:60520 - "POST /api/voice/timing/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:60520 - "PUT /api/demo/feed/20870d0a-e6a2-46d9-91cf-baae63cf654e/?preference_profile=d61846e8-ecc0-449a-bd85-e20780eb5b69 HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/health/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:60520 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/demo/replay/20870d0a-e6a2-46d9-91cf-baae63cf654e/ HTTP/1.1" 200 OK
+backend-1           | voice_phase request_id=a48fb970-b30e-494d-8806-947460fb730b phase=intent_local duration_ms=1
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+frontend-aligned-1  |   hostname: 'backend'
+backend-1           | voice_route request_id=a48fb970-b30e-494d-8806-947460fb730b path=accept
+frontend-aligned-1  | }
+backend-1           | voice_commit request_id=a48fb970-b30e-494d-8806-947460fb730b rules_ms=1 persistence_write_ms=2
+backend-1           | INFO:     172.19.0.4:60520 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/demo/replay/20870d0a-e6a2-46d9-91cf-baae63cf654e/ HTTP/1.1" 200 OK
+backend-1           | voice_phase request_id=c8f8f1ab-f56e-4d7b-a41b-e4083210c76c phase=intent_local duration_ms=0
+backend-1           | voice_route request_id=c8f8f1ab-f56e-4d7b-a41b-e4083210c76c path=accept
+backend-1           | voice_commit request_id=c8f8f1ab-f56e-4d7b-a41b-e4083210c76c rules_ms=1 persistence_write_ms=2
+backend-1           | INFO:     172.19.0.4:60520 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/demo/replay/20870d0a-e6a2-46d9-91cf-baae63cf654e/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:60520 - "PUT /api/demo/feed/20870d0a-e6a2-46d9-91cf-baae63cf654e/?preference_profile=d61846e8-ecc0-449a-bd85-e20780eb5b69 HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:51362 - "GET /api/health/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:51362 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Failed to proxy http://backend:8000/api/demo/replay/35f04660-b553-45c7-8ab1-0957b7e304c5/ Error: getaddrinfo ENOTFOUND backend
+frontend-aligned-1  |     at ignore-listed frames {
+frontend-aligned-1  |   errno: -3008,
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/demo/replay/20870d0a-e6a2-46d9-91cf-baae63cf654e/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   code: 'ENOTFOUND',
+backend-1           | INFO:     172.19.0.4:60520 - "GET /api/demo/replay/20870d0a-e6a2-46d9-91cf-baae63cf654e/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:60520 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | voice_phase request_id=921ec22f-5ace-4bc6-ad32-574833553ed9 phase=intent_local duration_ms=0
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+frontend-aligned-1  |   hostname: 'backend'
+frontend-aligned-1  | }
+backend-1           | voice_route request_id=921ec22f-5ace-4bc6-ad32-574833553ed9 path=arrive
+backend-1           | voice_commit request_id=921ec22f-5ace-4bc6-ad32-574833553ed9 rules_ms=1 persistence_write_ms=2
+frontend-aligned-1  | Error: getaddrinfo ENOTFOUND backend
+backend-1           | INFO:     172.19.0.4:60520 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+frontend-aligned-1  |     at ignore-listed frames {
+backend-1           | voice_phase request_id=40019106-eee2-45b3-9e5e-bb380265731b phase=intent_local duration_ms=0
+backend-1           | voice_route request_id=40019106-eee2-45b3-9e5e-bb380265731b path=start
+backend-1           | voice_commit request_id=40019106-eee2-45b3-9e5e-bb380265731b rules_ms=1 persistence_write_ms=2
+backend-1           | INFO:     172.19.0.4:60520 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+backend-1           | voice_phase request_id=813abf9b-79cf-4a77-9d3b-be06154eedbb phase=intent_local duration_ms=0
+backend-1           | voice_route request_id=813abf9b-79cf-4a77-9d3b-be06154eedbb path=finish
+frontend-aligned-1  |   errno: -3008,
+backend-1           | voice_commit request_id=813abf9b-79cf-4a77-9d3b-be06154eedbb rules_ms=1 persistence_write_ms=2
+frontend-aligned-1  |   code: 'ENOTFOUND',
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+frontend-aligned-1  |   hostname: 'backend'
+backend-1           | INFO:     172.19.0.4:60520 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+frontend-aligned-1  | }
+backend-1           | voice_phase request_id=4eaaccc5-ef6b-4c60-89ab-5a22c0fdb84b phase=intent_local duration_ms=0
+backend-1           | voice_route request_id=4eaaccc5-ef6b-4c60-89ab-5a22c0fdb84b path=rate
+frontend-aligned-1  | Failed to proxy http://backend:8000/api/demo/replay/35f04660-b553-45c7-8ab1-0957b7e304c5/ Error: getaddrinfo ENOTFOUND backend
+backend-1           | voice_commit request_id=4eaaccc5-ef6b-4c60-89ab-5a22c0fdb84b rules_ms=1 persistence_write_ms=3
+frontend-aligned-1  |     at ignore-listed frames {
+backend-1           | INFO:     172.19.0.4:60520 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:51362 - "GET /api/demo/replay/20870d0a-e6a2-46d9-91cf-baae63cf654e/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:51362 - "PUT /api/demo/feed/30edec3a-f0cd-478c-b7be-7e2a2d84668b/?preference_profile=6347b861-7d83-4d33-b8d8-100072f9c786 HTTP/1.1" 200 OK
+frontend-aligned-1  |   errno: -3008,
+backend-1           | INFO:     172.19.0.4:51362 - "GET /api/health/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:51362 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+frontend-aligned-1  |   code: 'ENOTFOUND',
+backend-1           | INFO:     172.19.0.4:51362 - "GET /api/demo/replay/30edec3a-f0cd-478c-b7be-7e2a2d84668b/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:51362 - "GET /api/demo/replay/30edec3a-f0cd-478c-b7be-7e2a2d84668b/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+backend-1           | INFO:     172.19.0.4:51362 - "GET /api/demo/replay/30edec3a-f0cd-478c-b7be-7e2a2d84668b/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:51362 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+backend-1           | voice_phase request_id=f2a825a5-b605-4355-b6d7-eec94e4d8136 phase=intent_local duration_ms=0
+backend-1           | voice_route request_id=f2a825a5-b605-4355-b6d7-eec94e4d8136 path=recommend
+frontend-aligned-1  |   hostname: 'backend'
+backend-1           | voice_commit request_id=f2a825a5-b605-4355-b6d7-eec94e4d8136 rules_ms=1 persistence_write_ms=2
+frontend-aligned-1  | }
+frontend-aligned-1  | Error: getaddrinfo ENOTFOUND backend
+backend-1           | voice_timing {"request_id": "f2a825a5-b605-4355-b6d7-eec94e4d8136", "speech_end_at": "2026-12-02T15:50:09.958000-06:00", "end_source": "vad", "outcome": "playing", "capture_ms": 202, "speech_to_stop_ms": 1021, "audio_prepare_ms": 1, "audio_bytes": 14768, "upload_kind": "early", "stt_ms": 5, "provider_stt_ms": 1, "answer_ms": 868, "audio_start_ms": 55, "audio_source": "clip", "elapsed_ms": 1130}
+frontend-aligned-1  |     at ignore-listed frames {
+backend-1           | INFO:     172.19.0.4:51362 - "POST /api/voice/timing/ HTTP/1.1" 204 No Content
+frontend-aligned-1  |   errno: -3008,
+backend-1           | INFO:     172.19.0.4:51362 - "GET /api/demo/replay/30edec3a-f0cd-478c-b7be-7e2a2d84668b/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:51362 - "GET /api/demo/replay/30edec3a-f0cd-478c-b7be-7e2a2d84668b/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   code: 'ENOTFOUND',
+backend-1           | INFO:     172.19.0.4:51362 - "GET /api/demo/replay/30edec3a-f0cd-478c-b7be-7e2a2d84668b/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+frontend-aligned-1  |   hostname: 'backend'
+backend-1           | INFO:     172.19.0.4:51362 - "GET /api/demo/replay/30edec3a-f0cd-478c-b7be-7e2a2d84668b/ HTTP/1.1" 200 OK
+frontend-aligned-1  | }
+backend-1           | INFO:     172.19.0.4:51362 - "GET /api/demo/replay/30edec3a-f0cd-478c-b7be-7e2a2d84668b/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Failed to proxy http://backend:8000/api/demo/replay/35f04660-b553-45c7-8ab1-0957b7e304c5/ Error: getaddrinfo ENOTFOUND backend
+backend-1           | INFO:     172.19.0.4:51362 - "GET /api/demo/replay/30edec3a-f0cd-478c-b7be-7e2a2d84668b/ HTTP/1.1" 200 OK
+frontend-aligned-1  |     at ignore-listed frames {
+frontend-aligned-1  |   errno: -3008,
+frontend-aligned-1  |   code: 'ENOTFOUND',
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+backend-1           | INFO:     172.19.0.4:51362 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+backend-1           | voice_phase request_id=c9268fb8-0923-4dba-9a54-4d60b63ebf82 phase=intent_local duration_ms=0
+frontend-aligned-1  |   hostname: 'backend'
+frontend-aligned-1  | }
+backend-1           | voice_route request_id=c9268fb8-0923-4dba-9a54-4d60b63ebf82 path=accept
+backend-1           | voice_commit request_id=c9268fb8-0923-4dba-9a54-4d60b63ebf82 rules_ms=1 persistence_write_ms=3
+frontend-aligned-1  | Error: getaddrinfo ENOTFOUND backend
+frontend-aligned-1  |     at ignore-listed frames {
+backend-1           | voice_timing {"request_id": "c9268fb8-0923-4dba-9a54-4d60b63ebf82", "speech_end_at": "2026-12-02T15:50:16.404000-06:00", "end_source": "vad", "outcome": "playing", "capture_ms": 206, "speech_to_stop_ms": 1001, "audio_prepare_ms": 2, "audio_bytes": 14454, "upload_kind": "early", "stt_ms": 5, "provider_stt_ms": 1, "answer_ms": 848, "audio_start_ms": 42, "audio_source": "clip", "elapsed_ms": 1101}
+backend-1           | INFO:     172.19.0.4:51362 - "POST /api/voice/timing/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:51362 - "GET /api/demo/replay/30edec3a-f0cd-478c-b7be-7e2a2d84668b/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:51362 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   errno: -3008,
+frontend-aligned-1  |   code: 'ENOTFOUND',
+backend-1           | INFO:     172.19.0.4:51362 - "GET /api/demo/replay/30edec3a-f0cd-478c-b7be-7e2a2d84668b/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+backend-1           | INFO:     172.19.0.4:51362 - "GET /api/demo/replay/30edec3a-f0cd-478c-b7be-7e2a2d84668b/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   hostname: 'backend'
+backend-1           | INFO:     172.19.0.4:51362 - "GET /api/demo/replay/30edec3a-f0cd-478c-b7be-7e2a2d84668b/ HTTP/1.1" 200 OK
+frontend-aligned-1  | }
+backend-1           | INFO:     172.19.0.4:51362 - "GET /api/demo/replay/30edec3a-f0cd-478c-b7be-7e2a2d84668b/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Failed to proxy http://backend:8000/api/demo/replay/35f04660-b553-45c7-8ab1-0957b7e304c5/ Error: getaddrinfo ENOTFOUND backend
+backend-1           | INFO:     172.19.0.4:51362 - "GET /api/demo/replay/30edec3a-f0cd-478c-b7be-7e2a2d84668b/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:51362 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+frontend-aligned-1  |     at ignore-listed frames {
+backend-1           | voice_phase request_id=88633582-dc58-42d3-83b6-4461c7718633 phase=intent_local duration_ms=0
+backend-1           | voice_route request_id=88633582-dc58-42d3-83b6-4461c7718633 path=arrive
+backend-1           | voice_commit request_id=88633582-dc58-42d3-83b6-4461c7718633 rules_ms=2 persistence_write_ms=3
+frontend-aligned-1  |   errno: -3008,
+backend-1           | voice_timing {"request_id": "88633582-dc58-42d3-83b6-4461c7718633", "speech_end_at": "2026-12-02T15:50:22.210000-06:00", "end_source": "vad", "outcome": "playing", "capture_ms": 202, "speech_to_stop_ms": 1001, "audio_prepare_ms": 1, "audio_bytes": 13488, "upload_kind": "early", "stt_ms": 4, "provider_stt_ms": 1, "answer_ms": 839, "audio_start_ms": 71, "audio_source": "clip", "elapsed_ms": 1116}
+frontend-aligned-1  |   code: 'ENOTFOUND',
+backend-1           | INFO:     172.19.0.4:46294 - "POST /api/voice/timing/ HTTP/1.1" 204 No Content
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+backend-1           | INFO:     172.19.0.4:46294 - "GET /api/demo/replay/30edec3a-f0cd-478c-b7be-7e2a2d84668b/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   hostname: 'backend'
+backend-1           | INFO:     172.19.0.4:46294 - "GET /api/demo/replay/30edec3a-f0cd-478c-b7be-7e2a2d84668b/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:46294 - "GET /api/demo/replay/30edec3a-f0cd-478c-b7be-7e2a2d84668b/ HTTP/1.1" 200 OK
+frontend-aligned-1  | }
+backend-1           | INFO:     172.19.0.4:46294 - "GET /api/demo/replay/30edec3a-f0cd-478c-b7be-7e2a2d84668b/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Error: getaddrinfo ENOTFOUND backend
+backend-1           | INFO:     172.19.0.4:46294 - "GET /api/demo/replay/30edec3a-f0cd-478c-b7be-7e2a2d84668b/ HTTP/1.1" 200 OK
+frontend-aligned-1  |     at ignore-listed frames {
+backend-1           | INFO:     172.19.0.4:46308 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+backend-1           | voice_phase request_id=ae4b07b1-1bd1-47dc-99e5-d67a6117c7d3 phase=intent_local duration_ms=0
+backend-1           | voice_route request_id=ae4b07b1-1bd1-47dc-99e5-d67a6117c7d3 path=start
+backend-1           | voice_commit request_id=ae4b07b1-1bd1-47dc-99e5-d67a6117c7d3 rules_ms=1 persistence_write_ms=2
+backend-1           | voice_timing {"request_id": "ae4b07b1-1bd1-47dc-99e5-d67a6117c7d3", "speech_end_at": "2026-12-02T15:50:27.289000-06:00", "end_source": "vad", "outcome": "playing", "capture_ms": 220, "speech_to_stop_ms": 1019, "audio_prepare_ms": 1, "audio_bytes": 14454, "upload_kind": "early", "stt_ms": 5, "provider_stt_ms": 1, "answer_ms": 835, "audio_start_ms": 48, "audio_source": "clip", "elapsed_ms": 1108}
+backend-1           | INFO:     172.19.0.4:46294 - "POST /api/voice/timing/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:46294 - "GET /api/demo/replay/30edec3a-f0cd-478c-b7be-7e2a2d84668b/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   errno: -3008,
+backend-1           | INFO:     172.19.0.4:46294 - "GET /api/demo/replay/30edec3a-f0cd-478c-b7be-7e2a2d84668b/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   code: 'ENOTFOUND',
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+frontend-aligned-1  |   hostname: 'backend'
+frontend-aligned-1  | }
+frontend-aligned-1  |  GET / 200 in 64ms (next.js: 1.1ms, application-code: 63ms)
+frontend-aligned-1  | Failed to proxy http://backend:8000/api/demo/feed/61036a2a-f39e-414b-98a5-bf22e0386501/?preference_profile=3cb90bbf-3c48-4acc-8a94-57be793aa9f1 Error: getaddrinfo ENOTFOUND backend
+backend-1           | INFO:     172.19.0.4:46294 - "GET /api/demo/replay/30edec3a-f0cd-478c-b7be-7e2a2d84668b/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:46294 - "GET /api/demo/replay/30edec3a-f0cd-478c-b7be-7e2a2d84668b/ HTTP/1.1" 200 OK
+frontend-aligned-1  |     at ignore-listed frames {
+backend-1           | INFO:     172.19.0.4:46294 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   errno: -3008,
+frontend-aligned-1  |   code: 'ENOTFOUND',
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+frontend-aligned-1  |   hostname: 'backend'
+backend-1           | voice_phase request_id=a1cda48c-c355-4d17-a8f1-892d0b4e7b15 phase=intent_local duration_ms=0
+frontend-aligned-1  | }
+frontend-aligned-1  | Error: getaddrinfo ENOTFOUND backend
+frontend-aligned-1  |     at ignore-listed frames {
+backend-1           | voice_route request_id=a1cda48c-c355-4d17-a8f1-892d0b4e7b15 path=finish
+backend-1           | voice_commit request_id=a1cda48c-c355-4d17-a8f1-892d0b4e7b15 rules_ms=1 persistence_write_ms=3
+backend-1           | voice_timing {"request_id": "a1cda48c-c355-4d17-a8f1-892d0b4e7b15", "speech_end_at": "2026-12-02T15:50:32.327000-06:00", "end_source": "vad", "outcome": "playing", "capture_ms": 201, "speech_to_stop_ms": 1000, "audio_prepare_ms": 1, "audio_bytes": 14454, "upload_kind": "early", "stt_ms": 4, "provider_stt_ms": 1, "answer_ms": 839, "audio_start_ms": 84, "audio_source": "clip", "elapsed_ms": 1128}
+backend-1           | INFO:     172.19.0.4:50158 - "POST /api/voice/timing/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:50156 - "GET /api/demo/replay/30edec3a-f0cd-478c-b7be-7e2a2d84668b/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   errno: -3008,
+backend-1           | INFO:     172.19.0.4:50156 - "GET /api/demo/replay/30edec3a-f0cd-478c-b7be-7e2a2d84668b/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   code: 'ENOTFOUND',
+backend-1           | INFO:     172.19.0.4:50156 - "GET /api/demo/replay/30edec3a-f0cd-478c-b7be-7e2a2d84668b/ HTTP/1.1" 200 OK
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+frontend-aligned-1  |   hostname: 'backend'
+backend-1           | INFO:     172.19.0.4:50156 - "GET /api/demo/replay/30edec3a-f0cd-478c-b7be-7e2a2d84668b/ HTTP/1.1" 200 OK
+frontend-aligned-1  | }
+backend-1           | INFO:     172.19.0.4:50156 - "GET /api/demo/replay/30edec3a-f0cd-478c-b7be-7e2a2d84668b/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Failed to proxy http://backend:8000/api/health/ Error: getaddrinfo ENOTFOUND backend
+frontend-aligned-1  |     at ignore-listed frames {
+backend-1           | INFO:     Shutting down
+frontend-aligned-1  |   errno: -3008,
+backend-1           | INFO:     Waiting for application shutdown.
+backend-1           | INFO:     Application shutdown complete.
+backend-1           | INFO:     Finished server process [1]
+frontend-aligned-1  |   code: 'ENOTFOUND',
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+frontend-aligned-1  |   hostname: 'backend'
+frontend-aligned-1  | }
+frontend-aligned-1  | Error: getaddrinfo ENOTFOUND backend
+frontend-aligned-1  |     at ignore-listed frames {
+frontend-aligned-1  |   errno: -3008,
+frontend-aligned-1  |   code: 'ENOTFOUND',
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+frontend-aligned-1  |   hostname: 'backend'
+frontend-aligned-1  | }
+frontend-aligned-1  | Failed to proxy http://backend:8000/api/demo/replay/61036a2a-f39e-414b-98a5-bf22e0386501/ Error: getaddrinfo ENOTFOUND backend
+frontend-aligned-1  |     at ignore-listed frames {
+frontend-aligned-1  |   errno: -3008,
+frontend-aligned-1  |   code: 'ENOTFOUND',
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+frontend-aligned-1  |   hostname: 'backend'
+frontend-aligned-1  | }
+frontend-aligned-1  | Error: getaddrinfo ENOTFOUND backend
+frontend-aligned-1  |     at ignore-listed frames {
+frontend-aligned-1  |   errno: -3008,
+frontend-aligned-1  |   code: 'ENOTFOUND',
+frontend-aligned-1  |   syscall: 'getaddrinfo',
+frontend-aligned-1  |   hostname: 'backend'
+frontend-aligned-1  | }

@@ -1,0 +1,8 @@
+services:
+  backend:
+    environment:
+      DJANGO_SETTINGS_MODULE: qa_physical_mock
+      PYTHONPATH: /qa-physical:/app
+    volumes:
+      - ../regression/results/implementation-stage-09-02-03/qa_physical_mock.py:/qa-physical/qa_physical_mock.py:ro
+      - ../../frontend/public/voice/44122eda4133380c73e58d62.mp3:/qa-physical-reply.mp3:ro

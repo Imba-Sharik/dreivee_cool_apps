@@ -1,0 +1,27 @@
+{
+  "run_id": "run-20261202-static-ai-eval-03",
+  "golden_sha256": "ddde5c3f6b326c31d0fcbfae315eae1c4c779a9e8b1381e20ec5f3af65a238b6",
+  "known_examples_sha256": "7ccee72c4d42240cb6e33a7b90e457e9c56076a35782cd8d463c90f4c9132bfa",
+  "source_commit": "f685f85de6590d63fa95720a8f6fd52aa9e89f9f",
+  "local_checkout_commit": "e4a77f17f73a88d59fc0be0c996e3623471ef712",
+  "sample_source": "Requirements-derived test contracts; no model outputs or predictions are included.",
+  "golden_cases": 200,
+  "known_examples": 10,
+  "category_counts": {
+    "order_search": 20,
+    "order_accept_reject": 25,
+    "bid_price": 25,
+    "trip_management": 25,
+    "personal_settings": 20,
+    "earnings_history": 20,
+    "demand_events": 20,
+    "context_retention": 20,
+    "ambiguous": 15,
+    "invalid_unsafe": 10
+  },
+  "distinct_golden_utterances": 200,
+  "golden_known_phrase_overlap": 0,
+  "observations_source": "none",
+  "provider_calls": 0,
+  "external_requests": 0
+}

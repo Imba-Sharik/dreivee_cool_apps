@@ -1,0 +1,3 @@
+STT ready=true, manual=true; credential variables present.
+One owned Replay; 401,405; offer; no bid; zero STT uploads; relay fails closed.
+used=0 total=15 limits={'llm': 5, 'stt': 5, 'tts': 5, 'warmup': 0, 'embeddings': 0} attempts={} closed=False

@@ -1,0 +1,10 @@
+Creating test database for alias 'default'...
+Found 37 test(s).
+System check identified no issues (0 silenced).
+used=0 total=5 limits={} attempts={} closed=True
+.....................................
+----------------------------------------------------------------------
+Ran 37 tests in 2.565s
+
+OK
+Destroying test database for alias 'default'...

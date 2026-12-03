@@ -1,0 +1,570 @@
+TAP version 13
+# Subtest: compact avatar holds its thinking hand until the reply starts
+not ok 1 - compact avatar holds its thinking hand until the reply starts
+  ---
+  duration_ms: 445.1062
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:100:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:30103/
+    Call log:
+    [2m  - navigating to "http://localhost:30103/", waiting until "domcontentloaded"[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:72:14)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:101:16)
+  ...
+# Subtest: voice advice waits until the driver ends the conversation and opts in
+not ok 2 - voice advice waits until the driver ends the conversation and opts in
+  ---
+  duration_ms: 174.8988
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:131:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:30103/
+    Call log:
+    [2m  - navigating to "http://localhost:30103/", waiting until "domcontentloaded"[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:72:14)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:132:16)
+  ...
+# Subtest: voice starts on the first SSE phrase and speaks the remainder once
+not ok 3 - voice starts on the first SSE phrase and speaks the remainder once
+  ---
+  duration_ms: 175.1281
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:185:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:30103/
+    Call log:
+    [2m  - navigating to "http://localhost:30103/", waiting until "domcontentloaded"[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:72:14)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:186:16)
+  ...
+# Subtest: MP3 plays before the stream ends and closing voice cancels the download
+not ok 4 - MP3 plays before the stream ends and closing voice cancels the download
+  ---
+  duration_ms: 202.0545
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:224:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:30103/
+    Call log:
+    [2m  - navigating to "http://localhost:30103/", waiting until "domcontentloaded"[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:72:14)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:225:16)
+  ...
+# Subtest: after reload the map avatar appears only when the banner avatar lands
+not ok 5 - after reload the map avatar appears only when the banner avatar lands
+  ---
+  duration_ms: 208.947
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:252:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:30103/
+    Call log:
+    [2m  - navigating to "http://localhost:30103/", waiting until "domcontentloaded"[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:72:14)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:253:16)
+  ...
+# Subtest: mobile opens directly on the map without requesting a microphone
+not ok 6 - mobile opens directly on the map without requesting a microphone
+  ---
+  duration_ms: 201.7505
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:278:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:30103/
+    Call log:
+    [2m  - navigating to "http://localhost:30103/", waiting until "domcontentloaded"[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:72:14)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:279:16)
+  ...
+# Subtest: single taps play the greeting and farewell; a double tap only expands the conversation
+not ok 7 - single taps play the greeting and farewell; a double tap only expands the conversation
+  ---
+  duration_ms: 180.9134
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:298:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:30103/
+    Call log:
+    [2m  - navigating to "http://localhost:30103/", waiting until "domcontentloaded"[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:72:14)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:299:16)
+  ...
+# Subtest: unavailable STT keeps the microphone closed and orders usable
+not ok 8 - unavailable STT keeps the microphone closed and orders usable
+  ---
+  duration_ms: 171.2523
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:316:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:30103/
+    Call log:
+    [2m  - navigating to "http://localhost:30103/", waiting until "domcontentloaded"[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:72:14)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:317:16)
+  ...
+# Subtest: TTS failure leaves the reply visible and does not create a spoken log row
+not ok 9 - TTS failure leaves the reply visible and does not create a spoken log row
+  ---
+  duration_ms: 621.7869
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:328:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:30103/
+    Call log:
+    [2m  - navigating to "http://localhost:30103/", waiting until "domcontentloaded"[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:72:14)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:329:16)
+  ...
+# Subtest: final Replay imports once, restores after reload and keeps manual bidding available
+not ok 10 - final Replay imports once, restores after reload and keeps manual bidding available
+  ---
+  duration_ms: 144.3528
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:343:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:30103/replay/
+    Call log:
+    [2m  - navigating to "http://localhost:30103/replay/", waiting until "load"[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:353:14)
+  ...
+# Subtest: manual STT sends only on click and records a failed attempt without dispatching a command
+not ok 11 - manual STT sends only on click and records a failed attempt without dispatching a command
+  ---
+  duration_ms: 147.6615
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:386:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:30103/
+    Call log:
+    [2m  - navigating to "http://localhost:30103/", waiting until "domcontentloaded"[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:72:14)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:387:16)
+  ...
+# Subtest: 360px launcher starts voice in one tap, releases the mic on close and preserves the selected order
+not ok 12 - 360px launcher starts voice in one tap, releases the mic on close and preserves the selected order
+  ---
+  duration_ms: 152.0317
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:420:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:30103/
+    Call log:
+    [2m  - navigating to "http://localhost:30103/", waiting until "domcontentloaded"[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:72:14)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:421:16)
+  ...
+# Subtest: the map panel can be closed immediately after opening
+not ok 13 - the map panel can be closed immediately after opening
+  ---
+  duration_ms: 156.6126
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:453:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:30103/
+    Call log:
+    [2m  - navigating to "http://localhost:30103/", waiting until "domcontentloaded"[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:72:14)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:454:16)
+  ...
+# Subtest: close button receives the click while a map transcription is pending
+not ok 14 - close button receives the click while a map transcription is pending
+  ---
+  duration_ms: 152.6298
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:463:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:30103/
+    Call log:
+    [2m  - navigating to "http://localhost:30103/", waiting until "domcontentloaded"[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:72:14)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:464:16)
+  ...
+# Subtest: map voice reacts to microphone input, transcribes and speaks without hiding orders
+not ok 15 - map voice reacts to microphone input, transcribes and speaks without hiding orders
+  ---
+  duration_ms: 157.6294
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:490:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:30103/
+    Call log:
+    [2m  - navigating to "http://localhost:30103/", waiting until "domcontentloaded"[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:72:14)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:491:16)
+  ...
+# Subtest: a corrected bid gets a second early upload and dispatches only the complete command
+not ok 16 - a corrected bid gets a second early upload and dispatches only the complete command
+  ---
+  duration_ms: 136.6436
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:533:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:30103/
+    Call log:
+    [2m  - navigating to "http://localhost:30103/", waiting until "domcontentloaded"[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:72:14)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:534:16)
+  ...
+# Subtest: an explicit farewell closes on the short silence window
+not ok 17 - an explicit farewell closes on the short silence window
+  ---
+  duration_ms: 137.083
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:568:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:30103/
+    Call log:
+    [2m  - navigating to "http://localhost:30103/", waiting until "domcontentloaded"[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:72:14)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:569:16)
+  ...
+# Subtest: chat selects a specific order, reload clears chat and restores the trip
+not ok 18 - chat selects a specific order, reload clears chat and restores the trip
+  ---
+  duration_ms: 132.2931
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:594:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:30103/
+    Call log:
+    [2m  - navigating to "http://localhost:30103/", waiting until "domcontentloaded"[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:72:14)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:595:16)
+  ...
+# Subtest: one microphone session recommends, accepts, drives and skips the rating
+not ok 19 - one microphone session recommends, accepts, drives and skips the rating
+  ---
+  duration_ms: 150.2647
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:623:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:30103/
+    Call log:
+    [2m  - navigating to "http://localhost:30103/", waiting until "domcontentloaded"[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:72:14)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:624:16)
+  ...
+# Subtest: ending voice allows text-only chat and reloading never restarts the mic
+not ok 20 - ending voice allows text-only chat and reloading never restarts the mic
+  ---
+  duration_ms: 159.4275
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:660:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:30103/
+    Call log:
+    [2m  - navigating to "http://localhost:30103/", waiting until "domcontentloaded"[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:72:14)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:661:16)
+  ...
+# Subtest: processing and spoken replies keep one device and one microphone setting
+not ok 21 - processing and spoken replies keep one device and one microphone setting
+  ---
+  duration_ms: 153.6584
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:682:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:30103/
+    Call log:
+    [2m  - navigating to "http://localhost:30103/", waiting until "domcontentloaded"[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:72:14)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:683:16)
+  ...
+# Subtest: mute during transcription survives reply and a round trip through the orb
+not ok 22 - mute during transcription survives reply and a round trip through the orb
+  ---
+  duration_ms: 138.3572
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:713:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:30103/
+    Call log:
+    [2m  - navigating to "http://localhost:30103/", waiting until "domcontentloaded"[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:72:14)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:714:16)
+  ...
+# Subtest: typing stays in voice; exit discards unfinished audio and keeps chat and draft
+not ok 23 - typing stays in voice; exit discards unfinished audio and keeps chat and draft
+  ---
+  duration_ms: 159.5971
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:737:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:30103/
+    Call log:
+    [2m  - navigating to "http://localhost:30103/", waiting until "domcontentloaded"[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:72:14)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:738:16)
+  ...
+# Subtest: chat docks its orb in the header and keeps active voice controls on one input row
+not ok 24 - chat docks its orb in the header and keeps active voice controls on one input row
+  ---
+  duration_ms: 146.2155
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:764:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:30103/
+    Call log:
+    [2m  - navigating to "http://localhost:30103/", waiting until "domcontentloaded"[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:72:14)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:765:16)
+  ...
+# Subtest: exit during permission prompt releases a late stream
+not ok 25 - exit during permission prompt releases a late stream
+  ---
+  duration_ms: 141.5364
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:796:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:30103/
+    Call log:
+    [2m  - navigating to "http://localhost:30103/", waiting until "domcontentloaded"[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:72:14)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:797:16)
+  ...
+# Subtest: voice panel stays above the ride sheet during pickup, waiting and the trip
+not ok 26 - voice panel stays above the ride sheet during pickup, waiting and the trip
+  ---
+  duration_ms: 153.1445
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:805:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:30103/
+    Call log:
+    [2m  - navigating to "http://localhost:30103/", waiting until "domcontentloaded"[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:72:14)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:806:16)
+  ...
+# Subtest: offer cards overlay a fixed map; declining and replaying offers works at mobile and desktop widths
+not ok 27 - offer cards overlay a fixed map; declining and replaying offers works at mobile and desktop widths
+  ---
+  duration_ms: 159.9345
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:824:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:30103/
+    Call log:
+    [2m  - navigating to "http://localhost:30103/", waiting until "domcontentloaded"[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:72:14)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:825:16)
+  ...
+# Subtest: accepted second order advances through arrival and trip, preserving passenger chat at 360px
+not ok 28 - accepted second order advances through arrival and trip, preserving passenger chat at 360px
+  ---
+  duration_ms: 143.7612
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:852:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:30103/
+    Call log:
+    [2m  - navigating to "http://localhost:30103/", waiting until "domcontentloaded"[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:72:14)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:853:16)
+  ...
+# Subtest: 360px order flow changes shortcuts and requires confirmation before a demo passenger message
+not ok 29 - 360px order flow changes shortcuts and requires confirmation before a demo passenger message
+  ---
+  duration_ms: 168.956
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:920:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:30103/
+    Call log:
+    [2m  - navigating to "http://localhost:30103/", waiting until "domcontentloaded"[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:72:14)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:921:16)
+  ...
+# Subtest: permission denial offers an explicit retry and text still works
+not ok 30 - permission denial offers an explicit retry and text still works
+  ---
+  duration_ms: 147.559
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:988:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:30103/
+    Call log:
+    [2m  - navigating to "http://localhost:30103/", waiting until "domcontentloaded"[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:72:14)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:989:16)
+  ...
+# Subtest: rapid mute changes while permission is pending never attach an obsolete track
+not ok 31 - rapid mute changes while permission is pending never attach an obsolete track
+  ---
+  duration_ms: 151.9415
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:1002:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:30103/
+    Call log:
+    [2m  - navigating to "http://localhost:30103/", waiting until "domcontentloaded"[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:72:14)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:1003:16)
+  ...
+# Subtest: the chat shows plain text and uses the voice version for both playback modes
+not ok 32 - the chat shows plain text and uses the voice version for both playback modes
+  ---
+  duration_ms: 149.5447
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:1020:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:30103/
+    Call log:
+    [2m  - navigating to "http://localhost:30103/", waiting until "domcontentloaded"[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:72:14)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:1021:16)
+  ...
+# Subtest: partial provider answer is shown as failure and never synthesized
+not ok 33 - partial provider answer is shown as failure and never synthesized
+  ---
+  duration_ms: 161.9494
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:1047:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:30103/
+    Call log:
+    [2m  - navigating to "http://localhost:30103/", waiting until "domcontentloaded"[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:72:14)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:1048:16)
+  ...
+1..33
+# tests 33
+# suites 0
+# pass 0
+# fail 33
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6562.8821

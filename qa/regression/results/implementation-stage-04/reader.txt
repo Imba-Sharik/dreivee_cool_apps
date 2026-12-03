@@ -1,0 +1,6 @@
+files 21 rowgroups 91 group0_rows 8192 codec ZSTD
+sqlite [('files',), ('row_groups',), ('driver_group',), ('shift_group',), ('meta',)]
+plan [(2, 0, 0, 'SEARCH shift_group USING COVERING INDEX sqlite_autoindex_shift_group_1 (shift_id=?)')]
+cold_process_window 114 {'strategy': 'shift_window', 'candidates': 20, 'groups_read': 1, 'files_touched': 1, 'files_open': 1} wall_ms 41.434 cpu_ms 29.968
+warm_window 114 {'strategy': 'shift_window', 'candidates': 20, 'groups_read': 1, 'files_touched': 1, 'files_open': 1} wall_ms 12.519 cpu_ms 7.358
+after_close_files 0 peak_rss_kib 99856

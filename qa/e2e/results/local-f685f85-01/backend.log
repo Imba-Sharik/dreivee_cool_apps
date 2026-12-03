@@ -1,0 +1,64 @@
+time="2026-12-02T22:07:27+09:00" level=warning msg="Found orphan containers ([qa-backend-tests-20261202-02 qa-backend-tests-20261202]) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+Found 10 test(s).
+Creating test database for alias 'default' ('qa_stage04_f685_01')...
+Operations to perform:
+  Synchronize unmigrated apps: channels, corsheaders, drf_spectacular, rest_framework
+  Apply all migrations: contenttypes, sessions, voice
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying sessions.0001_initial... OK
+  Applying voice.0001_demo_ride... OK
+  Applying voice.0002_event... OK
+  Applying voice.0003_rag_storage... OK
+  Applying voice.0004_final_replay... OK
+System check identified no issues (0 silenced).
+test_uploaded_final_advances_feed_and_smart_notices_on_the_clock (voice.test_replay.ReplayTests.test_uploaded_final_advances_feed_and_smart_notices_on_the_clock) ... ok
+test_final_rejects_misaligned_snapshot (voice.test_replay.ReplayTests.test_final_rejects_misaligned_snapshot) ... ok
+test_proactive_smart_then_feed_recommends_once_and_waits_for_a_command (voice.test_replay.ReplayTests.test_proactive_smart_then_feed_recommends_once_and_waits_for_a_command) ... voice_route request_id=c6ff46f3-64e6-4d8f-9f67-48c021761593 path=proactive_skip
+voice_route request_id=89d82a06-5991-4bc6-aaeb-24e1a86b82dd path=proactive_bid
+ok
+test_proactive_revalidates_before_speech_and_before_bid (voice.test_replay.ReplayTests.test_proactive_revalidates_before_speech_and_before_bid) ... voice_route request_id=3e301189-e320-440a-8957-6fbf253a0584 path=bid
+ok
+test_retry_of_spoken_400_keeps_original_bid_after_confirmation (voice.test_replay.ReplayVoiceCommandsTests.test_retry_of_spoken_400_keeps_original_bid_after_confirmation) ... voice_route request_id=11b1251b-56f5-45bd-9e37-0e0821f23fd4 path=select_order
+voice_route request_id=ed05749d-0654-4599-8129-bf4154b2dbd8 path=bid
+ok
+test_expired_popup_never_redirects_a_voice_bid_to_another_order (voice.test_replay.ReplayVoiceCommandsTests.test_expired_popup_never_redirects_a_voice_bid_to_another_order) ... voice_route request_id=2edcff06-264a-44a8-9da2-00f6a4167542 path=bid
+ok
+test_income_sums_agreed_fares_only_after_finishing (voice.test_replay.ReplayVoiceCommandsTests.test_income_sums_agreed_fares_only_after_finishing) ... voice_route request_id=a85e329d-f1b6-4c26-9c23-fa50a6c540bc path=shift_income
+voice_route request_id=b77d23dd-3f1b-46a9-b5f5-513d723895cd path=bid
+voice_route request_id=a713dd2e-7bd4-40f6-b806-51d5895df745 path=bid
+voice_route request_id=80a8977f-9b98-4cac-bd55-72798dbc26fe path=arrive
+voice_route request_id=a6b787a0-1f24-4477-9f26-ee38fca8c4dc path=start
+voice_route request_id=a715e902-9166-493e-8a62-1ed6bc959b19 path=shift_income
+voice_route request_id=040e58e3-d94d-4767-8b07-ac7fe8183ce1 path=finish
+voice_route request_id=d11edff8-9c98-4185-9b37-0ef5588245e5 path=finish
+voice_route request_id=2ed837ca-1e35-4a7b-b603-cf1d079dda91 path=shift_income
+voice_route request_id=ef3fb9a8-5075-40f4-9723-a9fdf8c5fda2 path=rate
+voice_route request_id=5d3afda4-0da0-49e3-965b-46d107dd4292 path=accept
+voice_route request_id=357f86fe-9c3e-4ad8-b833-6dbf3005f0d8 path=arrive
+voice_route request_id=30096caa-4588-4a25-815f-fe44a9f01656 path=start
+voice_route request_id=a1aea7f3-0c39-46db-9b2c-6576795f1299 path=finish
+voice_route request_id=a77d5bd3-755a-4916-91b3-2e03ab4d3bd8 path=skip_rating
+voice_route request_id=fdb55951-0dd6-4d9e-9230-ee47c510e8b1 path=shift_income
+ok
+test_busy_pause_resume_and_finish_are_separate_from_auto_offer_consent (voice.test_shift_summary.ShiftSummaryTests.test_busy_pause_resume_and_finish_are_separate_from_auto_offer_consent) ... voice_route request_id=731a3887-3f2d-4896-8bb2-2ce807014f92 path=earnings_configure
+voice_route request_id=171ce785-1846-4e98-a47e-de639a697540 path=earnings_configure
+voice_route request_id=32b5f29d-a16e-4123-b0cf-4b9ac69cd59c path=shift_pause
+voice_route request_id=b88777c6-5c8a-469a-bf51-6df7afcfc040 path=shift_close
+ok
+test_shift_cannot_end_with_a_pending_offer_or_during_a_trip (voice.test_shift_summary.ShiftSummaryTests.test_shift_cannot_end_with_a_pending_offer_or_during_a_trip) ... voice_route request_id=4e9bec0e-aeff-4e81-9df7-ef7cbafb6f91 path=shift_close
+voice_route request_id=824313fe-bc21-4600-9b1e-3191753307b0 path=shift_close
+ok
+test_unregistered_tool_cannot_execute (voice.test_harness.HarnessTests.test_unregistered_tool_cannot_execute) ... voice_route request_id=0361df2f-7a48-4312-bdfe-fd7bf22d77de path=openai
+ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 2.479s
+
+OK
+Destroying test database for alias 'default' ('qa_stage04_f685_01')...
+{"requests": 46, "wall_s": 3.4913569330001337, "cpu_s": 0.8945171869999999, "peak_rss_kib": 105300}

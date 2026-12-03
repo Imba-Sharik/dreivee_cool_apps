@@ -1,0 +1,16 @@
+{
+  "run_id": "local-f685f85-02",
+  "environment": "local",
+  "app_version": "f685f85de6590d63fa95720a8f6fd52aa9e89f9f",
+  "origin": "synthetic_fixture",
+  "workers": 1,
+  "requests": 5,
+  "transport": "Django test client",
+  "clock": "controlled",
+  "fixture_labels": {
+    "401": 1,
+    "402": 0,
+    "403": 0,
+    "404": 1
+  }
+}

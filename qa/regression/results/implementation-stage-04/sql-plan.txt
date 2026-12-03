@@ -1,0 +1,7 @@
+Index Scan using shifts_driver_start_idx on shifts  (cost=0.15..8.17 rows=1 width=26) (actual time=0.305..0.306 rows=1 loops=1)
+  Index Cond: ((driver_id = 32001) AND (shift_start >= '2025-12-01 00:00:00'::timestamp without time zone) AND (shift_start < '2025-12-22 00:00:00'::timestamp without time zone))
+  Buffers: shared hit=5
+Planning:
+  Buffers: shared hit=103
+Planning Time: 0.631 ms
+Execution Time: 0.353 ms

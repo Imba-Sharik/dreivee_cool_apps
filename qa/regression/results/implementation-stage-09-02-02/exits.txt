@@ -1,0 +1,4 @@
+concurrent=0
+gestures=0
+chrome=0
+pointer-tts=0

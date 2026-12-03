@@ -1,0 +1,12 @@
+{
+  "experiment": "reader",
+  "gate": "working_set_growth",
+  "operations": 1,
+  "errors": 0,
+  "available_ws_delta": 36864,
+  "pyarrow": "26.0.1",
+  "cache": 1,
+  "release_unused": true,
+  "parquet_open_before_close": 1,
+  "parquet_open_after_close": 0
+}

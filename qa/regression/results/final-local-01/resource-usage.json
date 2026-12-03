@@ -1,0 +1,105 @@
+{
+  "wall_s": 3.754717299998447,
+  "scope": "per launched process, excludes descendants",
+  "suites": [
+    {
+      "suite": "backtesting",
+      "version": "local",
+      "status": "PASS",
+      "exit_code": 0,
+      "wall_s": 0.2393843999998353,
+      "peak_ws_bytes": 11386880,
+      "passed": 6,
+      "failed": 0,
+      "not_applicable": 0
+    },
+    {
+      "suite": "guard",
+      "version": "local",
+      "status": "PASS",
+      "exit_code": 0,
+      "wall_s": 0.20242449999932433,
+      "peak_ws_bytes": 11374592,
+      "passed": 6,
+      "failed": 0,
+      "not_applicable": 0
+    },
+    {
+      "suite": "ai_contract",
+      "version": "local",
+      "status": "PASS",
+      "exit_code": 0,
+      "wall_s": 0.3254808999990928,
+      "peak_ws_bytes": 11362304,
+      "passed": 11,
+      "failed": 0,
+      "not_applicable": 0
+    },
+    {
+      "suite": "drivee",
+      "version": "local",
+      "status": "FAIL",
+      "exit_code": 1,
+      "wall_s": 0.22846930000014254,
+      "peak_ws_bytes": 4825088,
+      "passed": 0,
+      "failed": 1,
+      "not_applicable": 0
+    },
+    {
+      "suite": "strategy",
+      "version": "master scorer",
+      "status": "PASS",
+      "exit_code": 0,
+      "wall_s": 0.8165117999997165,
+      "peak_ws_bytes": 4825088,
+      "passed": 6,
+      "failed": 0,
+      "not_applicable": 0
+    },
+    {
+      "suite": "user_study_tlx",
+      "version": "local",
+      "status": "PASS",
+      "exit_code": 0,
+      "wall_s": 0.47154390000287094,
+      "peak_ws_bytes": 4820992,
+      "passed": 8,
+      "failed": 0,
+      "not_applicable": 0
+    },
+    {
+      "suite": "performance",
+      "version": "local",
+      "status": "PASS",
+      "exit_code": 0,
+      "wall_s": 0.6910485000007611,
+      "peak_ws_bytes": 4825088,
+      "passed": 6,
+      "failed": 0,
+      "not_applicable": 0
+    },
+    {
+      "suite": "sensitivity_local",
+      "version": "local",
+      "status": "PASS",
+      "exit_code": 0,
+      "wall_s": 0.311485400001402,
+      "peak_ws_bytes": 4804608,
+      "passed": 7,
+      "failed": 0,
+      "not_applicable": 1
+    },
+    {
+      "suite": "sensitivity_master",
+      "version": "master",
+      "status": "PASS",
+      "exit_code": 0,
+      "wall_s": 0.2764778999990085,
+      "peak_ws_bytes": 4808704,
+      "passed": 8,
+      "failed": 0,
+      "not_applicable": 0
+    }
+  ]
+}

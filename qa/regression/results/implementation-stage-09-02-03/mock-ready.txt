@@ -1,0 +1,1 @@
+Health 200, mock readiness manual=true, no budget, keys or egress relay

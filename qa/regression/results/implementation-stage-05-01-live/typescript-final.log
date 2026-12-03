@@ -1,0 +1,74 @@
+app/demo-order.tsx(65,52): error TS2344: Type '"action" | "text" | "district" | "order" | "value" | "period" | "hour" | "weekday" | "notification_expires_at_ms" | "expected_fare"' does not satisfy the constraint 'keyof DemoCommandRequestRequest'.
+  Type '"notification_expires_at_ms"' is not assignable to type 'keyof DemoCommandRequestRequest'.
+app/demo-order.tsx(131,91): error TS2339: Property 'plan_text' does not exist on type 'DemandSelection'.
+app/demo-order.tsx(155,71): error TS2339: Property 'replay' does not exist on type 'ReplaySnapshot'.
+app/demo-order.tsx(158,24): error TS2339: Property 'replay' does not exist on type 'ReplaySnapshot'.
+app/demo-order.tsx(165,52): error TS2339: Property 'replay' does not exist on type 'ReplaySnapshot'.
+app/demo-order.tsx(179,101): error TS2339: Property 'replay' does not exist on type 'ReplaySnapshot'.
+app/demo-order.tsx(183,58): error TS2339: Property 'replay' does not exist on type 'ReplaySnapshot'.
+app/demo-order.tsx(188,15): error TS2339: Property 'replay' does not exist on type 'ReplaySnapshot'.
+app/demo-order.tsx(194,30): error TS2339: Property 'replay' does not exist on type 'ReplaySnapshot'.
+app/demo-order.tsx(194,62): error TS2339: Property 'replay' does not exist on type 'ReplaySnapshot'.
+app/demo-order.tsx(194,108): error TS2339: Property 'feed_ids' does not exist on type 'ReplaySnapshot'.
+app/demo-order.tsx(197,32): error TS2339: Property 'replay' does not exist on type 'ReplaySnapshot'.
+app/demo-order.tsx(205,48): error TS2339: Property 'feed_ids' does not exist on type 'ReplaySnapshot'.
+app/demo-order.tsx(205,106): error TS7006: Parameter 'id' implicitly has an 'any' type.
+app/demo-order.tsx(264,86): error TS2345: Argument of type '{ action: "demand_depart"; district: "Губинский" | "Центр" | "Октябрьский" | "Аэропорт" | "Сайсары" | "Автодорожный" | "Промышленный" | "Строительный"; }' is not assignable to parameter of type 'RideCommand'.
+  Type '{ action: "demand_depart"; district: "Губинский" | "Центр" | "Октябрьский" | "Аэропорт" | "Сайсары" | "Автодорожный" | "Промышленный" | "Строительный"; }' is missing the following properties from type 'RideCommand': notification_expires_at_ms, expected_fare
+app/demo-order.tsx(290,45): error TS2345: Argument of type '{ action: DemoCommandRequestActionEnum; text?: string | undefined; district?: DemandDistrictEnum | undefined; ... 20 more ...; request_id: string; }' is not assignable to parameter of type 'DemoCommandRequestRequest'.
+  Types of property 'enroute_order' are incompatible.
+    Type 'string | undefined' is not assignable to type 'OrderEnumEnumKey | undefined'.
+      Type 'string' is not assignable to type 'OrderEnumEnumKey | undefined'.
+app/demo-order.tsx(340,59): error TS2339: Property 'completed_fares' does not exist on type 'DemoSnapshot & { orders?: Record<string, ReplayOrder> | undefined; notification_ids?: string[] | undefined; replay_ended?: boolean | undefined; } & { ...; }'.
+app/demo-order.tsx(340,101): error TS2339: Property 'completed_trips' does not exist on type 'DemoSnapshot & { orders?: Record<string, ReplayOrder> | undefined; notification_ids?: string[] | undefined; replay_ended?: boolean | undefined; } & { ...; }'.
+app/demo-order.tsx(341,88): error TS2339: Property 'replay' does not exist on type 'DemoSnapshot & { orders?: Record<string, ReplayOrder> | undefined; notification_ids?: string[] | undefined; replay_ended?: boolean | undefined; } & { ...; }'.
+app/demo-order.tsx(342,61): error TS2339: Property 'work_state' does not exist on type 'DemoSnapshot & { orders?: Record<string, ReplayOrder> | undefined; notification_ids?: string[] | undefined; replay_ended?: boolean | undefined; } & { ...; }'.
+app/demo-order.tsx(343,23): error TS2339: Property 'feed_ids' does not exist on type 'DemoSnapshot & { orders?: Record<string, ReplayOrder> | undefined; notification_ids?: string[] | undefined; replay_ended?: boolean | undefined; } & { ...; }'.
+app/demo-order.tsx(344,60): error TS2339: Property 'smart_order_ids' does not exist on type 'DemoSnapshot & { orders?: Record<string, ReplayOrder> | undefined; notification_ids?: string[] | undefined; replay_ended?: boolean | undefined; } & { ...; }'.
+app/demo-order.tsx(352,74): error TS2345: Argument of type '{ action: "demand_cancel_route"; }' is not assignable to parameter of type 'RideCommand'.
+  Type '{ action: "demand_cancel_route"; }' is missing the following properties from type 'RideCommand': notification_expires_at_ms, expected_fare
+app/demo-order.tsx(356,42): error TS2339: Property 'replay' does not exist on type 'ReplaySnapshot'.
+app/demo-order.tsx(376,7): error TS2322: Type 'string' is not assignable to type 'OrderEnumEnumKey | undefined'.
+app/demo-order.tsx(378,83): error TS2322: Type 'string' is not assignable to type 'OrderEnumEnumKey | undefined'.
+app/demo-order.tsx(379,110): error TS2322: Type 'string' is not assignable to type 'OrderEnumEnumKey | undefined'.
+app/demo-order.tsx(380,91): error TS2322: Type 'string' is not assignable to type 'OrderEnumEnumKey | undefined'.
+app/demo-order.tsx(382,77): error TS2322: Type 'string' is not assignable to type 'OrderEnumEnumKey | undefined'.
+app/demo-order.tsx(889,50): error TS7006: Parameter 'id' implicitly has an 'any' type.
+app/demo-order.tsx(893,54): error TS7006: Parameter 'id' implicitly has an 'any' type.
+app/demo-order.tsx(893,58): error TS7006: Parameter 'index' implicitly has an 'any' type.
+app/demo-order.tsx(896,30): error TS2362: The left-hand side of an arithmetic operation must be of type 'any', 'number', 'bigint' or an enum type.
+app/demo-order.tsx(896,63): error TS2363: The right-hand side of an arithmetic operation must be of type 'any', 'number', 'bigint' or an enum type.
+app/demo-order.tsx(992,62): error TS2345: Argument of type '{ action: "demand_plan"; weekday: number | undefined; hour: number | undefined; }' is not assignable to parameter of type 'RideCommand'.
+  Type '{ action: "demand_plan"; weekday: number | undefined; hour: number | undefined; }' is missing the following properties from type 'RideCommand': notification_expires_at_ms, expected_fare
+app/demo-order.tsx(994,62): error TS2345: Argument of type '{ action: "demand_plan"; weekday: number | undefined; hour: number | undefined; }' is not assignable to parameter of type 'RideCommand'.
+  Type '{ action: "demand_plan"; weekday: number | undefined; hour: number | undefined; }' is missing the following properties from type 'RideCommand': notification_expires_at_ms, expected_fare
+app/demo-order.tsx(995,59): error TS2345: Argument of type '{ action: "demand_depart"; district: "Губинский" | "Центр" | "Октябрьский" | "Аэропорт" | "Сайсары" | "Автодорожный" | "Промышленный" | "Строительный"; }' is not assignable to parameter of type 'RideCommand'.
+  Type '{ action: "demand_depart"; district: "Губинский" | "Центр" | "Октябрьский" | "Аэропорт" | "Сайсары" | "Автодорожный" | "Промышленный" | "Строительный"; }' is missing the following properties from type 'RideCommand': notification_expires_at_ms, expected_fare
+app/driver-chat.tsx(64,68): error TS2345: Argument of type '{ transcript: string; demo: { district_drive: boolean; driver_position: RidePoint | undefined; feed_order_ids: string[] | undefined; enroute_order: string | undefined; smart_enabled: boolean; ... 8 more ...; request_id: string; }; history: ({ ...; } | { ...; })[]; }' is not assignable to parameter of type 'VoiceAnswerRequestRequest'.
+  The types of 'demo.enroute_order' are incompatible between these types.
+    Type 'string | undefined' is not assignable to type 'OrderEnumEnumKey | undefined'.
+      Type 'string' is not assignable to type 'OrderEnumEnumKey | undefined'.
+app/driver-chat.tsx(73,53): error TS2345: Argument of type '{ transcript: string; demo: { district_drive: boolean; driver_position: RidePoint | undefined; feed_order_ids: string[] | undefined; enroute_order: string | undefined; smart_enabled: boolean; ... 8 more ...; request_id: string; }; history: ({ ...; } | { ...; })[]; }' is not assignable to parameter of type 'VoiceAnswerRequestRequest'.
+  The types of 'demo.enroute_order' are incompatible between these types.
+    Type 'string | undefined' is not assignable to type 'OrderEnumEnumKey | undefined'.
+      Type 'string' is not assignable to type 'OrderEnumEnumKey | undefined'.
+app/driver-chat.tsx(76,54): error TS2339: Property 'smart_enabled' does not exist on type 'VoiceAnswerResponse'.
+app/driver-chat.tsx(77,31): error TS2339: Property 'smart_enabled' does not exist on type 'VoiceAnswerResponse'.
+app/driver-chat.tsx(79,18): error TS2339: Property 'log_details' does not exist on type 'VoiceAnswerResponse'.
+app/driver-chat.tsx(79,58): error TS2339: Property 'log_details' does not exist on type 'VoiceAnswerResponse'.
+app/driver-chat.tsx(84,28): error TS2339: Property 'end_conversation' does not exist on type 'VoiceAnswerResponse'.
+app/replay/replay-demo.tsx(12,24): error TS2339: Property 'replay' does not exist on type 'ReplaySnapshot'.
+app/replay/replay-demo.tsx(24,54): error TS2339: Property 'replay' does not exist on type 'ReplaySnapshot'.
+app/shift-maps.tsx(212,35): error TS2339: Property 'plan_text' does not exist on type 'DemandSelection'.
+app/shift-maps.tsx(262,114): error TS2339: Property 'plan_text' does not exist on type 'DemandSelection'.
+app/use-voice-input.ts(200,73): error TS2339: Property 'fast_end' does not exist on type 'VoiceTranscript'.
+app/voice-recorder.tsx(47,41): error TS2339: Property 'replay' does not exist on type 'ReplaySnapshot'.
+app/voice-recorder.tsx(79,71): error TS2339: Property 'work_state' does not exist on type 'ReplaySnapshot'.
+app/voice-recorder.tsx(143,43): error TS2322: Type '"smart_disable" | "smart_enable"' is not assignable to type 'DemoCommandRequestActionEnumEnumKey'.
+  Type '"smart_disable"' is not assignable to type 'DemoCommandRequestActionEnumEnumKey'.
+app/voice-recorder.tsx(144,19): error TS2339: Property 'smart_enabled' does not exist on type 'DemoReply'.
+app/voice-recorder.tsx(145,31): error TS2339: Property 'smart_enabled' does not exist on type 'DemoReply'.
+app/voice-recorder.tsx(200,68): error TS2322: Type 'string | undefined' is not assignable to type 'OrderEnumEnumKey | undefined'.
+  Type 'string' is not assignable to type 'OrderEnumEnumKey | undefined'.
+app/voice-recorder.tsx(221,41): error TS2345: Argument of type '{ action: "earnings_stop"; }' is not assignable to parameter of type 'RideCommand'.
+  Type '{ action: "earnings_stop"; }' is missing the following properties from type 'RideCommand': notification_expires_at_ms, expected_fare

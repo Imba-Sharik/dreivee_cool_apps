@@ -1,0 +1,36 @@
+System check identified no issues (0 silenced).
+No changes detected
+voice
+ [X] 0001_demo_ride
+ [X] 0002_event
+ [X] 0003_rag_storage
+ [X] 0004_final_replay
+ [X] 0005_demo_driver_preferences
+/run/postgresql:5432 - accepting connections
+PONG
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "/app/voice/rag/service.py", line 17, in <module>
+    from .context import get_context, update_context
+  File "/app/voice/rag/context.py", line 9, in <module>
+    from .models import DriverShiftContext
+  File "/app/voice/rag/models.py", line 5, in <module>
+    class RagSource(models.Model):
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 131, in __new__
+    app_config = apps.get_containing_app_config(module)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/apps/registry.py", line 260, in get_containing_app_config
+    self.check_apps_ready()
+  File "/usr/local/lib/python3.12/site-packages/django/apps/registry.py", line 138, in check_apps_ready
+    raise AppRegistryNotReady("Apps aren't loaded yet.")
+django.core.exceptions.AppRegistryNotReady: Apps aren't loaded yet.
+{"status":"ok"}
+200
+BEGIN
+drivee_data|bids|0
+drivee_data|orders|0
+drivee_data|shifts|0
+drivee_data|smart_notifications|0
+drivee_data|zone_demand|0
+drivee_data|zone_distances|0
+ROLLBACK

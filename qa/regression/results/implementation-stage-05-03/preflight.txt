@@ -1,0 +1,2 @@
+{'GROQ_API_KEY': True, 'OPENAI_API_KEY': True, 'OPENAI_MODEL': True, 'FISH_AUDIO_API_KEY': True}
+QA guard active; forbidden CONNECT rejected locally; no default IPv4 route

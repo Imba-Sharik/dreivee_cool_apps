@@ -1,0 +1,65 @@
+{
+  "run_id": "reader-exp01-01",
+  "status": "PASS",
+  "reader": "data/feed_snapshots_reader.py",
+  "python": "3.14.5",
+  "pyarrow": "26.0.1",
+  "index_mode": "SQLite URI mode=ro; query_only=ON; cache=-256 KiB; mmap=0",
+  "parquet_threads": 1,
+  "file_cache": 1,
+  "samples": [
+    {
+      "sample": "34176",
+      "window_start": "2025-12-01 17:30:02",
+      "window_end_exclusive": "2025-12-01 17:40:02",
+      "rows_returned": 260,
+      "batches_returned": 2,
+      "reader_stats": {
+        "strategy": "shift_window",
+        "candidates": 7,
+        "groups_read": 2,
+        "files_touched": 1,
+        "files_open": 1
+      },
+      "query_ms": 48.584
+    },
+    {
+      "sample": "65266",
+      "window_start": "2025-12-01 08:30:03",
+      "window_end_exclusive": "2025-12-01 08:40:03",
+      "rows_returned": 167,
+      "batches_returned": 2,
+      "reader_stats": {
+        "strategy": "shift_window",
+        "candidates": 13,
+        "groups_read": 2,
+        "files_touched": 1,
+        "files_open": 1
+      },
+      "query_ms": 17.436
+    },
+    {
+      "sample": "70736",
+      "window_start": "2025-12-01 07:08:54",
+      "window_end_exclusive": "2025-12-01 07:18:54",
+      "rows_returned": 114,
+      "batches_returned": 1,
+      "reader_stats": {
+        "strategy": "shift_window",
+        "candidates": 20,
+        "groups_read": 1,
+        "files_touched": 1,
+        "files_open": 1
+      },
+      "query_ms": 10.431
+    }
+  ],
+  "elapsed_ms": 756.145,
+  "cpu_user_ms": 109.375,
+  "cpu_system_ms": 125.0,
+  "working_set_bytes": 49311744,
+  "peak_working_set_bytes": 58421248,
+  "peak_working_set_mib": 55.715,
+  "external_requests": 0,
+  "note": "Counts only; each RecordBatch is released after reading its row count. No source rows are copied to the report."
+}

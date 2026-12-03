@@ -1,0 +1,215 @@
+"""Trip transitions shared by the demo and replay."""
+import time
+from . import earnings, work_area
+
+ORDERS = {
+    "market": dict(passenger="Анна", pickup="ТЦ «Туймаада»", destination="Площадь Ленина",
+                   pickup_area="Центр", dropoff_area="Центр", pickup_point=(129.728788, 62.029408), dropoff_point=(129.731495, 62.027614),
+                   fare=500, counter_limit=550, pickup_minutes=4, trip_minutes=9, meeting="У главного входа в ТЦ «Туймаада»"),
+    "theatre": dict(passenger="Иван", pickup="Театр оперы и балета", destination="Автовокзал",
+                   pickup_area="Октябрьский", dropoff_area="Октябрьский", pickup_point=(129.719122, 62.023015), dropoff_point=(129.716624, 62.029094),
+                    fare=620, counter_limit=650, pickup_minutes=6, trip_minutes=14, meeting="У главного входа в театр"),
+}
+ACTIVE = ("pickup", "waiting", "trip")
+ORDER_IDS = tuple(ORDERS)
+
+
+def order_book(state):
+    return state.get("orders", ORDERS)
+
+
+def initial_state():
+    return dict(stage="offer", visible=list(ORDERS), order=None, price=0, ratings={},
+                messages=[], support=[], draft=None, focus=None, pending=None, earnings=earnings.initial_mode())
+
+
+def message(text):
+    return {"text": text, "time": time.time_ns() // 1_000_000}
+
+
+def recommendation_options(state, cmd, origin, on_route, enroute_order):
+    mode = state.get("earnings") or {}
+    direction = cmd.get("direction") or mode.get("home_direction")
+    if cmd.get("unknown_direction"):
+        return {}, "Не нашла этот район на карте демо. Назови район Якутска."
+    if cmd.get("needs_direction") and not direction and not (on_route and not cmd.get("home_requested")):
+        return {}, "Назови район, например «Найди заказ по пути в Сайсары»."
+    choices = {}
+    orders = order_book(state)
+    for key in state["visible"]:
+        item = orders[key]
+        if on_route and key != enroute_order:
+            continue
+        if not work_area.matches({"work_area": mode.get("work_area")}, item, origin):
+            continue
+        if direction and not work_area.matches({"home_direction": direction}, item, origin):
+            continue
+        bid = max(item["fare"], mode.get("min_fare") or 0)
+        if bid > item["counter_limit"] or (mode.get("max_pickup") and item["pickup_minutes"] > mode["max_pickup"]):
+            continue
+        minutes = item["pickup_minutes"] + item["trip_minutes"]
+        choices[key] = dict(pickup=item["pickup"], destination=item["destination"], fare=item["fare"],
+                            pickup_area=item["pickup_area"], dropoff_area=item["dropoff_area"],
+                            bid=bid, pickup_minutes=item["pickup_minutes"], minutes=minutes,
+                            rubles_per_hour=round(bid * 60 / minutes, 2))
+    return choices, "Подходящих заказов пока нет."
+
+
+def existing_bid_reply(state, cmd, enroute_order=None):
+    if cmd["action"] != "bid":
+        return None
+    offer = (state.get("earnings") or {}).get("offer")
+    if offer:
+        target = cmd.get("order") or enroute_order or state.get("focus") or offer["order"]
+        if target == offer["order"] and cmd.get("value") == offer["price"]:
+            return "Отклик уже отправлен. Ждём пассажира."
+        return f'Ставка на {offer["price"]} рублей уже отправлена. Ждём пассажира.'
+    if state["stage"] in ACTIVE and state["order"] and cmd.get("order") in (None, state["order"]):
+        return f'Заказ уже подтверждён за {state["price"]} рублей.'
+    return None
+
+
+def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, origin=work_area.DRIVER_START):
+    action = cmd["action"]
+    stage = state["stage"]
+    visible = state["visible"]
+    current = state["order"]
+    orders = order_book(state)
+    order = orders.get(current, {})
+    value = cmd.get("value")
+    mode = state.setdefault("earnings", earnings.initial_mode())
+    if action == "clarify_bid":
+        return "Какую итоговую сумму предложить?"
+    if action == "clarify_finish":
+        return "Если приехали, скажи «Заверши поездку»."
+    if action == "earnings_status":
+        if mode["enabled"]:
+            return "Режим заработка включён. " + (work_area.describe(mode) or "Я отслеживаю подходящие заказы.")
+        if mode.get("suggested_fare") and mode["configuring"]:
+            return f'Жду ваш минимум. Подойдёт {mode["suggested_fare"]} рублей?'
+        if mode["configuring"]:
+            return "Автоотклики на паузе. Назовите минимальную цену или время подачи."
+        return "Режим заработка доступен. Чтобы запустить его, скажите «Включи режим заработка»."
+    if action == "earnings_step":
+        return earnings.advance(state, orders, cmd.get("order"), origin)
+    if action in ("earnings_configure", "earnings_clarify", "earnings_stop"):
+        return earnings.configure(mode, cmd, (orders[key] for key in visible if key != current), origin)
+    previous_bid = existing_bid_reply(state, cmd, enroute_order)
+    if previous_bid:
+        return previous_bid
+    if mode["offer"] and action in ("accept", "decline"):
+        return "Отклик уже отправлен. Ждём пассажира."
+    if action == "restore" and stage == "offer" and not visible and "replay" not in state:
+        state.update(initial_state(), earnings=mode)
+        return "Демозаказы снова доступны."
+    if action == "recommend" and stage == "offer":
+        choices, empty_reply = recommendation_options(state, cmd, origin, on_district_route, enroute_order)
+        if not choices:
+            state.update(focus=None, pending=None)
+            return empty_reply
+        target = cmd.get("selected_order")
+        if cmd.get("selection_unavailable"):
+            state.update(focus=None, pending=None)
+            return "Не удалось подобрать заказ по этому условию. Повтори или упрости запрос."
+        if "selected_order" in cmd and target not in choices:
+            state.update(focus=None, pending=None)
+            return empty_reply
+        if target not in choices:
+            target = max(choices, key=lambda key: choices[key]["rubles_per_hour"])
+        state.update(focus=target, pending=None)
+        item = choices[target]
+        pickup = f'Заказ {target}, подача — {item["pickup"]}' if "replay" in state else item["pickup"]
+        if item["bid"] > item["fare"]:
+            return f'{pickup}. Предложи {item["bid"]} рублей, всего {item["minutes"]} минут с подачей.'
+        return f'{pickup}. {item["fare"]} рублей за {item["minutes"]} минут с подачей.'
+    if action in ("accept", "decline", "bid") and stage == "offer":
+        if on_district_route:
+            if not enroute_order or enroute_order not in visible:
+                return "Сейчас нет заявки по пути."
+            if cmd.get("order") and cmd["order"] != enroute_order:
+                return "По пути показана другая заявка."
+        target = cmd.get("order") or (enroute_order if on_district_route else state["focus"])
+        notices = state.get("notification_ids", ())
+        if not target and len(notices) == 1:
+            target = notices[0]
+        if not visible:
+            return "Пока нет доступных заказов."
+        expected_fare = cmd.get("expected_fare")
+        if action == "accept" and expected_fare is not None:
+            if target and (on_district_route or cmd.get("order")):
+                candidates = [key for key in visible if key == target and orders[key]["fare"] == expected_fare]
+            else:
+                candidates = [key for key in visible if orders[key]["fare"] == expected_fare]
+            if not candidates:
+                return "Нет доступного заказа за эту цену."
+            if target not in candidates:
+                target = candidates[0] if len(candidates) == 1 else None
+        elif not target and len(visible) == 1:
+            target = visible[0]
+        if not target:
+            state["pending"] = cmd
+            return "Назови номер заказа." if "replay" in state else "Какой заказ: у Туймаады или у театра?"
+        if target not in visible:
+            return "Этот заказ уже недоступен."
+        state["pending"] = None
+        if action == "decline":
+            visible.remove(target)
+            state["focus"] = None
+            return "Заявка пропущена. Едем дальше в район." if on_district_route else "Заказ отклонён."
+        if action == "bid" and (type(value) is not int or not 1 <= value <= 100000):
+            return "Назови ставку от 1 до 100000 рублей."
+        item = orders[target]
+        price = value if action == "bid" else item["fare"]
+        if on_district_route:
+            mode["offer"] = {"order": target, "price": price}
+            return f"Отклик на {price} рублей отправлен. Ждём пассажира."
+        state.update(stage="pickup", order=target, focus=target, price=price, messages=[], draft=None)
+        return f'Заказ принят за {price} рублей. Подача: {item["pickup"]}.'
+    if cmd.get("order") and cmd["order"] != current:
+        return "Команда относится к другому заказу."
+    if action == "arrive" and stage == "pickup":
+        state["stage"] = "waiting"
+        return "Прибытие отмечено. Ожидаем пассажира."
+    if action == "start" and stage == "waiting":
+        state["stage"] = "trip"
+        return f'Поездка началась. Едем: {order["destination"]}.'
+    if action == "finish" and stage == "trip":
+        state.update(stage="completed", draft=None)
+        if current in visible:
+            visible.remove(current)
+        return "Поездка завершена. Сколько звёзд поставить пассажиру?"
+    if action in ("rate", "skip_rating") and stage == "completed":
+        if action == "rate":
+            if type(value) is not int or not 1 <= value <= 5:
+                return "Сколько звёзд поставишь? Можно от одной до пяти."
+            state["ratings"][current] = value
+        state.update(stage="offer", order=None, focus=None, messages=[], draft=None, price=0)
+        return f"Оценка сохранена: {value} из пяти." if action == "rate" else "Оценка пропущена."
+    if stage in ACTIVE:
+        if action in ("meeting", "destination"):
+            return order[action] + "."
+        if action in ("draft_support", "draft_passenger", "send_passenger"):
+            recipient = "support" if action == "draft_support" else "passenger"
+            body = (cmd.get("text") or "").strip()
+            if len(body) > 500:
+                return "Сократи сообщение до 500 символов."
+            if action == "send_passenger":
+                if not body:
+                    return "Что хочешь передать пассажиру?"
+                state["messages"].append(message(body))
+                return "Сообщение отправлено в демо."
+            state["draft"] = {"recipient": recipient, "text": body}
+            if not body:
+                return "Что передать поддержке?" if recipient == "support" else "Что передать пассажиру?"
+            name = "Поддержка" if recipient == "support" else order["passenger"]
+            return f"Получатель: {name}. «{body}». Отправить?"
+        if action == "confirm" and state["draft"] and state["draft"]["text"]:
+            draft = state["draft"]
+            key = "support" if draft["recipient"] == "support" else "messages"
+            state[key].append(message(draft["text"]))
+            state["draft"] = None
+            return f'Сообщение отправлено в демо: «{draft["text"]}»'
+    if action == "cancel":
+        state.update(draft=None, pending=None)
+        return "Отменено."
+    return "На этом этапе команда недоступна."

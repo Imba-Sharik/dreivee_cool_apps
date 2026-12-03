@@ -1,0 +1,8 @@
+backend-1  | 2026-12-02T22:49:59.281457309Z {"event": "mock_answer", "recording_id": "40ec0da0-82ce-4136-934a-b6d57f9539da"}
+backend-1  | 2026-12-02T22:49:59.291146346Z {"event": "mock_tts", "recording_id": "40ec0da0-82ce-4136-934a-b6d57f9539da"}
+backend-1  | 2026-12-02T22:55:20.936901759Z {"event": "mock_stt", "recording_id": "11eba061-0eac-448d-8ee1-fee7932d28f3", "source": "manual", "audio_bytes": 324}
+backend-1  | 2026-12-02T22:55:20.968059689Z {"event": "mock_answer", "recording_id": "11eba061-0eac-448d-8ee1-fee7932d28f3"}
+backend-1  | 2026-12-02T22:55:21.011707846Z {"event": "mock_tts", "recording_id": "11eba061-0eac-448d-8ee1-fee7932d28f3"}
+backend-1  | 2026-12-02T22:55:21.127460145Z voice_timing {"request_id": "11eba061-0eac-448d-8ee1-fee7932d28f3", "speech_end_at": "2026-12-02T16:55:20.749000-06:00", "end_source": "manual", "outcome": "playing", "capture_ms": 43, "speech_to_stop_ms": 0, "audio_prepare_ms": 36, "audio_bytes": 324, "upload_kind": "final", "stt_ms": 91, "provider_stt_ms": 0, "answer_ms": 46, "audio_start_ms": 100, "audio_source": "tts", "elapsed_ms": 280}
+backend-1  | 2026-12-02T22:55:49.642922691Z {"event": "mock_answer", "recording_id": "11eba061-0eac-448d-8ee1-fee7932d28f3"}
+backend-1  | 2026-12-02T22:55:49.654136933Z {"event": "mock_tts", "recording_id": "11eba061-0eac-448d-8ee1-fee7932d28f3"}

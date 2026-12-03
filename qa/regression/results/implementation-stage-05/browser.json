@@ -1,0 +1,27 @@
+{
+  "upload": 201,
+  "mic": true,
+  "warmStatus": 204,
+  "blocked": 0,
+  "results": [
+    {
+      "transcript": "Найди выгодный заказ",
+      "status": 200,
+      "answer": "Заказ 401, подача — Зона 20. 500 рублей за 7 минут с подачей.",
+      "enabled": false
+    },
+    {
+      "transcript": "Начинай работать",
+      "status": 200,
+      "answer": "От какой суммы брать заказы? Советую от 100 рублей. Подходит?",
+      "enabled": false
+    },
+    {
+      "transcript": "От 500",
+      "status": 200,
+      "answer": "Автоотклик включён. От 500 рублей.",
+      "enabled": true
+    }
+  ],
+  "log": true
+}

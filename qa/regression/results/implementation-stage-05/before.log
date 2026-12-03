@@ -1,0 +1,24 @@
+Found 1 test(s).
+System check identified no issues (0 silenced).
+F
+======================================================================
+FAIL: test_microphone_open_does_not_warm_by_default (voice.test_transcription.VoiceWarmupTests.test_microphone_open_does_not_warm_by_default)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1861, in _inner
+    return f(*args, **kw)
+           ^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1396, in patched
+    return func(*newargs, **newkeywargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/voice/test_transcription.py", line 13, in test_microphone_open_does_not_warm_by_default
+    stt.assert_not_called()
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 910, in assert_not_called
+    raise AssertionError(msg)
+AssertionError: Expected 'warm_transcription' to not have been called. Called 1 times.
+Calls: [call()].
+
+----------------------------------------------------------------------
+Ran 1 test in 0.013s
+
+FAILED (failures=1)

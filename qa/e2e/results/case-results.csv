@@ -1,0 +1,13 @@
+case_id,status,level,evidence
+E2E-001,FAIL,Browser,"Local homepage 200; API health 308 then 404"
+E2E-002,PASS,API,"Three-file import created synthetic session; browser journal unverified"
+E2E-003,PASS,API,"Expected initial feed and clock-driven snapshots"
+E2E-004,PASS,API,"401 recommended; developer test asserted no repeat; browser logging blocked"
+E2E-005,PASS,API,"Original fixture confirmed order 101 and amount 400"
+E2E-006,PASS,API,"Retried request preserved original 400 and state"
+E2E-007,PASS,API,"Pickup stage for intended order 101"
+E2E-008,PASS,API,"Arrival/start/finish and rating assertions in original suite"
+E2E-009,PASS,API,"401 removed; expired order rejected in original fixture"
+E2E-010,PASS,API,"Pause/close and active trip guard; final fixture clock ended"
+E2E-011,PASS,API,"Original suite verified 0, 550 and 1000 rubles"
+E2E-012,BLOCKED,Browser,"No current UI connected to isolated API"

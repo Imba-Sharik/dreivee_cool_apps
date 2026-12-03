@@ -1,0 +1,49 @@
+Found 3 test(s).
+Creating test database for alias 'default'...
+System check identified no issues (0 silenced).
+voice_route request_id=e9370b09-572c-4a78-b909-c8cd0006daf9 path=earnings_configure
+voice_route request_id=e205ad0f-a93d-4b13-9dc3-69a55b2988e5 path=earnings_configure
+Fvoice_route request_id=b30f16ae-baf0-4942-9cfc-4eafdba2cbe1 path=openai
+Fvoice_route request_id=2c548776-56d4-4045-b537-2801ab73a5f2 path=openai
+F
+======================================================================
+FAIL: test_busy_status_does_not_disable_confirmed_auto_offers (voice.test_replay.ReplayTests.test_busy_status_does_not_disable_confirmed_auto_offers)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/app/voice/test_replay.py", line 150, in test_busy_status_does_not_disable_confirmed_auto_offers
+    self.assertIsNone(command(action="earnings_step", destination_zone=29)["state"]["earnings"]["offer"])
+AssertionError: {'order': '101', 'price': 500} is not None
+
+======================================================================
+FAIL: test_conversational_request_enables_auto_replies (voice.test_harness.HarnessTests.test_conversational_request_enables_auto_replies)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1861, in _inner
+    return f(*args, **kw)
+           ^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1396, in patched
+    return func(*newargs, **newkeywargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/voice/test_harness.py", line 51, in test_conversational_request_enables_auto_replies
+    self.assertTrue(result["state"]["earnings"]["enabled"])
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_model_cannot_start_with_invalid_limit (voice.test_harness.HarnessTests.test_model_cannot_start_with_invalid_limit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1861, in _inner
+    return f(*args, **kw)
+           ^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1396, in patched
+    return func(*newargs, **newkeywargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/voice/test_harness.py", line 181, in test_model_cannot_start_with_invalid_limit
+    self.assertTrue(result["state"]["earnings"]["configuring"])
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 3 tests in 1.084s
+
+FAILED (failures=3)
+Destroying test database for alias 'default'...

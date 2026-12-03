@@ -1,0 +1,318 @@
+{
+  "origin": "real_observations",
+  "real_participants": 0,
+  "dataset_participants": 0,
+  "records": {},
+  "statuses": {
+    "ab": "NOT_EVALUABLE",
+    "tlx": "NOT_EVALUABLE"
+  },
+  "pairs": {
+    "decision_ms": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 0,
+      "higher": 0
+    },
+    "raw_tlx": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 0,
+      "higher": 0
+    },
+    "success_rate": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 0,
+      "higher": 0
+    },
+    "mental_demand": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 0,
+      "higher": 0
+    },
+    "physical_demand": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 0,
+      "higher": 0
+    },
+    "temporal_demand": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 0,
+      "higher": 0
+    },
+    "performance": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 0,
+      "higher": 0
+    },
+    "effort": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 0,
+      "higher": 0
+    },
+    "frustration": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 0,
+      "higher": 0
+    },
+    "wrong_order": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 0,
+      "higher": 0
+    },
+    "wrong_bid": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 0,
+      "higher": 0
+    },
+    "stale_action": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 0,
+      "higher": 0
+    },
+    "critical_errors": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 0,
+      "higher": 0
+    },
+    "screen_interactions": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 0,
+      "higher": 0
+    },
+    "taps": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 0,
+      "higher": 0
+    },
+    "voice_commands": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 0,
+      "higher": 0
+    },
+    "repeated_commands": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 0,
+      "higher": 0
+    },
+    "clarification_count": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 0,
+      "higher": 0
+    },
+    "moderator_help": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 0,
+      "higher": 0
+    },
+    "Q1": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 0,
+      "higher": 0
+    },
+    "Q2": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 0,
+      "higher": 0
+    },
+    "Q3": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 0,
+      "higher": 0
+    },
+    "Q4": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 0,
+      "higher": 0
+    },
+    "Q5": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 0,
+      "higher": 0
+    }
+  },
+  "diagnostics": {
+    "sequence": [],
+    "period": [],
+    "scenario": []
+  },
+  "assistant_feedback": {
+    "B1": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null
+    },
+    "B2": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null
+    },
+    "B3": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null
+    },
+    "B4": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null
+    },
+    "B5": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null
+    }
+  }
+}

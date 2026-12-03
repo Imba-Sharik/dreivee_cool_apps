@@ -1,0 +1,44 @@
+TAP version 13
+# Subtest: unavailable STT keeps the microphone closed and orders usable
+not ok 1 - unavailable STT keeps the microphone closed and orders usable
+  ---
+  duration_ms: 7623.9478
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:300:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.click: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('article', { name: 'Заказ · Анна' }).getByRole('button', { name: 'Предложить свою цену' })[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:308:115)
+  ...
+# Subtest: manual STT sends only on click and records a failed attempt without dispatching a command
+not ok 2 - manual STT sends only on click and records a failed attempt without dispatching a command
+  ---
+  duration_ms: 7189.3066
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:311:1'
+  failureType: 'unhandledRejection'
+  error: |-
+    page.waitForRequest: Timeout 6000ms exceeded while waiting for event "request"
+    =========================== logs ===========================
+    waiting for request "**/api/voice/timing/"
+    ============================================================
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:320:22)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 15348.4534

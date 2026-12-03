@@ -1,0 +1,17 @@
+TAP version 13
+# Subtest: physical mock: idle and readiness do not answer; active text produces answer and TTS without STT
+ok 1 - physical mock: idle and readiness do not answer; active text produces answer and TTS without STT
+  ---
+  duration_ms: 32349.9243
+  type: 'test'
+  ...
+# [{"path":"/api/voice/readiness/"},{"path":"/api/voice/transcribe/","recording_id":"11eba061-0eac-448d-8ee1-fee7932d28f3"},{"path":"/api/voice/answer/","transcript":"Проверка микрофона","request_id":"11eba061-0eac-448d-8ee1-fee7932d28f3"},{"path":"/api/voice/synthesize/"},{"path":"/api/voice/readiness/"},{"path":"/api/voice/answer/","transcript":"Проверка текстового ввода","request_id":"9b00026f-13c3-49c7-aacc-702ae416aa6f"},{"path":"/api/voice/synthesize/"}]
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 34658.6139

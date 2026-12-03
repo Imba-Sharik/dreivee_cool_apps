@@ -1,0 +1,4 @@
+meta 743819 91 8192 ZSTD pyarrow 26.0.1
+sqlite tables [('files',), ('row_groups',), ('driver_group',), ('shift_group',), ('meta',)]
+bounded 114 {'strategy': 'shift_window', 'candidates': 20, 'groups_read': 1, 'files_touched': 1, 'files_open': 1} wall_ms 217.02 process_peak_kib 155236
+rag enabled False dimensions 512

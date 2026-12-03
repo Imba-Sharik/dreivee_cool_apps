@@ -1,0 +1,15 @@
+{
+  "commit": "9bd4b6b02d64137d3b0f3cceda182a58cf397dc6",
+  "git_blobs": {
+    "backend/voice/order_scoring.py": "5043b7e3379fa941362298b7efe7683625ff0072",
+    "backend/voice/work_area.py": "2927055a236671efb0eae8b81e3039541e63f153",
+    "backend/voice/demand.py": "1a4f3f14e67f541279ceb6713fb3d2fd0639d8de",
+    "backend/voice/shift_planning.py": "4042a6945732ba0cfeae3de0f53198edd8613fa6",
+    "backend/voice/replay.py": "dfe5264270fc1dda81cfb470538e4e9554404895",
+    "backend/voice/demo_api.py": "2bc94be561a2f65b28e3f704a5b05b43c108c494",
+    "backend/voice/final_replay.py": "032c84ba7edff99eeb325eef2d5bf31ba91a8cd0",
+    "frontend/app/shift/data/yakutsk-districts.json": "2d197dc8e895691e95ec3b944436524067ee0328",
+    "frontend/app/shift/data/earnings-history.json": "dcf54aaa76527771d6fa2d2bb4a86b2a3103272a",
+    "frontend/app/shift/data/events.json": "8cfb528a40e7145fc4d6244f685cfc0d8f2fad94"
+  }
+}

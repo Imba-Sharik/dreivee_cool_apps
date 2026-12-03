@@ -1,0 +1,10 @@
+backend-1  | {"event": "stage_093_mock_stt", "audio_bytes": 324}
+backend-1  | voice_stt recording_id=3d5da631-ca5d-4c15-932d-9beb235f8126 source=manual status=200
+backend-1  | voice_route request_id=3d5da631-ca5d-4c15-932d-9beb235f8126 path=recommend
+backend-1  | {"event":"stage_093_mock_tts"}
+backend-1  | voice_stt recording_id=ed3f2dd8-fe1c-4e04-a42f-b7210816130f source=manual status=409
+backend-1  | {"event": "stage_093_mock_stt", "audio_bytes": 310}
+backend-1  | voice_stt recording_id=157ffd2f-8d3e-4ae1-b422-b294e7f8f64e source=manual status=200
+backend-1  | voice_route request_id=157ffd2f-8d3e-4ae1-b422-b294e7f8f64e path=recommend
+backend-1  | {"event":"stage_093_mock_tts"}
+backend-1  | voice_stt recording_id=dfc1d095-1301-4fd0-815c-841d34edfc71 source=manual status=409

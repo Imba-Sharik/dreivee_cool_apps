@@ -1,0 +1,3 @@
+scorer: gross 3050 in both modes; counter 645; implied counter gross 3225; filter 646 rejects
+voice_commit request_id=1b8a3b62-66ec-4bc5-bd6b-6a4c322b0662 rules_ms=1 persistence_write_ms=3
+{"long_answer_chars": 15360, "receipt_bytes": 27906, "copies": 1, "state_bytes": 39457}

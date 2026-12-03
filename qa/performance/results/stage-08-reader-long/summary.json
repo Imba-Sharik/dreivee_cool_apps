@@ -1,0 +1,42 @@
+{
+  "experiment": "reader",
+  "gate": "available_ram",
+  "operations": 740,
+  "errors": 0,
+  "final_minus_warm_ws": 376832,
+  "pyarrow": "26.0.1",
+  "cache": 1,
+  "release_unused": true,
+  "long_reader_checkpoints": {
+    "long_reader_10": {
+      "arrow_bytes": 0,
+      "open_files": 1
+    },
+    "long_reader_100": {
+      "arrow_bytes": 0,
+      "open_files": 1
+    },
+    "reader_1000_block_01": {
+      "arrow_bytes": 0,
+      "open_files": 1
+    },
+    "reader_1000_block_02": {
+      "arrow_bytes": 0,
+      "open_files": 1
+    },
+    "reader_1000_block_03": {
+      "arrow_bytes": 0,
+      "open_files": 1
+    },
+    "reader_1000_block_04": {
+      "arrow_bytes": 0,
+      "open_files": 1
+    },
+    "reader_1000_block_05": {
+      "arrow_bytes": 0,
+      "open_files": 1
+    }
+  },
+  "parquet_open_before_close": 1,
+  "parquet_open_after_close": 0
+}

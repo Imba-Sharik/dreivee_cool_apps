@@ -1,0 +1,46 @@
+import: 201, opening feed 901 and 902
+voice_phase request_id=76db0d90-be63-4730-b475-651a8b424eaa phase=intent_local duration_ms=2
+voice_route request_id=76db0d90-be63-4730-b475-651a8b424eaa path=earnings_configure
+voice_commit request_id=76db0d90-be63-4730-b475-651a8b424eaa rules_ms=2 persistence_write_ms=2
+{"step": "preferences", "answer": "Только поездки с высадкой в городе.", "stage": "offer", "revision": 1, "offer": null, "work": null, "fares": {}}
+{"recommendation": "901", "result": {"order": "901", "bid": 645, "answer": "\u0415\u0441\u0442\u044c \u0437\u0430\u043a\u0430\u0437 \u0440\u044f\u0434\u043e\u043c. \u041f\u043e\u0434\u0430\u0447\u0430 1 \u043c\u0438\u043d\u0443\u0442\u0430. \u041c\u043e\u0436\u043d\u043e \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0438\u0442\u044c 645 \u0440\u0443\u0431\u043b\u0435\u0439. \u041f\u0440\u0435\u0434\u043b\u043e\u0436\u0438\u0442\u044c?"}, "manual_gross_per_hour": 3050.0, "pickup_minutes": 1}
+voice_phase request_id=c6b629f2-5169-4516-a2d9-80e980f37f07 phase=intent_local duration_ms=0
+voice_route request_id=c6b629f2-5169-4516-a2d9-80e980f37f07 path=earnings_configure
+voice_commit request_id=c6b629f2-5169-4516-a2d9-80e980f37f07 rules_ms=1 persistence_write_ms=1
+{"step": "auto proposal", "answer": "Высадка только в городе. От какой суммы брать заказы? Советую от 399 рублей. Подходит?", "stage": "offer", "revision": 2, "offer": null, "work": null, "fares": {}}
+voice_phase request_id=f690fe70-7c6f-41ce-96f2-10b869f7f2fd phase=intent_local duration_ms=0
+voice_route request_id=f690fe70-7c6f-41ce-96f2-10b869f7f2fd path=earnings_configure
+voice_commit request_id=f690fe70-7c6f-41ce-96f2-10b869f7f2fd rules_ms=1 persistence_write_ms=2
+{"step": "auto confirmation", "answer": "Автоотклик включён. От 610 рублей. Высадка только в городе.", "stage": "offer", "revision": 3, "offer": null, "work": null, "fares": {}}
+{"step": "above simulator ceiling", "answer": "Ставка выше лимита. Максимум 645 рублей.", "stage": "offer", "revision": 4, "offer": null, "work": null, "fares": {}}
+{"step": "bid", "answer": "Отклик на 610 рублей отправлен. Ждём пассажира.", "stage": "offer", "revision": 5, "offer": {"order": "901", "price": 610}, "work": null, "fares": {}}
+{"step": "same bid retry", "answer": "Отклик на 610 рублей отправлен. Ждём пассажира.", "stage": "offer", "revision": 5, "offer": {"order": "901", "price": 610}, "work": null, "fares": {}}
+voice_commit request_id=40473f4e-9d8e-415d-b28e-db42a9b98d0d rules_ms=1 persistence_write_ms=2
+{"step": "stop auto-reply", "answer": "Автоотклики выключены.", "stage": "offer", "revision": 6, "offer": {"order": "901", "price": 610}, "work": null, "fares": {}}
+{"step": "passenger chooses", "answer": "Пассажир подтвердил. Подача — Зона 20.", "stage": "pickup", "revision": 7, "offer": null, "work": null, "fares": {}}
+{"step": "invalid transition", "answer": "На этом этапе команда недоступна.", "stage": "pickup", "revision": 8, "offer": null, "work": null, "fares": {}}
+{"step": "arrive", "answer": "Прибытие отмечено. Ожидаем пассажира.", "stage": "waiting", "revision": 9, "offer": null, "work": null, "fares": {}}
+{"step": "start", "answer": "Поездка началась. Едем: Зона 29.", "stage": "trip", "revision": 10, "offer": null, "work": null, "fares": {}}
+{"step": "finish", "answer": "Поездка завершена. Сколько звёзд поставить пассажиру?", "stage": "completed", "revision": 11, "offer": null, "work": null, "fares": {"901": 610}}
+{"step": "skip_rating", "answer": "Оценка пропущена.", "stage": "offer", "revision": 12, "offer": null, "work": null, "fares": {"901": 610}}
+{"step": "next step disabled", "answer": "", "stage": "offer", "revision": 12, "offer": null, "work": null, "fares": {"901": 610}}
+{"step": "second bid", "answer": "Отклик на 370 рублей отправлен. Ждём пассажира.", "stage": "offer", "revision": 13, "offer": {"order": "902", "price": 370}, "work": null, "fares": {"901": 610}}
+{"step": "second passenger chooses", "answer": "Пассажир подтвердил. Подача — Зона 20.", "stage": "pickup", "revision": 14, "offer": null, "work": null, "fares": {"901": 610}}
+{"step": "second arrive", "answer": "Прибытие отмечено. Ожидаем пассажира.", "stage": "waiting", "revision": 15, "offer": null, "work": null, "fares": {"901": 610}}
+{"step": "second start", "answer": "Поездка началась. Едем: Зона 24.", "stage": "trip", "revision": 16, "offer": null, "work": null, "fares": {"901": 610}}
+{"step": "second finish", "answer": "Поездка завершена. Сколько звёзд поставить пассажиру?", "stage": "completed", "revision": 17, "offer": null, "work": null, "fares": {"901": 610, "902": 370}}
+{"step": "rate five", "answer": "Оценка сохранена: 5 из пяти.", "stage": "offer", "revision": 18, "offer": null, "work": null, "fares": {"901": 610, "902": 370}}
+voice_phase request_id=665463c3-62c6-437b-a8f5-03e563a6ea2a phase=intent_local duration_ms=0
+voice_route request_id=665463c3-62c6-437b-a8f5-03e563a6ea2a path=shift_pause
+voice_commit request_id=665463c3-62c6-437b-a8f5-03e563a6ea2a rules_ms=1 persistence_write_ms=2
+{"step": "pause", "answer": "Пауза. Условия автоотклика сохранены.", "stage": "offer", "revision": 19, "offer": null, "work": "paused", "fares": {"901": 610, "902": 370}}
+{"step": "resume", "answer": "Уведомления о новых заказах включены.", "stage": "offer", "revision": 20, "offer": null, "work": null, "fares": {"901": 610, "902": 370}}
+voice_phase request_id=7981bb40-83db-41c0-8ee2-77a96a4121ee phase=intent_local duration_ms=0
+voice_route request_id=7981bb40-83db-41c0-8ee2-77a96a4121ee path=shift_close
+voice_commit request_id=7981bb40-83db-41c0-8ee2-77a96a4121ee rules_ms=1 persistence_write_ms=2
+{"step": "close", "answer": "Смена завершена. За демосмену — 980 рублей, 2 поездки. Без активного заказа в демо — 0 минут. Сравнивай заказы по доходу в час с учётом подачи.", "stage": "offer", "revision": 21, "offer": null, "work": "ended", "fares": {"901": 610, "902": 370}}
+voice_phase request_id=28ea9a2f-aad8-4c35-883f-fe04355cebd1 phase=intent_local duration_ms=0
+voice_route request_id=28ea9a2f-aad8-4c35-883f-fe04355cebd1 path=shift_summary
+voice_commit request_id=28ea9a2f-aad8-4c35-883f-fe04355cebd1 rules_ms=1 persistence_write_ms=2
+{"step": "summary", "answer": "За демосмену — 980 рублей, 2 поездки. Без активного заказа в демо — 0 минут. Сравнивай заказы по доходу в час с учётом подачи.", "stage": "offer", "revision": 22, "offer": null, "work": "ended", "fares": {"901": 610, "902": 370}}
+reload snapshot: same fare and only owner, HTTP 404 in fresh client

@@ -1,0 +1,479 @@
+TAP version 13
+# Subtest: compact avatar holds its thinking hand until the reply starts
+ok 1 - compact avatar holds its thinking hand until the reply starts
+  ---
+  duration_ms: 8829.3248
+  type: 'test'
+  ...
+# Subtest: voice advice waits until the driver ends the conversation and opts in
+ok 2 - voice advice waits until the driver ends the conversation and opts in
+  ---
+  duration_ms: 7240.5776
+  type: 'test'
+  ...
+# Subtest: voice starts on the first SSE phrase and speaks the remainder once
+not ok 3 - voice starts on the first SSE phrase and speaks the remainder once
+  ---
+  duration_ms: 7344.4688
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:171:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.click: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('button', { name: 'Открыть чат', exact: true })[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    enterAssistant (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:162:72)
+    async setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:89:3)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:172:16)
+  ...
+# Subtest: MP3 plays before the stream ends and closing voice cancels the download
+not ok 4 - MP3 plays before the stream ends and closing voice cancels the download
+  ---
+  duration_ms: 7316.2869
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:210:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.click: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('button', { name: 'Открыть чат', exact: true })[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    enterAssistant (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:162:72)
+    async setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:89:3)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:211:16)
+  ...
+# Subtest: after reload the map avatar appears only when the banner avatar lands
+ok 5 - after reload the map avatar appears only when the banner avatar lands
+  ---
+  duration_ms: 5545.3451
+  type: 'test'
+  ...
+# Subtest: mobile opens directly on the map and shows the assistant hint once per tab
+not ok 6 - mobile opens directly on the map and shows the assistant hint once per tab
+  ---
+  duration_ms: 7258.04
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:264:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByText('Нажмите, чтобы говорить', { exact: true }) to be visible[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:267:14)
+  ...
+# Subtest: single taps play the greeting and farewell; a double tap only expands the conversation
+not ok 7 - single taps play the greeting and farewell; a double tap only expands the conversation
+  ---
+  duration_ms: 9141.3937
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:282:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for locator('.map-controls[data-expanded="true"]') to be visible[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:295:61)
+  ...
+# Subtest: unavailable STT keeps the microphone closed and orders usable
+ok 8 - unavailable STT keeps the microphone closed and orders usable
+  ---
+  duration_ms: 1731.6853
+  type: 'test'
+  ...
+# Subtest: manual STT sends only on click and records a failed attempt without dispatching a command
+ok 9 - manual STT sends only on click and records a failed attempt without dispatching a command
+  ---
+  duration_ms: 3411.7447
+  type: 'test'
+  ...
+# Subtest: 360px launcher starts voice in one tap, releases the mic on close and preserves the selected order
+not ok 10 - 360px launcher starts voice in one tap, releases the mic on close and preserves the selected order
+  ---
+  duration_ms: 1210.0046
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:342:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(panel.y >= feed.y + feed.height && panel.x >= 0 && panel.x + panel.width <= 360)
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:356:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: the map panel can be closed immediately after opening
+not ok 11 - the map panel can be closed immediately after opening
+  ---
+  duration_ms: 7585.4475
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:375:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('button', { name: 'Начать голосовой разговор на карте' }) to be visible[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:380:82)
+  ...
+# Subtest: close button receives the click while a map transcription is pending
+not ok 12 - close button receives the click while a map transcription is pending
+  ---
+  duration_ms: 10223.3172
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:385:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.click: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('button', { name: 'Открыть чат', exact: true })[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    enterAssistant (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:162:72)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:407:3)
+  ...
+# Subtest: map voice reacts to microphone input, transcribes and speaks without hiding orders
+not ok 13 - map voice reacts to microphone input, transcribes and speaks without hiding orders
+  ---
+  duration_ms: 9906.9065
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:411:1'
+  failureType: 'testCodeFailure'
+  error: 'page.waitForFunction: Timeout 6000ms exceeded.'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:427:14)
+  ...
+# Subtest: a corrected bid gets a second early upload and dispatches only the complete command
+ok 14 - a corrected bid gets a second early upload and dispatches only the complete command
+  ---
+  duration_ms: 4195.3481
+  type: 'test'
+  ...
+# Subtest: an explicit farewell closes on the short silence window
+ok 15 - an explicit farewell closes on the short silence window
+  ---
+  duration_ms: 2469.6444
+  type: 'test'
+  ...
+# Subtest: chat selects a specific order, reload clears chat and restores the trip
+not ok 16 - chat selects a specific order, reload clears chat and restores the trip
+  ---
+  duration_ms: 6784.8642
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:515:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.click: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('button', { name: 'Открыть чат', exact: true })[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    enterAssistant (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:162:72)
+    async openChat (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:519:5)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:528:3)
+  ...
+# Subtest: one microphone session recommends, accepts, drives and skips the rating
+ok 17 - one microphone session recommends, accepts, drives and skips the rating
+  ---
+  duration_ms: 39675.7126
+  type: 'test'
+  ...
+# Subtest: ending voice allows text-only chat and reloading never restarts the mic
+not ok 18 - ending voice allows text-only chat and reloading never restarts the mic
+  ---
+  duration_ms: 6835.1061
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:581:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.click: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('button', { name: 'Открыть чат', exact: true })[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    enterAssistant (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:162:72)
+    async setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:89:3)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:582:16)
+  ...
+# Subtest: processing and spoken replies keep one device and one microphone setting
+not ok 19 - processing and spoken replies keep one device and one microphone setting
+  ---
+  duration_ms: 6780.6618
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:603:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.click: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('button', { name: 'Открыть чат', exact: true })[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    enterAssistant (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:162:72)
+    async setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:89:3)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:604:16)
+  ...
+# Subtest: mute during transcription survives reply and a round trip through the orb
+not ok 20 - mute during transcription survives reply and a round trip through the orb
+  ---
+  duration_ms: 6821.3958
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:634:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.click: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('button', { name: 'Открыть чат', exact: true })[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    enterAssistant (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:162:72)
+    async setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:89:3)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:635:16)
+  ...
+# Subtest: typing stays in voice; exit discards unfinished audio and keeps chat and draft
+not ok 21 - typing stays in voice; exit discards unfinished audio and keeps chat and draft
+  ---
+  duration_ms: 7157.7751
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:658:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.click: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('button', { name: 'Открыть чат', exact: true })[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    enterAssistant (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:162:72)
+    async setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:89:3)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:659:16)
+  ...
+# Subtest: chat docks its orb in the header and keeps active voice controls on one input row
+not ok 22 - chat docks its orb in the header and keeps active voice controls on one input row
+  ---
+  duration_ms: 7224.7349
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:685:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.click: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('button', { name: 'Открыть чат', exact: true })[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    enterAssistant (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:162:72)
+    async setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:89:3)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:686:16)
+  ...
+# Subtest: exit during permission prompt releases a late stream
+not ok 23 - exit during permission prompt releases a late stream
+  ---
+  duration_ms: 6804.4639
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:717:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.click: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('button', { name: 'Открыть чат', exact: true })[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    enterAssistant (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:162:72)
+    async setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:89:3)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:718:16)
+  ...
+# Subtest: voice panel stays above the ride sheet during pickup, waiting and the trip
+not ok 24 - voice panel stays above the ride sheet during pickup, waiting and the trip
+  ---
+  duration_ms: 6845.6978
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:726:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.click: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('article', { name: 'Заказ · Иван' }).getByRole('button', { name: 'Принять' })[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:728:102)
+  ...
+# Subtest: offer cards overlay a fixed map; declining and replaying offers works at mobile and desktop widths
+not ok 25 - offer cards overlay a fixed map; declining and replaying offers works at mobile and desktop widths
+  ---
+  duration_ms: 7225.4359
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:745:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.evaluate: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for locator('.driver-phone').locator('.order-map')[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    geometry (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:749:54)
+    TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:753:26)
+  ...
+# Subtest: accepted second order advances through arrival and trip, preserving passenger chat at 360px
+not ok 26 - accepted second order advances through arrival and trip, preserving passenger chat at 360px
+  ---
+  duration_ms: 6773.9722
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:773:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.click: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for locator('.driver-phone').getByRole('article', { name: 'Заказ · Иван' }).getByRole('button', { name: 'Принять' })[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:776:103)
+  ...
+# Subtest: 360px order flow changes shortcuts and requires confirmation before a demo passenger message
+not ok 27 - 360px order flow changes shortcuts and requires confirmation before a demo passenger message
+  ---
+  duration_ms: 6893.6592
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:841:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.click: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('button', { name: 'Открыть чат', exact: true })[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    enterAssistant (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:162:72)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:848:3)
+  ...
+# Subtest: permission denial offers an explicit retry and text still works
+not ok 28 - permission denial offers an explicit retry and text still works
+  ---
+  duration_ms: 7258.3833
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:909:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.click: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('button', { name: 'Открыть чат', exact: true })[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    enterAssistant (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:162:72)
+    async setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:89:3)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:910:16)
+  ...
+# Subtest: rapid mute changes while permission is pending never attach an obsolete track
+not ok 29 - rapid mute changes while permission is pending never attach an obsolete track
+  ---
+  duration_ms: 6771.1444
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:923:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.click: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('button', { name: 'Открыть чат', exact: true })[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    enterAssistant (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:162:72)
+    async setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:89:3)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:924:16)
+  ...
+# Subtest: the chat shows plain text and uses the voice version for both playback modes
+not ok 30 - the chat shows plain text and uses the voice version for both playback modes
+  ---
+  duration_ms: 6782.3436
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:941:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.click: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('button', { name: 'Открыть чат', exact: true })[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    enterAssistant (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:162:72)
+    async setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:89:3)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:942:16)
+  ...
+# Subtest: partial provider answer is shown as failure and never synthesized
+not ok 31 - partial provider answer is shown as failure and never synthesized
+  ---
+  duration_ms: 6794.8795
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:968:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.click: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('button', { name: 'Открыть чат', exact: true })[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    enterAssistant (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:162:72)
+    async setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:89:3)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:969:16)
+  ...
+1..31
+# tests 31
+# suites 0
+# pass 8
+# fail 23
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 239771.7133

@@ -1,0 +1,22 @@
+frontend-browser-1  | node:internal/modules/cjs/loader:1433
+frontend-browser-1  |   throw err;
+frontend-browser-1  |   ^
+frontend-browser-1  | 
+frontend-browser-1  | Error: Cannot find module 'next/dist/compiled/commander'
+frontend-browser-1  | Require stack:
+frontend-browser-1  | - /deps/next/dist/bin/next
+frontend-browser-1  |     at Function.<anonymous> (node:internal/modules/cjs/loader:1430:15)
+frontend-browser-1  |     at /deps/next/dist/server/require-hook.js:68:36
+frontend-browser-1  |     at defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+frontend-browser-1  |     at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+frontend-browser-1  |     at Function._load (node:internal/modules/cjs/loader:1216:25)
+frontend-browser-1  |     at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+frontend-browser-1  |     at Module.<anonymous> (node:internal/modules/cjs/loader:1527:12)
+frontend-browser-1  |     at mod.require (/deps/next/dist/server/require-hook.js:79:28)
+frontend-browser-1  |     at require (node:internal/modules/helpers:147:16)
+frontend-browser-1  |     at Object.<anonymous> (/deps/next/dist/bin/next:8:20) {
+frontend-browser-1  |   code: 'MODULE_NOT_FOUND',
+frontend-browser-1  |   requireStack: [ '/deps/next/dist/bin/next' ]
+frontend-browser-1  | }
+frontend-browser-1  | 
+frontend-browser-1  | Node.js v22.23.5

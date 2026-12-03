@@ -1,0 +1,5 @@
+13 objects imported automatically (use -v 2 for details).
+
+{'stage': 'offer', 'feed_ids': ['401', '405'], 'earnings': {'city_only': False, 'work_area': None, 'home_direction': None, 'enabled': False, 'configuring': False, 'suggested_fare': None, 'min_fare': None, 'max_pickup': None, 'max_pickup_m': None, 'offer': None}, 'replay_ended': False, 'bid': None, 'revision': 4, 'completed_fares': {}}
+manual_attempts 2
+budget 5 15 {'llm': 1, 'stt': 2, 'tts': 2} False

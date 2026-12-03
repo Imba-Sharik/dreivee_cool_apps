@@ -1,0 +1,12 @@
+
+backend-1  | INFO:     172.19.0.4:60480 - "POST /api/voice/transcribe/ HTTP/1.1" 200 OK
+backend-1  | INFO:     172.19.0.4:60480 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+backend-1  | voice_route request_id=40ec9bd0-9927-44df-9f5c-d69e1d193e69 path=recommend
+backend-1  | INFO:     172.19.0.4:60480 - "POST /api/voice/synthesize/ HTTP/1.1" 200 OK
+backend-1  | voice_timing {"request_id": "40ec9bd0-9927-44df-9f5c-d69e1d193e69", "speech_end_at": "2026-12-02T13:59:28.451000-06:00", "end_source": "manual", "outcome": "playing", "capture_ms": 6, "stt_ms": 2459, "provider_stt_ms": 2436, "answer_ms": 47, "audio_start_ms": 3107, "audio_source": "tts", "elapsed_ms": 5618}
+backend-1  | INFO:     172.19.0.4:60480 - "POST /api/voice/transcribe/ HTTP/1.1" 200 OK
+backend-1  | INFO:     172.19.0.4:60480 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+backend-1  | voice_route request_id=555ef6e8-3658-48b6-bfaa-9e836b67ad9a path=openai
+backend-1  | INFO:     172.19.0.4:50374 - "POST /api/voice/synthesize/ HTTP/1.1" 200 OK
+backend-1  | voice_timing {"request_id": "555ef6e8-3658-48b6-bfaa-9e836b67ad9a", "speech_end_at": "2026-12-02T13:59:49.346000-06:00", "end_source": "manual", "outcome": "playing", "capture_ms": 7, "stt_ms": 605, "provider_stt_ms": 578, "answer_ms": 4391, "audio_start_ms": 854, "cue_start_ms": 1040, "audio_source": "tts", "elapsed_ms": 5857}
+

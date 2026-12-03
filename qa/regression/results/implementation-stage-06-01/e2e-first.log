@@ -1,0 +1,28 @@
+TAP version 13
+# Subtest: final Replay preserves preferences and supports notifications, confirmed auto-reply and shift controls
+not ok 1 - final Replay preserves preferences and supports notifications, confirmed auto-reply and shift controls
+  ---
+  duration_ms: 20250.9047
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:369:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('log').getByText('Для этого времени мало истории завершённых смен.').last() to be visible[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    send (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:383:83)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:406:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 21067.0336

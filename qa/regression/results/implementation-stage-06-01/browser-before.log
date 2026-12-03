@@ -1,0 +1,84 @@
+TAP version 13
+# Subtest: map voice reacts to microphone input, transcribes and speaks without hiding orders
+not ok 1 - map voice reacts to microphone input, transcribes and speaks without hiding orders
+  ---
+  duration_ms: 12745.6499
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:490:1'
+  failureType: 'testCodeFailure'
+  error: 'page.waitForFunction: Timeout 6000ms exceeded.'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:506:14)
+  ...
+# Subtest: chat selects a specific order, reload clears chat and restores the trip
+not ok 2 - chat selects a specific order, reload clears chat and restores the trip
+  ---
+  duration_ms: 7273.1344
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:594:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('log').getByText(/У Туймаады или у театра/i).last() to be visible[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    send (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:605:60)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:608:3)
+  ...
+# Subtest: offer cards overlay a fixed map; declining and replaying offers works at mobile and desktop widths
+not ok 3 - offer cards overlay a fixed map; declining and replaying offers works at mobile and desktop widths
+  ---
+  duration_ms: 6743.1367
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:824:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.evaluate: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for locator('.driver-phone').locator('.order-map')[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    geometry (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:828:54)
+    TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:832:26)
+  ...
+# Subtest: accepted second order advances through arrival and trip, preserving passenger chat at 360px
+not ok 4 - accepted second order advances through arrival and trip, preserving passenger chat at 360px
+  ---
+  duration_ms: 4319.1036
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:852:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    19 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 19
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:905:10)
+    runNextTicks (node:internal/process/task_queues:65:5)
+    process.processImmediate (node:internal/timers:453:9)
+    process.callbackTrampoline (node:internal/async_hooks:130:17)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 0
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 34015.5469

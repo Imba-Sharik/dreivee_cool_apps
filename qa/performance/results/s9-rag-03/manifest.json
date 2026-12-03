@@ -1,0 +1,20 @@
+{
+  "sha": "f685f85de6590d63fa95720a8f6fd52aa9e89f9f",
+  "python": "3.14.5 (tags/v3.14.5:5607950, May 10 2026, 10:43:50) [MSC v.1944 64 bit (AMD64)]",
+  "mode": "rag",
+  "local_only": true,
+  "workers": 1,
+  "source_hashes": {
+    "backend/voice/order_scoring.py": "f47e01b7215e6ca9b96f28044dd7021f0c7385df90fa0651dff13818f81e0579",
+    "backend/voice/work_area.py": "2f49e319d402c88c5cdcecd18002f3200214aaafa65d14076c8d4d5983f19840",
+    "backend/voice/demand.py": "060d1b9f7ce1b01796787cd58dbd8cf1cb274022d47ad525144b951668834b28",
+    "frontend/app/shift/data/yakutsk-districts.json": "28377d8b461c57fba332ce9403d3e8dff51a1d157b08fd9deb00163c48120d4b",
+    "data/feed_snapshots_reader.py": "331404985753dd7e7dac5017b922e0af73d4551f1a36e302c9878992619f8364",
+    "backend/voice/rag/core.py": "95c12059f526d50cacd1ee96798e0a241e8d45b9dde5a2dc82eaaeaa75d581dc",
+    "backend/voice/rag/fixtures/winter_yakutia_2026_verified.json": "0cc5640793ae66be0ed8906b611996c54c502601a6f7d5231090a3443d9a54e2",
+    "data/processed/feed_snapshots/manifest.json": "965457fe385fce7ec716cfdc0e559eef4d2643050275f5d41a4780366eb564bd",
+    "data/experiments/out/read_speed/rowgroups.sqlite": "01e3039404f51e0a1f444c53e3458b7c87c7b517a67bcdfde1d639b973c14f8b",
+    "qa/experiments/strategy_comparison/results/stage71-04/manifest.json": "f6c82b90cf6e15130bc2ac1fa3bd8f21c94a26d6f7a4d397bc8d68cc1011777e",
+    "qa/experiments/strategy_comparison/results/stage71-04/orders.jsonl": "32afdd37276a2b52417bc3ed24f4f2bbb577e694575ce193cc59e65fbedaf62d"
+  }
+}

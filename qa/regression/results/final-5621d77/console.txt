@@ -1,0 +1,31 @@
+[    3991ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:30103/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[    4061ms] [LOG] [HMR] connected @ http://localhost:30103/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[    5202ms] [ERROR] Failed to load resource: net::ERR_FAILED @ https://basemaps.cartocdn.com/gl/positron-gl-style/style.json:1
+[    5203ms] [ERROR] zn: AJAXError: Failed to fetch (0): https://basemaps.cartocdn.com/gl/positron-gl-style/style.json
+    at Hn (http://localhost:30103/_next/static/chunks/node_modules_maplibre-gl_dist_maplibre-gl_mjs_16esp180l2fmy._.js:1327:27)
+    at async _j.loadURL (http://localhost:30103/_next/static/chunks/node_modules_maplibre-gl_dist_maplibre-gl_mjs_16esp180l2fmy._.js:31793:21) @ http://localhost:30103/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:1037
+[    5221ms] [ERROR] Error: Worker failed to load. Check that the worker URL is correct.
+    at Worker.<anonymous> (http://localhost:30103/_next/static/chunks/node_modules_maplibre-gl_dist_maplibre-gl_mjs_16esp180l2fmy._.js:11590:42) @ http://localhost:30103/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:1037
+[    5222ms] [ERROR] Error: Worker failed to load. Check that the worker URL is correct.
+    at Worker.<anonymous> (http://localhost:30103/_next/static/chunks/node_modules_maplibre-gl_dist_maplibre-gl_mjs_16esp180l2fmy._.js:11590:42) @ http://localhost:30103/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:1037
+[    6399ms] [ERROR] Failed to load resource: net::ERR_FAILED @ https://basemaps.cartocdn.com/gl/positron-gl-style/style.json:1
+[    6399ms] [ERROR] zn: AJAXError: Failed to fetch (0): https://basemaps.cartocdn.com/gl/positron-gl-style/style.json
+    at Hn (http://localhost:30103/_next/static/chunks/node_modules_maplibre-gl_dist_maplibre-gl_mjs_16esp180l2fmy._.js:1327:27)
+    at async _j.loadURL (http://localhost:30103/_next/static/chunks/node_modules_maplibre-gl_dist_maplibre-gl_mjs_16esp180l2fmy._.js:31793:21) @ http://localhost:30103/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:1037
+[    6409ms] [ERROR] Error: Worker failed to load. Check that the worker URL is correct.
+    at Worker.<anonymous> (http://localhost:30103/_next/static/chunks/node_modules_maplibre-gl_dist_maplibre-gl_mjs_16esp180l2fmy._.js:11590:42) @ http://localhost:30103/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:1037
+[    6409ms] [ERROR] Error: Worker failed to load. Check that the worker URL is correct.
+    at Worker.<anonymous> (http://localhost:30103/_next/static/chunks/node_modules_maplibre-gl_dist_maplibre-gl_mjs_16esp180l2fmy._.js:11590:42) @ http://localhost:30103/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:1037
+[   37568ms] [ERROR] Failed to load resource: net::ERR_FAILED @ https://basemaps.cartocdn.com/gl/positron-gl-style/style.json:1
+[   37569ms] [ERROR] zn: AJAXError: Failed to fetch (0): https://basemaps.cartocdn.com/gl/positron-gl-style/style.json
+    at Hn (http://localhost:30103/_next/static/chunks/node_modules_maplibre-gl_dist_maplibre-gl_mjs_16esp180l2fmy._.js:1327:27)
+    at async _j.loadURL (http://localhost:30103/_next/static/chunks/node_modules_maplibre-gl_dist_maplibre-gl_mjs_16esp180l2fmy._.js:31793:21) @ http://localhost:30103/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:1037
+[   37582ms] [ERROR] Error: Worker failed to load. Check that the worker URL is correct.
+    at Worker.<anonymous> (http://localhost:30103/_next/static/chunks/node_modules_maplibre-gl_dist_maplibre-gl_mjs_16esp180l2fmy._.js:11590:42) @ http://localhost:30103/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:1037
+[   37583ms] [ERROR] Error: Worker failed to load. Check that the worker URL is correct.
+    at Worker.<anonymous> (http://localhost:30103/_next/static/chunks/node_modules_maplibre-gl_dist_maplibre-gl_mjs_16esp180l2fmy._.js:11590:42) @ http://localhost:30103/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:1037
+[   52933ms] [ERROR] Failed to load resource: net::ERR_FAILED @ http://localhost:30103/api/demo/replay/824822f1-75cf-46ed-9984-62d1e88ae2d9/:1
+[   55926ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:30103/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[   56388ms] [LOG] [Fast Refresh] done in 573ms @ http://localhost:30103/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[   56542ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:30103/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[   56556ms] [LOG] [HMR] connected @ http://localhost:30103/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761

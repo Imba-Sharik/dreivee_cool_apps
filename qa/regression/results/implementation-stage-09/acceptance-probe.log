@@ -1,0 +1,57 @@
+{"scenario": "equal_prefix", "recommendation": "901", "future_orders": [904, 905], "authorization": 404, "boundary_checked": true}
+{"scenario": "snapshot", "selects": 10, "p50_ms": 3.803252}
+voice_phase request_id=c300b9f6-9ebf-4240-a319-bf32ff15ff29 phase=intent_local duration_ms=0
+voice_route request_id=c300b9f6-9ebf-4240-a319-bf32ff15ff29 path=shift_pause
+voice_commit request_id=c300b9f6-9ebf-4240-a319-bf32ff15ff29 rules_ms=1 persistence_write_ms=2
+voice_phase request_id=ded1481c-6af5-4916-aee9-ab8f2bfe0d4d phase=intent_local duration_ms=0
+voice_route request_id=ded1481c-6af5-4916-aee9-ab8f2bfe0d4d path=shift_pause
+voice_commit request_id=ded1481c-6af5-4916-aee9-ab8f2bfe0d4d rules_ms=1 persistence_write_ms=2
+voice_phase request_id=e27674d3-7c62-47a6-b923-3d1d83c8c0c1 phase=intent_local duration_ms=0
+voice_route request_id=e27674d3-7c62-47a6-b923-3d1d83c8c0c1 path=shift_pause
+voice_commit request_id=e27674d3-7c62-47a6-b923-3d1d83c8c0c1 rules_ms=1 persistence_write_ms=2
+voice_phase request_id=35da32b1-3524-418a-a852-7c7f7881a867 phase=intent_local duration_ms=0
+voice_route request_id=35da32b1-3524-418a-a852-7c7f7881a867 path=shift_pause
+voice_commit request_id=35da32b1-3524-418a-a852-7c7f7881a867 rules_ms=1 persistence_write_ms=2
+voice_phase request_id=078ec87b-b292-437f-9021-d9355d0accd2 phase=intent_local duration_ms=0
+voice_route request_id=078ec87b-b292-437f-9021-d9355d0accd2 path=shift_pause
+voice_commit request_id=078ec87b-b292-437f-9021-d9355d0accd2 rules_ms=2 persistence_write_ms=3
+voice_phase request_id=184000c7-fa63-4b08-ac0f-f7601ac6c2b6 phase=intent_local duration_ms=0
+voice_route request_id=184000c7-fa63-4b08-ac0f-f7601ac6c2b6 path=shift_pause
+voice_commit request_id=184000c7-fa63-4b08-ac0f-f7601ac6c2b6 rules_ms=1 persistence_write_ms=2
+voice_phase request_id=2fb86c54-6d63-40b3-915c-c25d1d01f0ff phase=intent_local duration_ms=0
+voice_route request_id=2fb86c54-6d63-40b3-915c-c25d1d01f0ff path=shift_pause
+voice_commit request_id=2fb86c54-6d63-40b3-915c-c25d1d01f0ff rules_ms=1 persistence_write_ms=3
+voice_phase request_id=ba433aed-2df8-4479-9665-9e4896147099 phase=intent_local duration_ms=0
+voice_route request_id=ba433aed-2df8-4479-9665-9e4896147099 path=shift_pause
+voice_commit request_id=ba433aed-2df8-4479-9665-9e4896147099 rules_ms=2 persistence_write_ms=4
+voice_phase request_id=0674c9df-841b-49a1-a981-0380e97bc6b9 phase=intent_local duration_ms=0
+voice_route request_id=0674c9df-841b-49a1-a981-0380e97bc6b9 path=shift_pause
+voice_commit request_id=0674c9df-841b-49a1-a981-0380e97bc6b9 rules_ms=2 persistence_write_ms=4
+voice_phase request_id=ac66c22e-1599-4ff0-ad62-ea1a61eb77f0 phase=intent_local duration_ms=0
+voice_route request_id=ac66c22e-1599-4ff0-ad62-ea1a61eb77f0 path=shift_pause
+voice_commit request_id=ac66c22e-1599-4ff0-ad62-ea1a61eb77f0 rules_ms=1 persistence_write_ms=4
+voice_phase request_id=9f89aaf7-2a6b-4ff5-bb57-ef5b7d19ce30 phase=intent_local duration_ms=0
+voice_route request_id=9f89aaf7-2a6b-4ff5-bb57-ef5b7d19ce30 path=shift_pause
+voice_commit request_id=9f89aaf7-2a6b-4ff5-bb57-ef5b7d19ce30 rules_ms=1 persistence_write_ms=3
+voice_phase request_id=b24be89d-dde5-426c-b118-688c439f9ff7 phase=intent_local duration_ms=0
+voice_route request_id=b24be89d-dde5-426c-b118-688c439f9ff7 path=shift_pause
+voice_commit request_id=b24be89d-dde5-426c-b118-688c439f9ff7 rules_ms=1 persistence_write_ms=5
+voice_phase request_id=f0463b66-c8e8-4170-971b-b03294f655b5 phase=intent_local duration_ms=0
+voice_route request_id=f0463b66-c8e8-4170-971b-b03294f655b5 path=shift_pause
+voice_commit request_id=f0463b66-c8e8-4170-971b-b03294f655b5 rules_ms=1 persistence_write_ms=3
+voice_phase request_id=cd4269ad-2cac-4180-bf20-71235c173af1 phase=intent_local duration_ms=0
+voice_route request_id=cd4269ad-2cac-4180-bf20-71235c173af1 path=shift_pause
+voice_commit request_id=cd4269ad-2cac-4180-bf20-71235c173af1 rules_ms=1 persistence_write_ms=2
+voice_phase request_id=bff0908d-422c-4356-b14b-5a6b01a3e9eb phase=intent_local duration_ms=0
+voice_route request_id=bff0908d-422c-4356-b14b-5a6b01a3e9eb path=shift_pause
+voice_commit request_id=bff0908d-422c-4356-b14b-5a6b01a3e9eb rules_ms=1 persistence_write_ms=2
+voice_phase request_id=e88b8d8f-c63f-49bd-a501-040fdf258545 phase=intent_local duration_ms=0
+voice_route request_id=e88b8d8f-c63f-49bd-a501-040fdf258545 path=shift_pause
+voice_commit request_id=e88b8d8f-c63f-49bd-a501-040fdf258545 rules_ms=1 persistence_write_ms=3
+voice_phase request_id=a96aad71-b49b-45ad-b22c-1aa232d1844a phase=intent_local duration_ms=0
+voice_route request_id=a96aad71-b49b-45ad-b22c-1aa232d1844a path=shift_pause
+voice_commit request_id=a96aad71-b49b-45ad-b22c-1aa232d1844a rules_ms=1 persistence_write_ms=2
+voice_phase request_id=3f6044b5-5ffe-41a5-b2c9-1ca041ae213d phase=intent_local duration_ms=0
+voice_route request_id=3f6044b5-5ffe-41a5-b2c9-1ca041ae213d path=shift_pause
+voice_commit request_id=3f6044b5-5ffe-41a5-b2c9-1ca041ae213d rules_ms=1 persistence_write_ms=2
+{"scenario": "evicted_receipt_original_revision", "receipts": 32, "mutation": false}

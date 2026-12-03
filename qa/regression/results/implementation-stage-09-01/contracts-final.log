@@ -1,0 +1,2 @@
+catalog 200, new 201, snapshot and restore 200, unknown 404, UUID conflict 409, malformed input 400
+Audio limits: mock valid WAV 200, invalid WAV 400, large 413, format 415, request 11 429, unchanged revision

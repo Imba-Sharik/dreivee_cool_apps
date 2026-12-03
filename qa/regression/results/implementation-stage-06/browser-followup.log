@@ -1,0 +1,47 @@
+TAP version 13
+# Subtest: mobile opens directly on the map without requesting a microphone
+ok 1 - mobile opens directly on the map without requesting a microphone
+  ---
+  duration_ms: 2609.7575
+  type: 'test'
+  ...
+# Subtest: unavailable STT keeps the microphone closed and orders usable
+ok 2 - unavailable STT keeps the microphone closed and orders usable
+  ---
+  duration_ms: 950.1706
+  type: 'test'
+  ...
+# Subtest: final Replay imports once, restores after reload and keeps manual bidding available
+not ok 3 - final Replay imports once, restores after reload and keeps manual bidding available
+  ---
+  duration_ms: 545.2734
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:341:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Error: strict mode violation: locator('button.case-start:enabled') resolved to 2 elements:
+        1) <button type="submit" class="case-start">Запустить смену</button> aka getByRole('button', { name: 'Запустить смену' })
+        2) <button type="submit" class="case-start">Найти</button> aka getByRole('button', { name: 'Найти' })
+    
+    Call log:
+    [2m  - waiting for locator('button.case-start:enabled') to be visible[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:357:15)
+  ...
+# Subtest: manual STT sends only on click and records a failed attempt without dispatching a command
+ok 4 - manual STT sends only on click and records a failed attempt without dispatching a command
+  ---
+  duration_ms: 2544.8226
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 3
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7639.662

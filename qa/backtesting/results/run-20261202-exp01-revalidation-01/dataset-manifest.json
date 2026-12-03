@@ -1,0 +1,179 @@
+{
+  "algorithm_commit": "f685f85de6590d63fa95720a8f6fd52aa9e89f9f",
+  "source_algorithm": "backend/voice/order_scoring.py; isolated no-preference JS port",
+  "source_algorithm_git_blob_sha": "b9cc549af4107ee490624b77ab76a6a6b5945e7b",
+  "selection": "Three pre-existing EXP-01 demo fragments; exploratory reproduction only; same calendar date; not held out.",
+  "seed_for_blind_calibration_sheet": 20261202,
+  "blind_cases_per_fragment": 10,
+  "independent_labels_available": false,
+  "sample_count": 3,
+  "decision_snapshot_count": 541,
+  "raw_snapshot_count": 541,
+  "candidate_positions": 9185,
+  "unique_order_rows": 901,
+  "distinct_shift_ids": true,
+  "cross_shift_order_overlap_count": 0,
+  "cross_shift_order_overlap_examples": [],
+  "samples": [
+    {
+      "shift_id": 34176,
+      "start": "2025-12-01 17:30:02",
+      "end": "2025-12-01 17:40:02",
+      "valid_decision_snapshots": 260,
+      "order_rows": 319,
+      "input_headers": {
+        "orders": [
+          "order_id",
+          "created_ts",
+          "from_zone",
+          "to_zone",
+          "passenger_price",
+          "recommended_price",
+          "trip_duration_s"
+        ],
+        "feed": [
+          "ts",
+          "order_ids",
+          "pickup_m"
+        ]
+      },
+      "forbidden_columns_seen": [],
+      "issues": {
+        "positionMismatchRows": 0,
+        "missingOrderPositions": 0,
+        "futureCreatedPositions": 0,
+        "invalidCandidatePositions": 0,
+        "duplicateOrderIdsWithinFrame": 0,
+        "exactDuplicateFrames": 0,
+        "rawFrames": 260,
+        "rawCandidatePositions": 4453,
+        "framesWithAtLeastTwoCandidates": 260
+      },
+      "files": {
+        "orders": {
+          "bytes": 14972,
+          "sha256": "6b14217b257e5b51967011bc56e648f851722555f5a34c6d36e4c6ed9ed6cc59",
+          "rows": 319
+        },
+        "feed": {
+          "bytes": 60604,
+          "sha256": "7403c8af8378d92d2cfce67c7069a0b9997a4de9b51ad6b577f7fc1bca8ce5e5",
+          "rows": 260
+        }
+      }
+    },
+    {
+      "shift_id": 65266,
+      "start": "2025-12-01 08:30:03",
+      "end": "2025-12-01 08:40:03",
+      "valid_decision_snapshots": 167,
+      "order_rows": 222,
+      "input_headers": {
+        "orders": [
+          "order_id",
+          "created_ts",
+          "from_zone",
+          "to_zone",
+          "passenger_price",
+          "recommended_price",
+          "trip_duration_s"
+        ],
+        "feed": [
+          "ts",
+          "order_ids",
+          "pickup_m"
+        ]
+      },
+      "forbidden_columns_seen": [],
+      "issues": {
+        "positionMismatchRows": 0,
+        "missingOrderPositions": 0,
+        "futureCreatedPositions": 0,
+        "invalidCandidatePositions": 0,
+        "duplicateOrderIdsWithinFrame": 0,
+        "exactDuplicateFrames": 0,
+        "rawFrames": 167,
+        "rawCandidatePositions": 2762,
+        "framesWithAtLeastTwoCandidates": 167
+      },
+      "files": {
+        "orders": {
+          "bytes": 10481,
+          "sha256": "9f45c180b9215561c2733ade23ed1eb2ab0c7a027a417aa75110d963f72692d1",
+          "rows": 222
+        },
+        "feed": {
+          "bytes": 36756,
+          "sha256": "b78069e272be2dc43a0401c0dfd534aec291b3f47abf0e3c5e1bb9041ad8b660",
+          "rows": 167
+        }
+      }
+    },
+    {
+      "shift_id": 70736,
+      "start": "2025-12-01 07:08:54",
+      "end": "2025-12-01 07:18:54",
+      "valid_decision_snapshots": 114,
+      "order_rows": 360,
+      "input_headers": {
+        "orders": [
+          "order_id",
+          "created_ts",
+          "from_zone",
+          "to_zone",
+          "passenger_price",
+          "recommended_price",
+          "trip_duration_s"
+        ],
+        "feed": [
+          "ts",
+          "order_ids",
+          "pickup_m"
+        ]
+      },
+      "forbidden_columns_seen": [],
+      "issues": {
+        "positionMismatchRows": 0,
+        "missingOrderPositions": 0,
+        "futureCreatedPositions": 0,
+        "invalidCandidatePositions": 0,
+        "duplicateOrderIdsWithinFrame": 0,
+        "exactDuplicateFrames": 0,
+        "rawFrames": 114,
+        "rawCandidatePositions": 1970,
+        "framesWithAtLeastTwoCandidates": 114
+      },
+      "files": {
+        "orders": {
+          "bytes": 16735,
+          "sha256": "41f1ccf0ada5c71c0e30134f134f616c2e854d27d2eb4d56a18d4b0abf548f45",
+          "rows": 360
+        },
+        "feed": {
+          "bytes": 26912,
+          "sha256": "62b0a75a144b3808d7204f481b07f7014af80853e88c7e51d0aca145bc8c1664",
+          "rows": 114
+        }
+      }
+    }
+  ],
+  "leakage_feature_allowlist": [
+    "ts",
+    "order_ids",
+    "pickup_m",
+    "created_ts",
+    "passenger_price",
+    "recommended_price",
+    "trip_duration_s"
+  ],
+  "forbidden_features": [
+    "final_price",
+    "status",
+    "cancel_ts",
+    "outcome",
+    "accept_ts",
+    "done_ts",
+    "shift_earnings",
+    "future_zone_demand"
+  ]
+}

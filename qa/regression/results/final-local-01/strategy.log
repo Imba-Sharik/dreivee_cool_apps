@@ -1,0 +1,11 @@
+test_abstention_pair (test_comparison.Comparison.test_abstention_pair) ... ok
+test_equal_input_and_ties (test_comparison.Comparison.test_equal_input_and_ties) ... ok
+test_exp01_original_control (test_comparison.Comparison.test_exp01_original_control) ... ok
+test_prefix_and_leakage (test_comparison.Comparison.test_prefix_and_leakage) ... ok
+test_production_rejected (test_comparison.Comparison.test_production_rejected) ... ok
+test_sampling_no_leakage (test_comparison.Comparison.test_sampling_no_leakage) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.535s
+
+OK

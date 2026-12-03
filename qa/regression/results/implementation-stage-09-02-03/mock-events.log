@@ -1,0 +1,14 @@
+backend-1  | 2026-12-02T22:48:29.772857813Z INFO:     172.19.0.4:37542 - "GET /api/voice/readiness/ HTTP/1.1" 200 OK
+backend-1  | 2026-12-02T22:49:25.518423030Z INFO:     172.19.0.4:54066 - "GET /api/voice/readiness/ HTTP/1.1" 200 OK
+backend-1  | 2026-12-02T22:49:32.905466559Z {"event": "mock_stt", "recording_id": "40ec0da0-82ce-4136-934a-b6d57f9539da", "source": "manual", "audio_bytes": 94964}
+backend-1  | 2026-12-02T22:49:32.905829925Z INFO:     172.19.0.4:54066 - "POST /api/voice/transcribe/ HTTP/1.1" 200 OK
+backend-1  | 2026-12-02T22:49:32.915144040Z {"event": "mock_answer", "recording_id": "40ec0da0-82ce-4136-934a-b6d57f9539da"}
+backend-1  | 2026-12-02T22:49:32.915468268Z INFO:     172.19.0.4:54066 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+backend-1  | 2026-12-02T22:49:32.922818220Z {"event": "mock_tts", "recording_id": "40ec0da0-82ce-4136-934a-b6d57f9539da"}
+backend-1  | 2026-12-02T22:49:32.925130849Z INFO:     172.19.0.4:54066 - "POST /api/voice/synthesize/ HTTP/1.1" 200 OK
+backend-1  | 2026-12-02T22:49:32.953234726Z voice_timing {"request_id": "40ec0da0-82ce-4136-934a-b6d57f9539da", "speech_end_at": "2026-12-02T16:49:32.884000-06:00", "end_source": "manual", "outcome": "playing", "capture_ms": 34, "speech_to_stop_ms": 0, "audio_prepare_ms": 21, "audio_bytes": 94964, "upload_kind": "final", "stt_ms": 25, "provider_stt_ms": 0, "answer_ms": 9, "audio_start_ms": 29, "audio_source": "tts", "elapsed_ms": 97}
+backend-1  | 2026-12-02T22:49:42.428211749Z INFO:     172.19.0.4:54066 - "GET /api/voice/readiness/ HTTP/1.1" 200 OK
+backend-1  | 2026-12-02T22:49:59.281457309Z {"event": "mock_answer", "recording_id": "40ec0da0-82ce-4136-934a-b6d57f9539da"}
+backend-1  | 2026-12-02T22:49:59.281951013Z INFO:     172.19.0.4:44846 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+backend-1  | 2026-12-02T22:49:59.291146346Z {"event": "mock_tts", "recording_id": "40ec0da0-82ce-4136-934a-b6d57f9539da"}
+backend-1  | 2026-12-02T22:49:59.292712847Z INFO:     172.19.0.4:44846 - "POST /api/voice/synthesize/ HTTP/1.1" 200 OK

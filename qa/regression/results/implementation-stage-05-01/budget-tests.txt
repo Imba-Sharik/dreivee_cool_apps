@@ -1,0 +1,90 @@
+Found 4 test(s).
+Creating test database for alias 'default'...
+System check identified no issues (0 silenced).
+used=0 total=5 attempts={} closed=True
+.EEFF
+======================================================================
+ERROR: test_limit_zero_and_15_dispatched_attempts_with_multiple_clients (voice.test_ai_budget.AIRequestBudgetTests.test_limit_zero_and_15_dispatched_attempts_with_multiple_clients) (maximum=1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/app/voice/test_ai_budget.py", line 33, in test_limit_zero_and_15_dispatched_attempts_with_multiple_clients
+    with client.stream(method, "https://provider.test/") as response:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/contextlib.py", line 137, in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/httpx/_client.py", line 868, in stream
+    response = self.send(
+               ^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/httpx/_client.py", line 914, in send
+    response = self._send_handling_auth(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/httpx/_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/httpx/_client.py", line 977, in _send_handling_redirects
+    hook(request)
+  File "/app/voice/ai_budget.py", line 54, in before_request
+    raise BudgetDenied("AI destination is outside the controlled voice experiment.", request=request)
+voice.ai_budget.BudgetDenied: AI destination is outside the controlled voice experiment.
+
+======================================================================
+ERROR: test_limit_zero_and_15_dispatched_attempts_with_multiple_clients (voice.test_ai_budget.AIRequestBudgetTests.test_limit_zero_and_15_dispatched_attempts_with_multiple_clients) (maximum=15)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/app/voice/test_ai_budget.py", line 33, in test_limit_zero_and_15_dispatched_attempts_with_multiple_clients
+    with client.stream(method, "https://provider.test/") as response:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/contextlib.py", line 137, in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/httpx/_client.py", line 868, in stream
+    response = self.send(
+               ^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/httpx/_client.py", line 914, in send
+    response = self._send_handling_auth(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/httpx/_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/httpx/_client.py", line 977, in _send_handling_redirects
+    hook(request)
+  File "/app/voice/ai_budget.py", line 54, in before_request
+    raise BudgetDenied("AI destination is outside the controlled voice experiment.", request=request)
+voice.ai_budget.BudgetDenied: AI destination is outside the controlled voice experiment.
+
+======================================================================
+FAIL: test_redirect_is_charged_to_original_component_and_blocked_before_dispatch (voice.test_ai_budget.AIRequestBudgetTests.test_redirect_is_charged_to_original_component_and_blocked_before_dispatch)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/app/voice/test_ai_budget.py", line 55, in test_redirect_is_charged_to_original_component_and_blocked_before_dispatch
+    self.assertEqual(sent, ["/first"])
+AssertionError: Lists differ: [] != ['/first']
+
+Second list contains 1 additional elements.
+First extra element 0:
+'/first'
+
+- []
++ ['/first']
+
+======================================================================
+FAIL: test_sdk_retry_stops_at_transport_budget (voice.test_ai_budget.AIRequestBudgetTests.test_sdk_retry_stops_at_transport_budget)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/app/voice/test_ai_budget.py", line 73, in test_sdk_retry_stops_at_transport_budget
+    self.assertEqual(sent, ["POST"])
+AssertionError: Lists differ: [] != ['POST']
+
+Second list contains 1 additional elements.
+First extra element 0:
+'POST'
+
+- []
++ ['POST']
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.702s
+
+FAILED (failures=2, errors=2)
+Destroying test database for alias 'default'...

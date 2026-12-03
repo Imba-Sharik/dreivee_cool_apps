@@ -1,0 +1,426 @@
+TAP version 13
+# Subtest: compact avatar holds its thinking hand until the reply starts
+ok 1 - compact avatar holds its thinking hand until the reply starts
+  ---
+  duration_ms: 8896.0436
+  type: 'test'
+  ...
+# Subtest: voice advice waits until the driver ends the conversation and opts in
+ok 2 - voice advice waits until the driver ends the conversation and opts in
+  ---
+  duration_ms: 7175.2831
+  type: 'test'
+  ...
+# Subtest: voice starts on the first SSE phrase and speaks the remainder once
+ok 3 - voice starts on the first SSE phrase and speaks the remainder once
+  ---
+  duration_ms: 1183.7509
+  type: 'test'
+  ...
+# Subtest: MP3 plays before the stream ends and closing voice cancels the download
+ok 4 - MP3 plays before the stream ends and closing voice cancels the download
+  ---
+  duration_ms: 1352.1223
+  type: 'test'
+  ...
+# Subtest: after reload the map avatar appears only when the banner avatar lands
+ok 5 - after reload the map avatar appears only when the banner avatar lands
+  ---
+  duration_ms: 5181.696
+  type: 'test'
+  ...
+# Subtest: mobile opens directly on the map without requesting a microphone
+ok 6 - mobile opens directly on the map without requesting a microphone
+  ---
+  duration_ms: 2168.6842
+  type: 'test'
+  ...
+# Subtest: single taps play the greeting and farewell; a double tap only expands the conversation
+ok 7 - single taps play the greeting and farewell; a double tap only expands the conversation
+  ---
+  duration_ms: 3007.2073
+  type: 'test'
+  ...
+# Subtest: unavailable STT keeps the microphone closed and orders usable
+ok 8 - unavailable STT keeps the microphone closed and orders usable
+  ---
+  duration_ms: 908.7698
+  type: 'test'
+  ...
+# Subtest: TTS failure leaves the reply visible and does not create a spoken log row
+ok 9 - TTS failure leaves the reply visible and does not create a spoken log row
+  ---
+  duration_ms: 3043.1373
+  type: 'test'
+  ...
+# Subtest: final Replay preserves preferences and supports notifications, confirmed auto-reply and shift controls
+ok 10 - final Replay preserves preferences and supports notifications, confirmed auto-reply and shift controls
+  ---
+  duration_ms: 14760.0768
+  type: 'test'
+  ...
+# Subtest: final Replay imports once, restores after reload and keeps manual bidding available
+ok 11 - final Replay imports once, restores after reload and keeps manual bidding available
+  ---
+  duration_ms: 3207.8977
+  type: 'test'
+  ...
+# Subtest: manual STT sends only on click and records a failed attempt without dispatching a command
+ok 12 - manual STT sends only on click and records a failed attempt without dispatching a command
+  ---
+  duration_ms: 2548.9758
+  type: 'test'
+  ...
+# Subtest: 360px launcher starts voice in one tap, releases the mic on close and preserves the selected order
+ok 13 - 360px launcher starts voice in one tap, releases the mic on close and preserves the selected order
+  ---
+  duration_ms: 3982.6489
+  type: 'test'
+  ...
+# Subtest: the map panel can be closed immediately after opening
+ok 14 - the map panel can be closed immediately after opening
+  ---
+  duration_ms: 995.044
+  type: 'test'
+  ...
+# Subtest: close button receives the click while a map transcription is pending
+ok 15 - close button receives the click while a map transcription is pending
+  ---
+  duration_ms: 4677.5784
+  type: 'test'
+  ...
+# Subtest: map voice reacts to microphone input, transcribes and speaks without hiding orders
+ok 16 - map voice reacts to microphone input, transcribes and speaks without hiding orders
+  ---
+  duration_ms: 5649.9148
+  type: 'test'
+  ...
+# Subtest: a corrected bid dispatches only the complete command at 140 ms
+ok 17 - a corrected bid dispatches only the complete command at 140 ms
+  ---
+  duration_ms: 4024.4545
+  type: 'test'
+  ...
+# {"early_ms":140,"uploads_bytes":[14003,32058],"storage":{"count":4,"characters":2440,"wall_ms":0.19999998807907104},"request_id":"3e1430d7-cde5-4b51-96e6-6589c4d3f7d4","outcome":"playing","end_source":"vad","speech_end_at":"2026-12-02T21:49:51.320Z","capture_ms":161,"speech_to_stop_ms":1019,"audio_prepare_ms":1,"audio_bytes":31857,"upload_kind":"early","stt_ms":4,"provider_stt_ms":1,"answer_ms":906,"audio_start_ms":43,"audio_source":"tts","elapsed_ms":1114}
+# Subtest: a corrected bid dispatches only the complete command at 200 ms
+ok 18 - a corrected bid dispatches only the complete command at 200 ms
+  ---
+  duration_ms: 4023.5529
+  type: 'test'
+  ...
+# {"early_ms":200,"uploads_bytes":[14655,33662],"storage":{"count":4,"characters":2428,"wall_ms":0.20000000298023224},"request_id":"f1ba9f65-0eda-4fd1-bef9-d3de4f7923a8","outcome":"playing","end_source":"vad","speech_end_at":"2026-12-02T21:49:55.383Z","capture_ms":202,"speech_to_stop_ms":1001,"audio_prepare_ms":1,"audio_bytes":33461,"upload_kind":"early","stt_ms":5,"provider_stt_ms":1,"answer_ms":842,"audio_start_ms":44,"audio_source":"tts","elapsed_ms":1092}
+# Subtest: a corrected bid dispatches only the complete command at 300 ms
+ok 19 - a corrected bid dispatches only the complete command at 300 ms
+  ---
+  duration_ms: 4020.4724
+  type: 'test'
+  ...
+# {"early_ms":300,"uploads_bytes":[15621,34628],"storage":{"count":4,"characters":2422,"wall_ms":0.09999999403953552},"request_id":"a467b278-fc91-4c56-9be4-095950dd05a9","outcome":"playing","end_source":"vad","speech_end_at":"2026-12-02T21:49:59.397Z","capture_ms":301,"speech_to_stop_ms":1000,"audio_prepare_ms":1,"audio_bytes":34427,"upload_kind":"early","stt_ms":5,"provider_stt_ms":1,"answer_ms":746,"audio_start_ms":42,"audio_source":"tts","elapsed_ms":1094}
+# Subtest: an explicit farewell closes on the short silence window
+ok 20 - an explicit farewell closes on the short silence window
+  ---
+  duration_ms: 2355.9278
+  type: 'test'
+  ...
+# Subtest: chat selects a specific order, reload clears chat and restores the trip
+ok 21 - chat selects a specific order, reload clears chat and restores the trip
+  ---
+  duration_ms: 4151.3439
+  type: 'test'
+  ...
+# Subtest: one microphone session recommends, accepts, drives and skips the rating
+not ok 22 - one microphone session recommends, accepts, drives and skips the rating
+  ---
+  duration_ms: 32782.43
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:747:1'
+  failureType: 'testCodeFailure'
+  error: 'The "string" argument must be of type string. Received type undefined (undefined)'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:765:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: final CSV Replay exports correlated recommendation, bid and failed STT evidence
+not ok 23 - final CSV Replay exports correlated recommendation, bid and failed STT evidence
+  ---
+  duration_ms: 6795.2503
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:815:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('heading', { name: 'Финальная смена' }) to be visible[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:85:66)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:816:16)
+  ...
+# Subtest: ending voice allows text-only chat and reloading never restarts the mic
+not ok 24 - ending voice allows text-only chat and reloading never restarts the mic
+  ---
+  duration_ms: 6226.3868
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:894:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('article', { name: 'Заказ · Анна' }) to be visible[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:87:66)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:895:16)
+  ...
+# Subtest: processing and spoken replies keep one device and one microphone setting
+not ok 25 - processing and spoken replies keep one device and one microphone setting
+  ---
+  duration_ms: 6208.7986
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:916:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('article', { name: 'Заказ · Анна' }) to be visible[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:87:66)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:917:16)
+  ...
+# Subtest: mute during transcription survives reply and a round trip through the orb
+not ok 26 - mute during transcription survives reply and a round trip through the orb
+  ---
+  duration_ms: 6206.6425
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:947:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('article', { name: 'Заказ · Анна' }) to be visible[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:87:66)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:948:16)
+  ...
+# Subtest: typing stays in voice; exit discards unfinished audio and keeps chat and draft
+not ok 27 - typing stays in voice; exit discards unfinished audio and keeps chat and draft
+  ---
+  duration_ms: 6233.43
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:971:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('article', { name: 'Заказ · Анна' }) to be visible[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:87:66)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:972:16)
+  ...
+# Subtest: chat docks its orb in the header and keeps active voice controls on one input row
+not ok 28 - chat docks its orb in the header and keeps active voice controls on one input row
+  ---
+  duration_ms: 6223.355
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:998:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('article', { name: 'Заказ · Анна' }) to be visible[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:87:66)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:999:16)
+  ...
+# Subtest: exit during permission prompt releases a late stream
+not ok 29 - exit during permission prompt releases a late stream
+  ---
+  duration_ms: 6185.9041
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:1030:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('article', { name: 'Заказ · Анна' }) to be visible[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:87:66)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:1031:16)
+  ...
+# Subtest: voice panel stays above the ride sheet during pickup, waiting and the trip
+not ok 30 - voice panel stays above the ride sheet during pickup, waiting and the trip
+  ---
+  duration_ms: 6234.298
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:1039:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('article', { name: 'Заказ · Анна' }) to be visible[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:87:66)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:1040:16)
+  ...
+# Subtest: offer cards overlay a fixed map; declining and replaying offers works at mobile and desktop widths
+not ok 31 - offer cards overlay a fixed map; declining and replaying offers works at mobile and desktop widths
+  ---
+  duration_ms: 6225.7307
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:1058:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('article', { name: 'Заказ · Анна' }) to be visible[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:87:66)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:1059:16)
+  ...
+# Subtest: accepted second order advances through arrival and trip, preserving passenger chat at 360px
+not ok 32 - accepted second order advances through arrival and trip, preserving passenger chat at 360px
+  ---
+  duration_ms: 6232.2904
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:1105:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('article', { name: 'Заказ · Анна' }) to be visible[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:87:66)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:1106:16)
+  ...
+# Subtest: 360px order flow changes shortcuts and requires confirmation before a demo passenger message
+not ok 33 - 360px order flow changes shortcuts and requires confirmation before a demo passenger message
+  ---
+  duration_ms: 6279.7324
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:1178:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('article', { name: 'Заказ · Анна' }) to be visible[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:87:66)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:1179:16)
+  ...
+# Subtest: permission denial offers an explicit retry and text still works
+not ok 34 - permission denial offers an explicit retry and text still works
+  ---
+  duration_ms: 6206.9887
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:1246:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('article', { name: 'Заказ · Анна' }) to be visible[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:87:66)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:1247:16)
+  ...
+# Subtest: rapid mute changes while permission is pending never attach an obsolete track
+not ok 35 - rapid mute changes while permission is pending never attach an obsolete track
+  ---
+  duration_ms: 6209.8882
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:1260:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('article', { name: 'Заказ · Анна' }) to be visible[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:87:66)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:1261:16)
+  ...
+# Subtest: the chat shows plain text and uses the voice version for both playback modes
+not ok 36 - the chat shows plain text and uses the voice version for both playback modes
+  ---
+  duration_ms: 6221.7997
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:1278:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('article', { name: 'Заказ · Анна' }) to be visible[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:87:66)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:1279:16)
+  ...
+# Subtest: partial provider answer is shown as failure and never synthesized
+not ok 37 - partial provider answer is shown as failure and never synthesized
+  ---
+  duration_ms: 6232.9374
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:1305:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('article', { name: 'Заказ · Анна' }) to be visible[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    setup (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:87:66)
+    async TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:1306:16)
+  ...
+1..37
+# tests 37
+# suites 0
+# pass 21
+# fail 16
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 216498.3866

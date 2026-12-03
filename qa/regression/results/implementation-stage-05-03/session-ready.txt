@@ -1,0 +1,6 @@
+13 objects imported automatically (use -v 2 for details).
+
+final_replay_count 1
+readiness {'ready': True, 'manual': True}
+state {'stage': 'offer', 'feed_ids': ['401', '405'], 'smart_order_ids': [], 'earnings': {'city_only': False, 'work_area': None, 'home_direction': None, 'enabled': False, 'configuring': False, 'suggested_fare': None, 'min_fare': None, 'max_pickup': None, 'max_pickup_m': None, 'offer': None}, 'replay_ended': False}
+budget 0 15 {} False

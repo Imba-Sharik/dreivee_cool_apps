@@ -1,0 +1,280 @@
+frontend-aligned-1  | 
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Configuration started
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "GET /api/demo/replay/02720944-7874-4b42-ac27-818fd7eac926/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+frontend-aligned-1  | ℹ Config loaded kubb.config.ts
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "GET /api/demo/replay/02720944-7874-4b42-ac27-818fd7eac926/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "GET /api/demo/replay/02720944-7874-4b42-ac27-818fd7eac926/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "GET /api/demo/replay/02720944-7874-4b42-ac27-818fd7eac926/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:52822 - "GET /api/demo/replay/02720944-7874-4b42-ac27-818fd7eac926/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "GET /api/demo/replay/02720944-7874-4b42-ac27-818fd7eac926/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "PUT /api/demo/feed/215c396f-3b23-4257-97f1-6cd60f472ad9/?preference_profile=c34a05fd-4b05-486c-844c-a33379692bc4 HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "GET /api/health/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:37494 - "GET /api/demo/replay/215c396f-3b23-4257-97f1-6cd60f472ad9/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "GET /api/demo/replay/215c396f-3b23-4257-97f1-6cd60f472ad9/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+backend-1           | voice_phase request_id=77a44b91-1a0d-4543-ab36-15f896ba3b95 phase=intent_local duration_ms=0
+backend-1           | voice_route request_id=77a44b91-1a0d-4543-ab36-15f896ba3b95 path=draft_passenger
+backend-1           | voice_commit request_id=77a44b91-1a0d-4543-ab36-15f896ba3b95 rules_ms=1 persistence_write_ms=2
+backend-1           | INFO:     172.19.0.4:37494 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+backend-1           | voice_phase request_id=164bcc97-3b76-44bd-a09d-66d3d573dc2f phase=intent_local duration_ms=0
+backend-1           | voice_route request_id=164bcc97-3b76-44bd-a09d-66d3d573dc2f path=cancel
+backend-1           | voice_commit request_id=164bcc97-3b76-44bd-a09d-66d3d573dc2f rules_ms=1 persistence_write_ms=2
+backend-1           | INFO:     172.19.0.4:37504 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:37508 - "GET /api/demo/replay/215c396f-3b23-4257-97f1-6cd60f472ad9/ HTTP/1.1" 200 OK
+backend-1           | voice_phase request_id=aefd6f1f-ae29-4b07-8ed4-d09e9067d926 phase=intent_local duration_ms=0
+backend-1           | voice_route request_id=aefd6f1f-ae29-4b07-8ed4-d09e9067d926 path=draft_passenger
+frontend-aligned-1  | ✓ Config loaded successfully kubb.config.ts
+frontend-aligned-1  | Configuration completed
+backend-1           | voice_commit request_id=aefd6f1f-ae29-4b07-8ed4-d09e9067d926 rules_ms=1 persistence_write_ms=2
+frontend-aligned-1  | Kubb CLI 🧩
+frontend-aligned-1  | Generation started
+frontend-aligned-1  | ℹ Setup generation ./openapi.yaml
+frontend-aligned-1  | ℹ Build generation ./openapi.yaml
+frontend-aligned-1  | Generating plugin-oas
+frontend-aligned-1  | plugin-oas completed in 183ms
+frontend-aligned-1  | Generating plugin-ts
+backend-1           | INFO:     172.19.0.4:37504 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+backend-1           | voice_phase request_id=91fb0cba-087a-49f7-8adb-56a424859c92 phase=intent_local duration_ms=0
+frontend-aligned-1  | plugin-ts completed in 138ms
+frontend-aligned-1  | Generating plugin-client
+frontend-aligned-1  | plugin-client completed in 62ms
+frontend-aligned-1  | Generating plugin-react-query
+backend-1           | voice_route request_id=91fb0cba-087a-49f7-8adb-56a424859c92 path=confirm
+frontend-aligned-1  | plugin-react-query completed in 90ms
+backend-1           | voice_commit request_id=91fb0cba-087a-49f7-8adb-56a424859c92 rules_ms=1 persistence_write_ms=2
+frontend-aligned-1  | Writing 99 files
+backend-1           | INFO:     172.19.0.4:37504 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:37504 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:37504 - "PUT /api/demo/feed/016e7aca-1758-48de-beb6-d0af63a9be63/?preference_profile=c6bb2300-00fa-4340-b659-a2236e617a53 HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:37504 - "GET /api/health/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/index.ts
+backend-1           | INFO:     172.19.0.4:37504 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:37504 - "GET /api/demo/replay/016e7aca-1758-48de-beb6-d0af63a9be63/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:37504 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+frontend-aligned-1  | Writing src/shared/api/generated/types/index.ts
+backend-1           | INFO:     172.19.0.4:37504 - "PUT /api/demo/feed/04158110-bebd-4d5f-8ceb-a8a36622ede0/?preference_profile=b72b345c-d405-4ae7-8458-02346821321f HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:37504 - "GET /api/health/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/hooks/index.ts
+frontend-aligned-1  | Writing src/shared/api/generated/.kubb/config.ts
+frontend-aligned-1  | Writing src/shared/api/generated/clients/index.ts
+backend-1           | INFO:     172.19.0.4:37504 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+frontend-aligned-1  | Writing src/shared/api/generated/types/NullEnum.ts
+frontend-aligned-1  | Writing src/shared/api/generated/types/HealthOk.ts
+backend-1           | INFO:     172.19.0.4:37504 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:37504 - "PUT /api/demo/feed/b1241bfe-f89b-4529-a581-894ad60d01d2/?preference_profile=032bfeb6-aeb9-43d8-91ef-1b9f6b900452 HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/RoleEnum.ts
+frontend-aligned-1  | Writing src/shared/api/generated/types/DemoDraft.ts
+backend-1           | INFO:     172.19.0.4:37504 - "GET /api/health/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/StageEnum.ts
+backend-1           | INFO:     172.19.0.4:37504 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+frontend-aligned-1  | Writing src/shared/api/generated/types/DemoReply.ts
+backend-1           | INFO:     172.19.0.4:37504 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:37504 - "PUT /api/demo/feed/cd7773a7-908e-4006-82e8-ccaa2811a500/?preference_profile=6479bc5f-f048-43de-84b1-ba2dcb8bf060 HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:37504 - "GET /api/health/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:37504 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     Shutting down
+backend-1           | INFO:     Waiting for application shutdown.
+backend-1           | INFO:     Application shutdown complete.
+backend-1           | INFO:     Finished server process [1]
+backend-1           | Operations to perform:
+backend-1           |   Apply all migrations: contenttypes, sessions, voice
+backend-1           | Running migrations:
+backend-1           |   Applying contenttypes.0001_initial... OK
+backend-1           |   Applying contenttypes.0002_remove_content_type_name... OK
+backend-1           |   Applying sessions.0001_initial... OK
+backend-1           |   Applying voice.0001_demo_ride... OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/GetHealth.ts
+frontend-aligned-1  | Writing src/shared/api/generated/types/VoiceError.ts
+backend-1           |   Applying voice.0002_event... OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/DemoMessage.ts
+backend-1           |   Applying voice.0003_rag_storage... OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/ReplayShift.ts
+frontend-aligned-1  | Writing src/shared/api/generated/clients/getHealth.ts
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/healthOk.json
+backend-1           |   Applying voice.0004_final_replay... OK
+backend-1           |   Applying voice.0005_demo_driver_preferences... OK
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/nullEnum.json
+backend-1           |   Applying voice.0006_demoride_owner... OK
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/roleEnum.json
+frontend-aligned-1  | Writing src/shared/api/generated/types/EarningsMode.ts
+backend-1           |   Applying voice.0007_airequestbudget... OK
+backend-1           | INFO:     Started server process [1]
+backend-1           | INFO:     Waiting for application startup.
+backend-1           | INFO:     Application startup complete.
+frontend-aligned-1  | Writing src/shared/api/generated/types/DemoSnapshot.ts
+backend-1           | INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+backend-1           | INFO:     172.19.0.4:45124 - "GET /api/health/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/hooks/useGetHealth.ts
+backend-1           | INFO:     172.19.0.4:45124 - "GET /api/demo/replay/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/demoDraft.json
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/demoReply.json
+backend-1           | INFO:     172.19.0.4:45124 - "POST /api/demo/replay/final/?preference_profile=01c6a2af-3112-40fb-abaf-4d8dbb822c65 HTTP/1.1" 201 Created
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/stageEnum.json
+frontend-aligned-1  | Writing src/shared/api/generated/types/CompletedTrip.ts
+frontend-aligned-1  | Writing src/shared/api/generated/types/RecipientEnum.ts
+frontend-aligned-1  | Writing src/shared/api/generated/types/WorkStateEnum.ts
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/voiceError.json
+backend-1           | INFO:     172.19.0.4:45124 - "GET /api/demo/replay/2f0f055e-848e-454a-ba15-1788579b3014/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/DemoLogDetails.ts
+backend-1           | INFO:     172.19.0.4:45124 - "GET /api/demo/replay/2f0f055e-848e-454a-ba15-1788579b3014/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/SubmittedOffer.ts
+backend-1           | INFO:     172.19.0.4:45124 - "GET /api/demo/replay/2f0f055e-848e-454a-ba15-1788579b3014/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/demoMessage.json
+backend-1           | INFO:     172.19.0.4:45124 - "GET /api/demo/replay/2f0f055e-848e-454a-ba15-1788579b3014/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/replayShift.json
+backend-1           | INFO:     172.19.0.4:45124 - "GET /api/demo/replay/2f0f055e-848e-454a-ba15-1788579b3014/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/DemandEventEnum.ts
+backend-1           | INFO:     172.19.0.4:45124 - "GET /api/demo/replay/2f0f055e-848e-454a-ba15-1788579b3014/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/DemandSelection.ts
+frontend-aligned-1  | Writing src/shared/api/generated/types/VoiceTranscript.ts
+frontend-aligned-1  | Writing src/shared/api/generated/types/SynthesizeVoice.ts
+frontend-aligned-1  | Writing src/shared/api/generated/types/TranscribeVoice.ts
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/demoSnapshot.json
+backend-1           | INFO:     172.19.0.4:45124 - "GET /api/demo/replay/2f0f055e-848e-454a-ba15-1788579b3014/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/earningsMode.json
+backend-1           | INFO:     172.19.0.4:45124 - "GET /api/demo/replay/2f0f055e-848e-454a-ba15-1788579b3014/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/DemandPeriodEnum.ts
+backend-1           | INFO:     172.19.0.4:45124 - "GET /api/demo/replay/2f0f055e-848e-454a-ba15-1788579b3014/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/ApplyDemoCommand.ts
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/completedTrip.json
+backend-1           | INFO:     172.19.0.4:45124 - "GET /api/demo/replay/2f0f055e-848e-454a-ba15-1788579b3014/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/recipientEnum.json
+backend-1           | INFO:     172.19.0.4:45124 - "GET /api/demo/replay/2f0f055e-848e-454a-ba15-1788579b3014/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/workStateEnum.json
+frontend-aligned-1  | Writing src/shared/api/generated/types/HealthUnavailable.ts
+frontend-aligned-1  | Writing src/shared/api/generated/types/AskVoiceAssistant.ts
+backend-1           | INFO:     172.19.0.4:45124 - "GET /api/demo/replay/2f0f055e-848e-454a-ba15-1788579b3014/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/clients/synthesizeVoice.ts
+backend-1           | INFO:     172.19.0.4:45124 - "GET /api/demo/replay/2f0f055e-848e-454a-ba15-1788579b3014/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/clients/transcribeVoice.ts
+backend-1           | INFO:     172.19.0.4:45124 - "GET /api/demo/replay/2f0f055e-848e-454a-ba15-1788579b3014/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/demoLogDetails.json
+backend-1           | INFO:     Shutting down
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/submittedOffer.json
+backend-1           | INFO:     Waiting for application shutdown.
+frontend-aligned-1  | Writing src/shared/api/generated/types/DemandDistrictEnum.ts
+backend-1           | INFO:     Application shutdown complete.
+frontend-aligned-1  | Writing src/shared/api/generated/types/DemoContextRequest.ts
+backend-1           | INFO:     Finished server process [1]
+frontend-aligned-1  | Writing src/shared/api/generated/types/HealthOkStatusEnum.ts
+backend-1           | Operations to perform:
+frontend-aligned-1  | Writing src/shared/api/generated/types/VoiceUploadRequest.ts
+frontend-aligned-1  | Writing src/shared/api/generated/clients/applyDemoCommand.ts
+frontend-aligned-1  | Writing src/shared/api/generated/hooks/useSynthesizeVoice.ts
+frontend-aligned-1  | Writing src/shared/api/generated/hooks/useTranscribeVoice.ts
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/demandEventEnum.json
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/demandSelection.json
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/voiceTranscript.json
+frontend-aligned-1  | Writing src/shared/api/generated/types/VoiceAnswerResponse.ts
+frontend-aligned-1  | Writing src/shared/api/generated/clients/askVoiceAssistant.ts
+frontend-aligned-1  | Writing src/shared/api/generated/hooks/useApplyDemoCommand.ts
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/demandPeriodEnum.json
+frontend-aligned-1  | Writing src/shared/api/generated/types/StreamVoiceAssistant.ts
+frontend-aligned-1  | Writing src/shared/api/generated/hooks/useGetHealthSuspense.ts
+frontend-aligned-1  | Writing src/shared/api/generated/hooks/useAskVoiceAssistant.ts
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/healthUnavailable.json
+frontend-aligned-1  | Writing src/shared/api/generated/types/HistoryMessageRequest.ts
+frontend-aligned-1  | Writing src/shared/api/generated/types/AnswerVoiceTranscript.ts
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/demandDistrictEnum.json
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/demoContextRequest.json
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/healthOkStatusEnum.json
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/voiceUploadRequest.json
+backend-1           |   Apply all migrations: contenttypes, sessions, voice
+frontend-aligned-1  | Writing src/shared/api/generated/types/VoiceAssistantResponse.ts
+frontend-aligned-1  | Writing src/shared/api/generated/clients/streamVoiceAssistant.ts
+backend-1           | Running migrations:
+backend-1           |   Applying contenttypes.0001_initial... OK
+backend-1           |   Applying contenttypes.0002_remove_content_type_name... OK
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/voiceAnswerResponse.json
+frontend-aligned-1  | Writing src/shared/api/generated/clients/answerVoiceTranscript.ts
+backend-1           |   Applying sessions.0001_initial... OK
+frontend-aligned-1  | Writing src/shared/api/generated/hooks/useStreamVoiceAssistant.ts
+backend-1           |   Applying voice.0001_demo_ride... OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/DemoLogDetailsActionEnum.ts
+backend-1           |   Applying voice.0002_event... OK
+backend-1           |   Applying voice.0003_rag_storage... OK
+backend-1           |   Applying voice.0004_final_replay... OK
+backend-1           |   Applying voice.0005_demo_driver_preferences... OK
+backend-1           |   Applying voice.0006_demoride_owner... OK
+backend-1           |   Applying voice.0007_airequestbudget... OK
+frontend-aligned-1  | Writing src/shared/api/generated/hooks/useAnswerVoiceTranscript.ts
+backend-1           | INFO:     Started server process [1]
+backend-1           | INFO:     Waiting for application startup.
+backend-1           | INFO:     Application startup complete.
+backend-1           | INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+backend-1           | INFO:     172.19.0.4:57512 - "GET /api/health/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:57512 - "GET /api/demo/replay/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/historyMessageRequest.json
+frontend-aligned-1  | Writing src/shared/api/generated/types/DemandSelectionActionEnum.ts
+backend-1           | INFO:     172.19.0.4:57512 - "POST /api/demo/replay/final/?preference_profile=07d1522b-a326-4b66-994d-1973308fa238 HTTP/1.1" 201 Created
+frontend-aligned-1  | Writing src/shared/api/generated/types/DemoCommandRequestRequest.ts
+backend-1           | INFO:     172.19.0.4:57512 - "GET /api/demo/replay/c6e6d369-cbb8-4c59-9ba5-4f61d771186a/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/VoiceAnswerRequestRequest.ts
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/voiceAssistantResponse.json
+backend-1           | INFO:     172.19.0.4:57512 - "GET /api/demo/replay/c6e6d369-cbb8-4c59-9ba5-4f61d771186a/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/HealthUnavailableStatusEnum.ts
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/demoLogDetailsActionEnum.json
+frontend-aligned-1  | Writing src/shared/api/generated/types/DemoCommandRequestActionEnum.ts
+frontend-aligned-1  | Writing src/shared/api/generated/types/VoiceSynthesisRequestRequest.ts
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/demandSelectionActionEnum.json
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/demoCommandRequestRequest.json
+backend-1           | INFO:     172.19.0.4:57512 - "GET /api/demo/replay/c6e6d369-cbb8-4c59-9ba5-4f61d771186a/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:57512 - "GET /api/demo/replay/c6e6d369-cbb8-4c59-9ba5-4f61d771186a/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/voiceAnswerRequestRequest.json
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/healthUnavailableStatusEnum.json
+backend-1           | INFO:     172.19.0.4:57512 - "GET /api/demo/replay/c6e6d369-cbb8-4c59-9ba5-4f61d771186a/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/demoCommandRequestActionEnum.json
+backend-1           | INFO:     172.19.0.4:57512 - "GET /api/demo/replay/c6e6d369-cbb8-4c59-9ba5-4f61d771186a/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/voiceSynthesisRequestRequest.json
+backend-1           | INFO:     172.19.0.4:57512 - "GET /api/demo/replay/c6e6d369-cbb8-4c59-9ba5-4f61d771186a/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/VoiceAssistantResponseStatusEnum.ts
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/voiceAssistantResponseStatusEnum.json
+frontend-aligned-1  | Files written successfully
+frontend-aligned-1  | ℹ Load summary 
+backend-1           | INFO:     172.19.0.4:57512 - "GET /api/demo/replay/c6e6d369-cbb8-4c59-9ba5-4f61d771186a/ HTTP/1.1" 200 OK
+frontend-aligned-1  | ✓ Generation successfully ./openapi.yaml
+backend-1           | INFO:     172.19.0.4:57512 - "GET /api/demo/replay/c6e6d369-cbb8-4c59-9ba5-4f61d771186a/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Generation completed
+frontend-aligned-1  | ───────────────────────────
+frontend-aligned-1  | Plugins:          4 successful, 4 total
+backend-1           | INFO:     172.19.0.4:57512 - "GET /api/demo/replay/c6e6d369-cbb8-4c59-9ba5-4f61d771186a/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Generated:        99 files in 634ms
+backend-1           | INFO:     172.19.0.4:57512 - "GET /api/demo/replay/c6e6d369-cbb8-4c59-9ba5-4f61d771186a/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:57512 - "GET /api/demo/replay/c6e6d369-cbb8-4c59-9ba5-4f61d771186a/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:57512 - "GET /api/demo/replay/c6e6d369-cbb8-4c59-9ba5-4f61d771186a/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:57512 - "GET /api/demo/replay/c6e6d369-cbb8-4c59-9ba5-4f61d771186a/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Output:           /app/src/shared/api/generated
+frontend-aligned-1  | ───────────────────────────
+frontend-aligned-1  | 
+frontend-aligned-1  | > dev
+frontend-aligned-1  | > next dev --hostname 0.0.0.0
+frontend-aligned-1  | 
+frontend-aligned-1  | ▲ Next.js 16.4.6 (Turbopack)
+frontend-aligned-1  | - Local:         http://localhost:3000
+frontend-aligned-1  | - Network:       http://0.0.0.0:3000
+frontend-aligned-1  | ✓ Ready in 313ms
+frontend-aligned-1  | ✓ Running next.config.mjs took 21ms
+frontend-aligned-1  | 
+frontend-aligned-1  |  GET /replay/ 200 in 416ms (next.js: 132ms, application-code: 283ms)
+frontend-aligned-1  | [browser] Error: AJAXError: Failed to fetch (0): https://basemaps.cartocdn.com/gl/positron-gl-style/style.json
+frontend-aligned-1  | [browser] Error: Worker failed to load. Check that the worker URL is correct.
+frontend-aligned-1  | [browser] Error: Worker failed to load. Check that the worker URL is correct.

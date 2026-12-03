@@ -1,0 +1,233 @@
+TAP version 13
+# (node:202) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///app/app/stream-answer.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /app/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the controlled voice turn does not retry after an upstream failure
+ok 1 - the controlled voice turn does not retry after an upstream failure
+  ---
+  duration_ms: 24.429804
+  type: 'test'
+  ...
+# (node:210) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///app/app/conversation-end.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /app/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: only explicit requests to end the conversation close the assistant
+ok 2 - only explicit requests to end the conversation close the assistant
+  ---
+  duration_ms: 1.848839
+  type: 'test'
+  ...
+# (node:210) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# Subtest: the farewell recording exists
+ok 3 - the farewell recording exists
+  ---
+  duration_ms: 5.262558
+  type: 'test'
+  ...
+# Subtest: closing can continue when the audio player never completes
+ok 4 - closing can continue when the audio player never completes
+  ---
+  duration_ms: 0.98773
+  type: 'test'
+  ...
+# Subtest: successful farewell playback releases the close immediately
+ok 5 - successful farewell playback releases the close immediately
+  ---
+  duration_ms: 0.204449
+  type: 'test'
+  ...
+# (node:218) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///app/app/demo-log.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /app/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: exports the required seven CSV columns and measures actual spoken replies
+ok 6 - exports the required seven CSV columns and measures actual spoken replies
+  ---
+  duration_ms: 2.952701
+  type: 'test'
+  ...
+# Subtest: speed score uses the case thresholds and the measured median
+ok 7 - speed score uses the case thresholds and the measured median
+  ---
+  duration_ms: 0.201219
+  type: 'test'
+  ...
+# (node:225) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///app/app/early-transcription.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /app/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: WebM uses early recognition by default and the A/B setting accepts only the tested delays
+ok 8 - WebM uses early recognition by default and the A/B setting accepts only the tested delays
+  ---
+  duration_ms: 0.8308
+  type: 'test'
+  ...
+# Subtest: a late reply for the discarded bid cannot replace the corrected bid
+ok 9 - a late reply for the discarded bid cannot replace the corrected bid
+  ---
+  duration_ms: 0.677928
+  type: 'test'
+  ...
+# Subtest: the final turn takes the existing early result exactly once
+ok 10 - the final turn takes the existing early result exactly once
+  ---
+  duration_ms: 0.164934
+  type: 'test'
+  ...
+# Subtest: resumed speech discards the prefix even if the partial result already arrived
+ok 11 - resumed speech discards the prefix even if the partial result already arrived
+  ---
+  duration_ms: 0.279538
+  type: 'test'
+  ...
+# Subtest: an undecodable prefix falls back to recognition of the full recording
+ok 12 - an undecodable prefix falls back to recognition of the full recording
+  ---
+  duration_ms: 0.19845
+  type: 'test'
+  ...
+# Subtest: the shorter silence applies only to a recognized lookup and resets when speech resumes
+ok 13 - the shorter silence applies only to a recognized lookup and resets when speech resumes
+  ---
+  duration_ms: 0.36545
+  type: 'test'
+  ...
+# (node:232) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///app/app/play-speech.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /app/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: prepared speech plays directly, using live TTS only if the asset is missing
+ok 14 - prepared speech plays directly, using live TTS only if the asset is missing
+  ---
+  duration_ms: 29.888712
+  type: 'test'
+  ...
+# Subtest: a live fare with no clip sends the exact current answer to synthesis
+ok 15 - a live fare with no clip sends the exact current answer to synthesis
+  ---
+  duration_ms: 2.102332
+  type: 'test'
+  ...
+# Subtest: closing the assistant before clip starts suppresses late playback and extra synthesis
+ok 16 - closing the assistant before clip starts suppresses late playback and extra synthesis
+  ---
+  duration_ms: 0.508417
+  type: 'test'
+  ...
+# Subtest: closing the assistant before tts starts suppresses late playback and extra synthesis
+ok 17 - closing the assistant before tts starts suppresses late playback and extra synthesis
+  ---
+  duration_ms: 0.918058
+  type: 'test'
+  ...
+# Subtest: a media error after playback starts does not repeat the spoken reply
+ok 18 - a media error after playback starts does not repeat the spoken reply
+  ---
+  duration_ms: 0.772628
+  type: 'test'
+  ...
+# (node:240) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///app/app/ride-routes.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /app/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: replay orders have stable, connected street routes for approach and trip
+ok 19 - replay orders have stable, connected street routes for approach and trip
+  ---
+  duration_ms: 1.355342
+  type: 'test'
+  ...
+# Subtest: every published phrase variant resolves to a nonempty MP3 with an audio frame
+ok 20 - every published phrase variant resolves to a nonempty MP3 with an audio frame
+  ---
+  duration_ms: 92.553614
+  type: 'test'
+  ...
+# Subtest: the web preload list matches the reviewed catalog and deployed voice
+ok 21 - the web preload list matches the reviewed catalog and deployed voice
+  ---
+  duration_ms: 3.991479
+  type: 'test'
+  ...
+# Subtest: all button greetings have distinct local MP3 recordings
+ok 22 - all button greetings have distinct local MP3 recordings
+  ---
+  duration_ms: 4.650444
+  type: 'test'
+  ...
+# (node:255) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///app/app/stream-answer.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /app/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a dropped answer stream is retried with the exact original request ID
+ok 23 - a dropped answer stream is retried with the exact original request ID
+  ---
+  duration_ms: 535.273713
+  type: 'test'
+  ...
+# Subtest: closing the conversation prevents a retry with an unknown outcome
+ok 24 - closing the conversation prevents a retry with an unknown outcome
+  ---
+  duration_ms: 0.808833
+  type: 'test'
+  ...
+# Subtest: cancelling an active answer propagates to fetch and prevents retry
+ok 25 - cancelling an active answer propagates to fetch and prevents retry
+  ---
+  duration_ms: 0.482874
+  type: 'test'
+  ...
+# (node:263) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///app/app/wait-cue.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /app/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: model progress is separate from first speech and the final answer
+ok 26 - model progress is separate from first speech and the final answer
+  ---
+  duration_ms: 31.435211
+  type: 'test'
+  ...
+# Subtest: a fast reply or hidden tab suppresses the waiting cue
+ok 27 - a fast reply or hidden tab suppresses the waiting cue
+  ---
+  duration_ms: 0.36603
+  type: 'test'
+  ...
+# (node:271) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///app/app/webm-duration.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /app/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: adds duration to a live WebM header without touching audio bytes
+ok 28 - adds duration to a live WebM header without touching audio bytes
+  ---
+  duration_ms: 3.298434
+  type: 'test'
+  ...
+# Subtest: leaves other formats and incomplete WebM metadata untouched
+ok 29 - leaves other formats and incomplete WebM metadata untouched
+  ---
+  duration_ms: 0.530876
+  type: 'test'
+  ...
+# Subtest: handles the leading Void reservation Chrome emits for microphone recordings
+ok 30 - handles the leading Void reservation Chrome emits for microphone recordings
+  ---
+  duration_ms: 0.496923
+  type: 'test'
+  ...
+# Subtest: replaces Chrome's one-tick duration placeholder in place
+ok 31 - replaces Chrome's one-tick duration placeholder in place
+  ---
+  duration_ms: 0.317804
+  type: 'test'
+  ...
+1..31
+# tests 31
+# suites 0
+# pass 31
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1648.267009

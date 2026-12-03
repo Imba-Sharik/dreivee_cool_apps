@@ -1,0 +1,114 @@
+{
+  "fd": {
+    "page": 200,
+    "browser": "158.0.8127.88",
+    "text": "Drive Assistant\nСмена №70736\n\n1 декабря 2025 · 07:08:54–07:18:54\n\nНачать смену",
+    "inputs": 0,
+    "checks": {
+      "health": 200,
+      "final": 404,
+      "microphone": true
+    }
+  },
+  "fe": {
+    "replay": 404,
+    "labels": [
+      "Начать смену",
+      "Open Next.js Dev Tools"
+    ],
+    "journal": 200,
+    "disabled": true
+  },
+  "fg": {
+    "status": 404,
+    "body": "{\"detail\":\"Локальная смена не подключена.\"}",
+    "request": null
+  },
+  "fh": {
+    "status": 201,
+    "session": "32bafb6f-759f-473c-a60c-860908fbc567",
+    "visible": [
+      "401",
+      "402",
+      "403"
+    ],
+    "stage": "offer",
+    "labels": [
+      "Начать заново",
+      "Начать голосовой разговор на карте",
+      "Показать спрос",
+      "Команда водителя",
+      "Предыдущий заказ",
+      "Следующий заказ",
+      "Маршрут",
+      "Предложить 550 ₽",
+      "Отклонить",
+      "Принять",
+      "Open Next.js Dev Tools"
+    ]
+  },
+  "fi": {
+    "sessions": [
+      "07a1873f-863a-4230-bfc1-74d10b012098",
+      "471390ad-b0ce-42a6-a9ec-50748b619a16"
+    ],
+    "starts": [
+      201,
+      201
+    ],
+    "one": {
+      "status": 200,
+      "answer": "Заказ принят за 500 рублей. Подача: Зона 20.",
+      "stage": "pickup",
+      "revision": 1,
+      "order": "401",
+      "offer": null
+    },
+    "duplicate": {
+      "status": 200,
+      "answer": "Заказ принят за 500 рублей. Подача: Зона 20.",
+      "stage": "pickup",
+      "revision": 1,
+      "order": "401",
+      "offer": null
+    },
+    "stale": {
+      "status": 200,
+      "answer": "Состояние поездки изменилось. Повтори команду.",
+      "stage": "pickup",
+      "revision": 1,
+      "order": "401",
+      "offer": null
+    },
+    "anonymousA": {
+      "status": 200,
+      "answer": "",
+      "stage": "pickup",
+      "revision": 1,
+      "order": "401",
+      "offer": null
+    },
+    "anonymousB": {
+      "status": 200,
+      "answer": "",
+      "stage": "offer",
+      "revision": 0,
+      "order": null,
+      "offer": null
+    }
+  },
+  "fj": {
+    "events": [
+      {
+        "path": "/api/voice/warmup/",
+        "status": 204
+      }
+    ],
+    "controls": [
+      "Завершить голосовой разговор",
+      "Выключить микрофон"
+    ],
+    "journal": 200,
+    "disabled": true
+  }
+}

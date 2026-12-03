@@ -1,0 +1,10 @@
+suite,version,status,exit_code,wall_s,peak_ws_bytes,passed,failed,not_applicable
+backtesting,local,PASS,0,0.23791269999856013,11399168,6,0,0
+guard,local,PASS,0,0.18554199999925913,11354112,6,0,0
+ai_contract,local,PASS,0,0.2852716999987024,11345920,11,0,0
+drivee,local,PASS,0,0.3880631000029098,4820992,16,0,0
+strategy,master scorer,PASS,0,0.8121682999990298,4825088,6,0,0
+user_study_tlx,local,PASS,0,0.36657149999882677,4820992,8,0,0
+performance,local,PASS,0,0.7845702000013262,4820992,6,0,0
+sensitivity_local,local,PASS,0,0.35404249999919557,4808704,8,0,0
+sensitivity_master,master,PASS,0,0.2900840000002063,4808704,8,0,0

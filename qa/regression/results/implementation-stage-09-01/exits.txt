@@ -1,0 +1,12 @@
+shift=1
+targeted-backend=0
+shift-retry=0
+history-fixture=0
+targeted-frontend=1
+shift-final=0
+checks=0
+targeted-frontend-final=0
+contracts=1
+history-service=1
+contracts-final=0
+history-service-final=0

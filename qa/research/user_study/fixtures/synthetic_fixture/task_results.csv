@@ -1,0 +1,3 @@
+participant_id,condition,scenario_id,task_id,period,started_at,completed_at,duration_ms,status,expected_action,actual_action,wrong_order,wrong_bid,stale_action,critical_errors,screen_interactions,taps,voice_commands,repeated_commands,clarification_count,moderator_help
+S01,B,X,01,1,1000,1070,70,success,fixture-action,fixture-action,0,0,0,0,0,0,0,0,0,0
+S01,A,Y,01,2,1000,1100,100,success,fixture-action,fixture-action,0,0,0,0,0,0,0,0,0,0

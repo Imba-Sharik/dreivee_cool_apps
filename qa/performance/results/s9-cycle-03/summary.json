@@ -1,0 +1,13 @@
+{
+  "experiment": "cycle",
+  "gate": "within_budget",
+  "operations": 19,
+  "errors": 0,
+  "final_minus_warm_ws": -28672,
+  "compact_projection_bytes": 105540,
+  "pyarrow": "26.0.1",
+  "cache": 1,
+  "release_unused": true,
+  "parquet_open_before_close": 1,
+  "parquet_open_after_close": 0
+}

@@ -1,0 +1,54 @@
+TAP version 13
+# (node:81) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///app/app/demo-log.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /app/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: exports the required seven CSV columns and measures actual spoken replies
+ok 1 - exports the required seven CSV columns and measures actual spoken replies
+  ---
+  duration_ms: 2.701017
+  type: 'test'
+  ...
+# Subtest: keeps completed chunks once, exports interruption separately and isolates Replay
+ok 2 - keeps completed chunks once, exports interruption separately and isolates Replay
+  ---
+  duration_ms: 0.64925
+  type: 'test'
+  ...
+# Subtest: speed score uses the case thresholds and the measured median
+ok 3 - speed score uses the case thresholds and the measured median
+  ---
+  duration_ms: 0.186446
+  type: 'test'
+  ...
+# (node:88) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///app/app/play-speech.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /app/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: empty synthesis fails before media playback
+ok 4 - empty synthesis fails before media playback
+  ---
+  duration_ms: 22.820659
+  type: 'test'
+  ...
+# Subtest: an order withdrawn while fetching synthesis is rejected before playback
+ok 5 - an order withdrawn while fetching synthesis is rejected before playback
+  ---
+  duration_ms: 1.077783
+  type: 'test'
+  ...
+# Subtest: abort after media starts rejects completion and pauses the player
+ok 6 - abort after media starts rejects completion and pauses the player
+  ---
+  duration_ms: 0.924179
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 204.766713

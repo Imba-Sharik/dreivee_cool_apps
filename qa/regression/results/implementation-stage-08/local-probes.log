@@ -1,0 +1,128 @@
+{"scenario": "snapshot_warm", "n": 10, "wall_ms": 65.025355, "p50_ms": 5.845765, "p95_ms": 10.243333, "p99_ms": 10.243333, "cpu_ms": 56.711309, "sql": 10, "redis": 0, "external_http": 0, "internal_requests": 10}
+{"snapshot_response_bytes": [10544, 10544, 10544, 10544, 10544, 10544, 10544, 10544, 10544, 10544]}
+voice_phase request_id=d47e8e19-ba46-4a6d-8c8b-851704d0ca8b phase=intent_local duration_ms=2
+voice_route request_id=d47e8e19-ba46-4a6d-8c8b-851704d0ca8b path=recommend
+voice_commit request_id=d47e8e19-ba46-4a6d-8c8b-851704d0ca8b rules_ms=2 persistence_write_ms=5
+voice_phase request_id=f61e4fde-b015-4c46-962e-69f78dfb2d0f phase=intent_local duration_ms=0
+voice_route request_id=f61e4fde-b015-4c46-962e-69f78dfb2d0f path=recommend
+voice_commit request_id=f61e4fde-b015-4c46-962e-69f78dfb2d0f rules_ms=3 persistence_write_ms=4
+voice_phase request_id=a3370c24-4d75-4ae1-8044-77aedfa62b39 phase=intent_local duration_ms=0
+voice_route request_id=a3370c24-4d75-4ae1-8044-77aedfa62b39 path=recommend
+voice_commit request_id=a3370c24-4d75-4ae1-8044-77aedfa62b39 rules_ms=3 persistence_write_ms=3
+voice_phase request_id=7bef78c1-0294-4033-98ae-bfaf96cbf5d8 phase=intent_local duration_ms=0
+voice_route request_id=7bef78c1-0294-4033-98ae-bfaf96cbf5d8 path=recommend
+voice_commit request_id=7bef78c1-0294-4033-98ae-bfaf96cbf5d8 rules_ms=1 persistence_write_ms=3
+voice_phase request_id=bb751f69-157d-42d7-838c-8b338472bc9c phase=intent_local duration_ms=0
+voice_route request_id=bb751f69-157d-42d7-838c-8b338472bc9c path=recommend
+voice_commit request_id=bb751f69-157d-42d7-838c-8b338472bc9c rules_ms=2 persistence_write_ms=4
+voice_phase request_id=55099016-a034-4100-a7a6-86aa3d4de8ff phase=intent_local duration_ms=0
+voice_route request_id=55099016-a034-4100-a7a6-86aa3d4de8ff path=recommend
+voice_commit request_id=55099016-a034-4100-a7a6-86aa3d4de8ff rules_ms=1 persistence_write_ms=2
+voice_phase request_id=c6ce6c35-2bc1-4418-b67e-ee742c3edbaf phase=intent_local duration_ms=0
+voice_route request_id=c6ce6c35-2bc1-4418-b67e-ee742c3edbaf path=recommend
+voice_commit request_id=c6ce6c35-2bc1-4418-b67e-ee742c3edbaf rules_ms=1 persistence_write_ms=3
+voice_phase request_id=7f576504-e9b0-40d4-9e16-ab4c9f5ce406 phase=intent_local duration_ms=0
+voice_route request_id=7f576504-e9b0-40d4-9e16-ab4c9f5ce406 path=recommend
+voice_commit request_id=7f576504-e9b0-40d4-9e16-ab4c9f5ce406 rules_ms=2 persistence_write_ms=3
+voice_phase request_id=3102977b-a79c-4b9e-961d-79e81888e5ba phase=intent_local duration_ms=0
+voice_route request_id=3102977b-a79c-4b9e-961d-79e81888e5ba path=recommend
+voice_commit request_id=3102977b-a79c-4b9e-961d-79e81888e5ba rules_ms=2 persistence_write_ms=3
+voice_phase request_id=57132cf2-5cb9-4078-ae8d-b64b3de0a87a phase=intent_local duration_ms=0
+voice_route request_id=57132cf2-5cb9-4078-ae8d-b64b3de0a87a path=recommend
+voice_commit request_id=57132cf2-5cb9-4078-ae8d-b64b3de0a87a rules_ms=1 persistence_write_ms=4
+voice_phase request_id=d1bd1de4-68b9-452b-a99c-c0be690a25fc phase=intent_local duration_ms=0
+voice_route request_id=d1bd1de4-68b9-452b-a99c-c0be690a25fc path=recommend
+voice_commit request_id=d1bd1de4-68b9-452b-a99c-c0be690a25fc rules_ms=1 persistence_write_ms=3
+voice_phase request_id=e7f8299d-0969-4d7b-a3b0-7378f507fb01 phase=intent_local duration_ms=0
+voice_route request_id=e7f8299d-0969-4d7b-a3b0-7378f507fb01 path=recommend
+voice_commit request_id=e7f8299d-0969-4d7b-a3b0-7378f507fb01 rules_ms=1 persistence_write_ms=3
+voice_phase request_id=fa66c74c-c77e-4649-a15f-fbdca8c5faae phase=intent_local duration_ms=0
+voice_route request_id=fa66c74c-c77e-4649-a15f-fbdca8c5faae path=recommend
+voice_commit request_id=fa66c74c-c77e-4649-a15f-fbdca8c5faae rules_ms=1 persistence_write_ms=3
+voice_phase request_id=d8d9a642-7310-4db2-b43f-409374a7e083 phase=intent_local duration_ms=0
+voice_route request_id=d8d9a642-7310-4db2-b43f-409374a7e083 path=recommend
+voice_commit request_id=d8d9a642-7310-4db2-b43f-409374a7e083 rules_ms=1 persistence_write_ms=3
+voice_phase request_id=b92e6d50-fc96-4890-be96-dfcbfe7ec4d7 phase=intent_local duration_ms=0
+voice_route request_id=b92e6d50-fc96-4890-be96-dfcbfe7ec4d7 path=recommend
+voice_commit request_id=b92e6d50-fc96-4890-be96-dfcbfe7ec4d7 rules_ms=1 persistence_write_ms=3
+voice_phase request_id=c91a2a14-3875-437e-bbea-05b36f3bb7b9 phase=intent_local duration_ms=0
+voice_route request_id=c91a2a14-3875-437e-bbea-05b36f3bb7b9 path=recommend
+voice_commit request_id=c91a2a14-3875-437e-bbea-05b36f3bb7b9 rules_ms=1 persistence_write_ms=3
+voice_phase request_id=7d20cb03-a45c-47ec-a04d-2c9cce3a4f30 phase=intent_local duration_ms=0
+voice_route request_id=7d20cb03-a45c-47ec-a04d-2c9cce3a4f30 path=recommend
+voice_commit request_id=7d20cb03-a45c-47ec-a04d-2c9cce3a4f30 rules_ms=2 persistence_write_ms=3
+voice_phase request_id=354150fd-de72-490a-bbd8-d8ebe7dddc6c phase=intent_local duration_ms=0
+voice_route request_id=354150fd-de72-490a-bbd8-d8ebe7dddc6c path=recommend
+voice_commit request_id=354150fd-de72-490a-bbd8-d8ebe7dddc6c rules_ms=1 persistence_write_ms=2
+voice_phase request_id=39a265c9-8348-4d59-a739-0569be5e9170 phase=intent_local duration_ms=0
+voice_route request_id=39a265c9-8348-4d59-a739-0569be5e9170 path=recommend
+voice_commit request_id=39a265c9-8348-4d59-a739-0569be5e9170 rules_ms=2 persistence_write_ms=3
+voice_phase request_id=a65a57a8-2e4f-40ef-b15d-543381aad60b phase=intent_local duration_ms=0
+voice_route request_id=a65a57a8-2e4f-40ef-b15d-543381aad60b path=recommend
+voice_commit request_id=a65a57a8-2e4f-40ef-b15d-543381aad60b rules_ms=2 persistence_write_ms=3
+voice_phase request_id=c3051f12-7a8b-491d-8757-19d3d3e89000 phase=intent_local duration_ms=0
+voice_route request_id=c3051f12-7a8b-491d-8757-19d3d3e89000 path=recommend
+voice_commit request_id=c3051f12-7a8b-491d-8757-19d3d3e89000 rules_ms=1 persistence_write_ms=3
+voice_phase request_id=a9217a7d-b6f4-4ee4-a9ef-d9e09b9acb81 phase=intent_local duration_ms=0
+voice_route request_id=a9217a7d-b6f4-4ee4-a9ef-d9e09b9acb81 path=recommend
+voice_commit request_id=a9217a7d-b6f4-4ee4-a9ef-d9e09b9acb81 rules_ms=1 persistence_write_ms=3
+voice_phase request_id=e9421055-4656-4b20-a0b3-ebdd0aaa59a8 phase=intent_local duration_ms=0
+voice_route request_id=e9421055-4656-4b20-a0b3-ebdd0aaa59a8 path=recommend
+voice_commit request_id=e9421055-4656-4b20-a0b3-ebdd0aaa59a8 rules_ms=1 persistence_write_ms=4
+voice_phase request_id=42c4183c-fc3f-4850-8268-da4924f625d4 phase=intent_local duration_ms=0
+voice_route request_id=42c4183c-fc3f-4850-8268-da4924f625d4 path=recommend
+voice_commit request_id=42c4183c-fc3f-4850-8268-da4924f625d4 rules_ms=2 persistence_write_ms=3
+voice_phase request_id=89f0b896-d8ff-49f4-af76-670ed632f777 phase=intent_local duration_ms=0
+voice_route request_id=89f0b896-d8ff-49f4-af76-670ed632f777 path=recommend
+voice_commit request_id=89f0b896-d8ff-49f4-af76-670ed632f777 rules_ms=1 persistence_write_ms=3
+voice_phase request_id=0309920c-6bb7-4003-b087-9b493e8fd261 phase=intent_local duration_ms=0
+voice_route request_id=0309920c-6bb7-4003-b087-9b493e8fd261 path=recommend
+voice_commit request_id=0309920c-6bb7-4003-b087-9b493e8fd261 rules_ms=1 persistence_write_ms=3
+voice_phase request_id=7f3ff58f-00f1-4661-a80f-72a8ca00ffbb phase=intent_local duration_ms=0
+voice_route request_id=7f3ff58f-00f1-4661-a80f-72a8ca00ffbb path=recommend
+voice_commit request_id=7f3ff58f-00f1-4661-a80f-72a8ca00ffbb rules_ms=1 persistence_write_ms=4
+voice_phase request_id=37ae0a2b-4b83-418e-93d8-d7ccbaa02fd1 phase=intent_local duration_ms=0
+voice_route request_id=37ae0a2b-4b83-418e-93d8-d7ccbaa02fd1 path=recommend
+voice_commit request_id=37ae0a2b-4b83-418e-93d8-d7ccbaa02fd1 rules_ms=1 persistence_write_ms=3
+voice_phase request_id=0e6738f1-d1bb-4fd6-868d-3e15591ca508 phase=intent_local duration_ms=0
+voice_route request_id=0e6738f1-d1bb-4fd6-868d-3e15591ca508 path=recommend
+voice_commit request_id=0e6738f1-d1bb-4fd6-868d-3e15591ca508 rules_ms=1 persistence_write_ms=3
+voice_phase request_id=d3105945-dce5-4389-8646-c9e9f9e4c037 phase=intent_local duration_ms=0
+voice_route request_id=d3105945-dce5-4389-8646-c9e9f9e4c037 path=recommend
+voice_commit request_id=d3105945-dce5-4389-8646-c9e9f9e4c037 rules_ms=1 persistence_write_ms=3
+voice_phase request_id=feb54df8-7c32-48cc-b5f8-c3ed8b4efba7 phase=intent_local duration_ms=0
+voice_route request_id=feb54df8-7c32-48cc-b5f8-c3ed8b4efba7 path=recommend
+voice_commit request_id=feb54df8-7c32-48cc-b5f8-c3ed8b4efba7 rules_ms=1 persistence_write_ms=3
+voice_phase request_id=11d3c768-1929-4ec9-b6df-1c09f9fae1e9 phase=intent_local duration_ms=0
+voice_route request_id=11d3c768-1929-4ec9-b6df-1c09f9fae1e9 path=recommend
+voice_commit request_id=11d3c768-1929-4ec9-b6df-1c09f9fae1e9 rules_ms=1 persistence_write_ms=4
+voice_phase request_id=5a090d01-60bc-4745-b108-52b435f5de1d phase=intent_local duration_ms=0
+voice_route request_id=5a090d01-60bc-4745-b108-52b435f5de1d path=recommend
+voice_commit request_id=5a090d01-60bc-4745-b108-52b435f5de1d rules_ms=1 persistence_write_ms=3
+voice_phase request_id=231ebe26-07a8-4409-a88f-84ed6cb277fd phase=intent_local duration_ms=0
+voice_route request_id=231ebe26-07a8-4409-a88f-84ed6cb277fd path=recommend
+voice_commit request_id=231ebe26-07a8-4409-a88f-84ed6cb277fd rules_ms=1 persistence_write_ms=3
+voice_phase request_id=07b4963f-6c16-4ffc-a07a-160de1c7dde0 phase=intent_local duration_ms=0
+voice_route request_id=07b4963f-6c16-4ffc-a07a-160de1c7dde0 path=recommend
+voice_commit request_id=07b4963f-6c16-4ffc-a07a-160de1c7dde0 rules_ms=1 persistence_write_ms=4
+voice_phase request_id=761b4800-f1e1-425e-ab85-568667364650 phase=intent_local duration_ms=0
+voice_route request_id=761b4800-f1e1-425e-ab85-568667364650 path=recommend
+voice_commit request_id=761b4800-f1e1-425e-ab85-568667364650 rules_ms=1 persistence_write_ms=4
+voice_phase request_id=5fce6e09-b7d5-44cf-bcd1-29e6f3edd21a phase=intent_local duration_ms=0
+voice_route request_id=5fce6e09-b7d5-44cf-bcd1-29e6f3edd21a path=recommend
+voice_commit request_id=5fce6e09-b7d5-44cf-bcd1-29e6f3edd21a rules_ms=1 persistence_write_ms=4
+voice_phase request_id=d96affc7-3a1f-45f8-a990-fab3d72690e4 phase=intent_local duration_ms=0
+voice_route request_id=d96affc7-3a1f-45f8-a990-fab3d72690e4 path=recommend
+voice_commit request_id=d96affc7-3a1f-45f8-a990-fab3d72690e4 rules_ms=3 persistence_write_ms=5
+voice_phase request_id=0360b467-034d-4f44-9f3c-f9eb378432d9 phase=intent_local duration_ms=0
+voice_route request_id=0360b467-034d-4f44-9f3c-f9eb378432d9 path=recommend
+voice_commit request_id=0360b467-034d-4f44-9f3c-f9eb378432d9 rules_ms=1 persistence_write_ms=5
+voice_phase request_id=5169ca3c-b2a9-49c3-a657-e4edce2882fd phase=intent_local duration_ms=0
+voice_route request_id=5169ca3c-b2a9-49c3-a657-e4edce2882fd path=recommend
+voice_commit request_id=5169ca3c-b2a9-49c3-a657-e4edce2882fd rules_ms=2 persistence_write_ms=7
+{"scenario": "owned_fast_path_text", "n": 40, "wall_ms": 1234.664762, "p50_ms": 29.58181, "p95_ms": 40.866107, "p99_ms": 52.631332, "cpu_ms": 834.834174, "sql": 640, "redis": 0, "external_http": 0, "internal_requests": 40}
+{"state_bytes": 25680, "receipts": 32, "receipt_bytes_min": 456, "receipt_bytes_max": 461, "receipt_total_bytes": 14705}
+{"scenario": "golden_local_routing", "n": 200, "wall_ms": 16.011838, "p50_ms": 0.031637, "p95_ms": 0.128308, "p99_ms": 0.794799, "cpu_ms": 34.255504, "sql": 0, "redis": 0, "external_http": 0, "routed": 61, "internal_requests": 0, "correctness": "Route coverage only; no simulated action or accuracy score"}
+{"scenario": "redis_cold_miss", "n": 1, "wall_ms": 3.964454, "p50_ms": 3.964454, "p95_ms": 3.964454, "p99_ms": 3.964454, "cpu_ms": 2.119727, "sql": 0, "redis": 0, "external_http": 0}
+{"scenario": "redis_warm_hit", "n": 10, "wall_ms": 3.430309, "p50_ms": 0.27821, "p95_ms": 0.537634, "p99_ms": 0.537634, "cpu_ms": 2.69073, "sql": 0, "redis": 10, "external_http": 0}
+{"redis_counted_commands": 15, "cache_budget_bytes": 4194304, "key_bytes": 64, "value_bytes": 29, "memory_usage_bytes": 160, "ttl_seconds": 120}

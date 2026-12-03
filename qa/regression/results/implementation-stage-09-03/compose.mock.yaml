@@ -1,0 +1,8 @@
+services:
+  backend:
+    environment:
+      DJANGO_SETTINGS_MODULE: qa_release_mock
+      PYTHONPATH: /qa-release:/app
+      DRIVEE_QA_MANUAL_VOICE: "1"
+    volumes:
+      - ../regression/results/implementation-stage-09-03/qa_release_mock.py:/qa-release/qa_release_mock.py:ro

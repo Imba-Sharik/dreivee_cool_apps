@@ -1,0 +1,246 @@
+TAP version 13
+# Subtest: compact avatar holds its thinking hand until the reply starts
+ok 1 - compact avatar holds its thinking hand until the reply starts
+  ---
+  duration_ms: 6676.2279
+  type: 'test'
+  ...
+# Subtest: voice advice waits until the driver ends the conversation and opts in
+ok 2 - voice advice waits until the driver ends the conversation and opts in
+  ---
+  duration_ms: 7107.5596
+  type: 'test'
+  ...
+# Subtest: voice starts on the first SSE phrase and speaks the remainder once
+ok 3 - voice starts on the first SSE phrase and speaks the remainder once
+  ---
+  duration_ms: 1186.1763
+  type: 'test'
+  ...
+# Subtest: MP3 plays before the stream ends and closing voice cancels the download
+ok 4 - MP3 plays before the stream ends and closing voice cancels the download
+  ---
+  duration_ms: 1358.1276
+  type: 'test'
+  ...
+# Subtest: after reload the map avatar appears only when the banner avatar lands
+ok 5 - after reload the map avatar appears only when the banner avatar lands
+  ---
+  duration_ms: 5158.2359
+  type: 'test'
+  ...
+# Subtest: mobile opens directly on the map without requesting a microphone
+ok 6 - mobile opens directly on the map without requesting a microphone
+  ---
+  duration_ms: 2068.1401
+  type: 'test'
+  ...
+# Subtest: single taps play the greeting and farewell; a double tap only expands the conversation
+ok 7 - single taps play the greeting and farewell; a double tap only expands the conversation
+  ---
+  duration_ms: 2965.1532
+  type: 'test'
+  ...
+# Subtest: unavailable STT keeps the microphone closed and orders usable
+ok 8 - unavailable STT keeps the microphone closed and orders usable
+  ---
+  duration_ms: 837.372
+  type: 'test'
+  ...
+# Subtest: TTS failure leaves the reply visible and does not create a spoken log row
+ok 9 - TTS failure leaves the reply visible and does not create a spoken log row
+  ---
+  duration_ms: 3042.0497
+  type: 'test'
+  ...
+# Subtest: final Replay preserves preferences and supports notifications, confirmed auto-reply and shift controls
+ok 10 - final Replay preserves preferences and supports notifications, confirmed auto-reply and shift controls
+  ---
+  duration_ms: 14874.5989
+  type: 'test'
+  ...
+# Subtest: final Replay imports once, restores after reload and keeps manual bidding available
+ok 11 - final Replay imports once, restores after reload and keeps manual bidding available
+  ---
+  duration_ms: 3261.4525
+  type: 'test'
+  ...
+# Subtest: manual STT sends only on click and records a failed attempt without dispatching a command
+ok 12 - manual STT sends only on click and records a failed attempt without dispatching a command
+  ---
+  duration_ms: 4870.7694
+  type: 'test'
+  ...
+# Subtest: five controlled voice turns use distinct one-shot recordings on the final Replay
+ok 13 - five controlled voice turns use distinct one-shot recordings on the final Replay
+  ---
+  duration_ms: 6719.2753
+  type: 'test'
+  ...
+# Subtest: 360px launcher starts voice in one tap, releases the mic on close and preserves the selected order
+ok 14 - 360px launcher starts voice in one tap, releases the mic on close and preserves the selected order
+  ---
+  duration_ms: 3743.2291
+  type: 'test'
+  ...
+# Subtest: the map panel can be closed immediately after opening
+ok 15 - the map panel can be closed immediately after opening
+  ---
+  duration_ms: 971.1375
+  type: 'test'
+  ...
+# Subtest: close button receives the click while a map transcription is pending
+ok 16 - close button receives the click while a map transcription is pending
+  ---
+  duration_ms: 4547.6319
+  type: 'test'
+  ...
+# Subtest: map voice reacts to microphone input, transcribes and speaks without hiding orders
+ok 17 - map voice reacts to microphone input, transcribes and speaks without hiding orders
+  ---
+  duration_ms: 5534.6112
+  type: 'test'
+  ...
+# Subtest: a corrected bid dispatches only the complete command at 140 ms
+ok 18 - a corrected bid dispatches only the complete command at 140 ms
+  ---
+  duration_ms: 3968.8348
+  type: 'test'
+  ...
+# {"early_ms":140,"uploads_bytes":[14003,32058],"storage":{"count":4,"characters":2414,"wall_ms":0},"request_id":"66c2036f-8c29-4b7d-8a51-0b18ce4e0762","outcome":"playing","end_source":"vad","speech_end_at":"2026-12-02T22:42:01.809Z","capture_ms":161,"speech_to_stop_ms":1021,"audio_prepare_ms":1,"audio_bytes":31857,"upload_kind":"early","stt_ms":6,"provider_stt_ms":1,"answer_ms":903,"audio_start_ms":41,"audio_source":"tts","elapsed_ms":1110}
+# Subtest: a corrected bid dispatches only the complete command at 200 ms
+ok 19 - a corrected bid dispatches only the complete command at 200 ms
+  ---
+  duration_ms: 3935.0697
+  type: 'test'
+  ...
+# {"early_ms":200,"uploads_bytes":[14003,33024],"storage":{"count":4,"characters":2422,"wall_ms":0},"request_id":"e69a7338-9741-4a37-8cf9-049f4f1cf43b","outcome":"playing","end_source":"vad","speech_end_at":"2026-12-02T22:42:05.741Z","capture_ms":223,"speech_to_stop_ms":1020,"audio_prepare_ms":1,"audio_bytes":32823,"upload_kind":"early","stt_ms":4,"provider_stt_ms":1,"answer_ms":845,"audio_start_ms":40,"audio_source":"tts","elapsed_ms":1112}
+# Subtest: a corrected bid dispatches only the complete command at 300 ms
+ok 20 - a corrected bid dispatches only the complete command at 300 ms
+  ---
+  duration_ms: 3975.3505
+  type: 'test'
+  ...
+# {"early_ms":300,"uploads_bytes":[15621,35594],"storage":{"count":4,"characters":2422,"wall_ms":0.09999999403953552},"request_id":"e2050321-a109-4725-8e95-79c8b2d5bbbf","outcome":"playing","end_source":"vad","speech_end_at":"2026-12-02T22:42:09.713Z","capture_ms":320,"speech_to_stop_ms":1018,"audio_prepare_ms":1,"audio_bytes":35393,"upload_kind":"early","stt_ms":5,"provider_stt_ms":1,"answer_ms":745,"audio_start_ms":42,"audio_source":"tts","elapsed_ms":1112}
+# Subtest: an explicit farewell closes on the short silence window
+ok 21 - an explicit farewell closes on the short silence window
+  ---
+  duration_ms: 2353.6434
+  type: 'test'
+  ...
+# Subtest: chat selects a specific order, reload clears chat and restores the trip
+ok 22 - chat selects a specific order, reload clears chat and restores the trip
+  ---
+  duration_ms: 4195.7331
+  type: 'test'
+  ...
+# Subtest: one microphone session recommends, accepts, drives and skips the rating
+ok 23 - one microphone session recommends, accepts, drives and skips the rating
+  ---
+  duration_ms: 34864.9746
+  type: 'test'
+  ...
+# log.csv: 1471 bytes, 163 ms
+# voice-diagnostics.json: 6124 bytes, 88 ms
+# Subtest: final CSV Replay exports correlated recommendation, bid and failed STT evidence
+ok 24 - final CSV Replay exports correlated recommendation, bid and failed STT evidence
+  ---
+  duration_ms: 11137.9692
+  type: 'test'
+  ...
+# Subtest: ending voice allows text-only chat and reloading never restarts the mic
+ok 25 - ending voice allows text-only chat and reloading never restarts the mic
+  ---
+  duration_ms: 1975.8278
+  type: 'test'
+  ...
+# Subtest: processing and spoken replies keep one device and one microphone setting
+ok 26 - processing and spoken replies keep one device and one microphone setting
+  ---
+  duration_ms: 8723.1105
+  type: 'test'
+  ...
+# Subtest: mute during transcription survives reply and a round trip through the orb
+ok 27 - mute during transcription survives reply and a round trip through the orb
+  ---
+  duration_ms: 4074.9786
+  type: 'test'
+  ...
+# Subtest: typing stays in voice; exit discards unfinished audio and keeps chat and draft
+ok 28 - typing stays in voice; exit discards unfinished audio and keeps chat and draft
+  ---
+  duration_ms: 1719.1268
+  type: 'test'
+  ...
+# Subtest: chat docks its orb in the header and keeps active voice controls on one input row
+ok 29 - chat docks its orb in the header and keeps active voice controls on one input row
+  ---
+  duration_ms: 1465.4945
+  type: 'test'
+  ...
+# Subtest: exit during permission prompt releases a late stream
+ok 30 - exit during permission prompt releases a late stream
+  ---
+  duration_ms: 1062.6605
+  type: 'test'
+  ...
+# Subtest: voice panel stays above the ride sheet during pickup, waiting and the trip
+ok 31 - voice panel stays above the ride sheet during pickup, waiting and the trip
+  ---
+  duration_ms: 3240.5334
+  type: 'test'
+  ...
+# Subtest: offer cards overlay a fixed map; declining and replaying offers works at mobile and desktop widths
+ok 32 - offer cards overlay a fixed map; declining and replaying offers works at mobile and desktop widths
+  ---
+  duration_ms: 10027.2273
+  type: 'test'
+  ...
+# Subtest: accepted second order advances through arrival and trip, preserving passenger chat at 360px
+ok 33 - accepted second order advances through arrival and trip, preserving passenger chat at 360px
+  ---
+  duration_ms: 7026.7874
+  type: 'test'
+  ...
+# After rating: market, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121
+# After skip: 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121
+# Subtest: 360px order flow changes shortcuts and requires confirmation before a demo passenger message
+ok 34 - 360px order flow changes shortcuts and requires confirmation before a demo passenger message
+  ---
+  duration_ms: 4469.7389
+  type: 'test'
+  ...
+# 360px: placeholder needs 156.5px; available 210px
+# Subtest: permission denial offers an explicit retry and text still works
+ok 35 - permission denial offers an explicit retry and text still works
+  ---
+  duration_ms: 1768.3058
+  type: 'test'
+  ...
+# Subtest: rapid mute changes while permission is pending never attach an obsolete track
+ok 36 - rapid mute changes while permission is pending never attach an obsolete track
+  ---
+  duration_ms: 1322.5987
+  type: 'test'
+  ...
+# Subtest: the chat shows plain text and uses the voice version for both playback modes
+ok 37 - the chat shows plain text and uses the voice version for both playback modes
+  ---
+  duration_ms: 1294.7466
+  type: 'test'
+  ...
+# Subtest: partial provider answer is shown as failure and never synthesized
+ok 38 - partial provider answer is shown as failure and never synthesized
+  ---
+  duration_ms: 1090.6134
+  type: 'test'
+  ...
+1..38
+# tests 38
+# suites 0
+# pass 38
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 189075.4462

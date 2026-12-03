@@ -1,0 +1,17 @@
+{
+  "ui": 200,
+  "upload": 201,
+  "visible": [
+    "401",
+    "402",
+    "403"
+  ],
+  "microphone": true,
+  "earlyStt": "0",
+  "snapshot": 200,
+  "wake": 404,
+  "health": 200,
+  "voiceControl": true,
+  "journal": 200,
+  "exportDisabled": true
+}

@@ -1,0 +1,22 @@
+{
+  "title": "Drive Assistant",
+  "health": [
+    "Связь не подтверждена"
+  ],
+  "requests": [
+    [
+      "http://localhost:3000/",
+      200
+    ],
+    [
+      "http://localhost:3000/api/health/",
+      308
+    ],
+    [
+      "http://localhost:3000/api/health",
+      404
+    ]
+  ],
+  "attempts": 22,
+  "browser": "158.0.8127.88"
+}

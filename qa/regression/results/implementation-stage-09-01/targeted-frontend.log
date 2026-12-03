@@ -1,0 +1,54 @@
+TAP version 13
+# node:internal/modules/esm/get_format:189
+#   throw new ERR_UNKNOWN_FILE_EXTENSION(ext, filepath);
+#         ^
+# TypeError [ERR_UNKNOWN_FILE_EXTENSION]: Unknown file extension ".ts" for C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\app\\demo-log.ts
+#     at Object.getFileProtocolModuleFormat [as file:] (node:internal/modules/esm/get_format:189:9)
+#     at defaultGetFormat (node:internal/modules/esm/get_format:232:36)
+#     at defaultLoad (node:internal/modules/esm/load:145:22)
+#     at async ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:477:45) {
+#   code: 'ERR_UNKNOWN_FILE_EXTENSION'
+# }
+# Node.js v20.19.2
+# Subtest: C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\demo-log.test.mjs
+not ok 1 - C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\demo-log.test.mjs
+  ---
+  duration_ms: 73.7888
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\demo-log.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# node:internal/modules/esm/get_format:189
+#   throw new ERR_UNKNOWN_FILE_EXTENSION(ext, filepath);
+#         ^
+# TypeError [ERR_UNKNOWN_FILE_EXTENSION]: Unknown file extension ".ts" for C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\app\\play-speech.ts
+#     at Object.getFileProtocolModuleFormat [as file:] (node:internal/modules/esm/get_format:189:9)
+#     at defaultGetFormat (node:internal/modules/esm/get_format:232:36)
+#     at defaultLoad (node:internal/modules/esm/load:145:22)
+#     at async ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:477:45) {
+#   code: 'ERR_UNKNOWN_FILE_EXTENSION'
+# }
+# Node.js v20.19.2
+# Subtest: C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\play-speech.test.mjs
+not ok 2 - C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\play-speech.test.mjs
+  ---
+  duration_ms: 63.5532
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\play-speech.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 142.4386

@@ -1,0 +1,4 @@
+used=0 total=1 attempts={} closed=False
+mock dispatched 1
+mock dispatched 0
+used=1 total=1 attempts={'stt': 1} closed=True

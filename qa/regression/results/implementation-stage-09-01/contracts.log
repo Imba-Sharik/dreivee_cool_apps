@@ -1,0 +1,4 @@
+catalog 200, new 201, snapshot and restore 200, unknown 404, UUID conflict 409, malformed input 400
+Traceback (most recent call last):
+  File "<stdin>", line 32, in <module>
+IndexError: list index out of range

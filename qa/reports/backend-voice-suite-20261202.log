@@ -1,0 +1,9 @@
+Found 133 test(s).
+System check identified no issues (0 silenced).
+{
+  "exit_code": 0,
+  "elapsed_seconds": 17.144,
+  "child_user_cpu_seconds": 3.224,
+  "child_system_cpu_seconds": 0.845,
+  "child_peak_rss_kib": 108584
+}

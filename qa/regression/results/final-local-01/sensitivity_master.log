@@ -1,0 +1,13 @@
+test_counteroffer_cap (test_sensitivity.ScorerProperties.test_counteroffer_cap) ... ok
+test_destination_zone_contract (test_sensitivity.ScorerProperties.test_destination_zone_contract) ... ok
+test_dismissed_notice (test_sensitivity.ScorerProperties.test_dismissed_notice) ... ok
+test_floor (test_sensitivity.ScorerProperties.test_floor) ... ok
+test_irrelevant_fields (test_sensitivity.ScorerProperties.test_irrelevant_fields) ... ok
+test_numeric_grid (test_sensitivity.ScorerProperties.test_numeric_grid) ... ok
+test_preferences_and_invariant (test_sensitivity.ScorerProperties.test_preferences_and_invariant) ... ok
+test_rank_and_reproducibility (test_sensitivity.ScorerProperties.test_rank_and_reproducibility) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.029s
+
+OK

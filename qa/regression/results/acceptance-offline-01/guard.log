@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: local runners allow named QA suites with one worker
+ok 1 - local runners allow named QA suites with one worker
+  ---
+  duration_ms: 1.4856
+  ...
+# Subtest: production permits only a single minimal smoke session
+ok 2 - production permits only a single minimal smoke session
+  ---
+  duration_ms: 0.1502
+  ...
+# Subtest: production rejects backtesting, AI evaluation, and unknown suites
+ok 3 - production rejects backtesting, AI evaluation, and unknown suites
+  ---
+  duration_ms: 1.0847
+  ...
+# Subtest: production rejects extra sessions, parallelism, or request count beyond the cap
+ok 4 - production rejects extra sessions, parallelism, or request count beyond the cap
+  ---
+  duration_ms: 0.2921
+  ...
+# Subtest: production rejects historical, destructive, provider, fault, and stress work
+ok 5 - production rejects historical, destructive, provider, fault, and stress work
+  ---
+  duration_ms: 0.2352
+  ...
+# Subtest: invalid environment and worker values fail closed
+ok 6 - invalid environment and worker values fail closed
+  ---
+  duration_ms: 0.1674
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 86.0788

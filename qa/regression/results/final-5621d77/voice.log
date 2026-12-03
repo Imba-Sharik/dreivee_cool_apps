@@ -1,0 +1,648 @@
+TAP version 13
+# Subtest: compact avatar holds its thinking hand until the reply starts
+not ok 1 - compact avatar holds its thinking hand until the reply starts
+  ---
+  duration_ms: 7.336646
+  type: 'test'
+  location: '/app/tests/voice-session.test.cjs:97:1'
+  failureType: 'hookFailed'
+  error: |-
+    browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     npx playwright install                                 ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (/app/tests/voice-session.test.cjs:8:28)
+    Object.<anonymous> (/app/tests/voice-session.test.cjs:7:1)
+  ...
+# Subtest: voice advice waits until the driver ends the conversation and opts in
+not ok 2 - voice advice waits until the driver ends the conversation and opts in
+  ---
+  duration_ms: 0.969248
+  type: 'test'
+  location: '/app/tests/voice-session.test.cjs:128:1'
+  failureType: 'hookFailed'
+  error: |-
+    browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     npx playwright install                                 ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (/app/tests/voice-session.test.cjs:8:28)
+    Object.<anonymous> (/app/tests/voice-session.test.cjs:7:1)
+  ...
+# Subtest: voice starts on the first SSE phrase and speaks the remainder once
+not ok 3 - voice starts on the first SSE phrase and speaks the remainder once
+  ---
+  duration_ms: 0.113262
+  type: 'test'
+  location: '/app/tests/voice-session.test.cjs:169:1'
+  failureType: 'hookFailed'
+  error: |-
+    browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     npx playwright install                                 ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (/app/tests/voice-session.test.cjs:8:28)
+    Object.<anonymous> (/app/tests/voice-session.test.cjs:7:1)
+  ...
+# Subtest: MP3 plays before the stream ends and closing voice cancels the download
+not ok 4 - MP3 plays before the stream ends and closing voice cancels the download
+  ---
+  duration_ms: 0.044108
+  type: 'test'
+  location: '/app/tests/voice-session.test.cjs:208:1'
+  failureType: 'hookFailed'
+  error: |-
+    browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     npx playwright install                                 ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (/app/tests/voice-session.test.cjs:8:28)
+    Object.<anonymous> (/app/tests/voice-session.test.cjs:7:1)
+  ...
+# Subtest: after reload the map avatar appears only when the banner avatar lands
+not ok 5 - after reload the map avatar appears only when the banner avatar lands
+  ---
+  duration_ms: 0.073169
+  type: 'test'
+  location: '/app/tests/voice-session.test.cjs:236:1'
+  failureType: 'hookFailed'
+  error: |-
+    browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     npx playwright install                                 ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (/app/tests/voice-session.test.cjs:8:28)
+    Object.<anonymous> (/app/tests/voice-session.test.cjs:7:1)
+  ...
+# Subtest: mobile opens directly on the map and shows the assistant hint once per tab
+not ok 6 - mobile opens directly on the map and shows the assistant hint once per tab
+  ---
+  duration_ms: 0.053296
+  type: 'test'
+  location: '/app/tests/voice-session.test.cjs:262:1'
+  failureType: 'hookFailed'
+  error: |-
+    browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     npx playwright install                                 ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (/app/tests/voice-session.test.cjs:8:28)
+    Object.<anonymous> (/app/tests/voice-session.test.cjs:7:1)
+  ...
+# Subtest: single taps play the greeting and farewell; a double tap only expands the conversation
+not ok 7 - single taps play the greeting and farewell; a double tap only expands the conversation
+  ---
+  duration_ms: 0.032516
+  type: 'test'
+  location: '/app/tests/voice-session.test.cjs:280:1'
+  failureType: 'hookFailed'
+  error: |-
+    browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     npx playwright install                                 ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (/app/tests/voice-session.test.cjs:8:28)
+    Object.<anonymous> (/app/tests/voice-session.test.cjs:7:1)
+  ...
+# Subtest: 360px launcher starts voice in one tap, releases the mic on close and preserves the selected order
+not ok 8 - 360px launcher starts voice in one tap, releases the mic on close and preserves the selected order
+  ---
+  duration_ms: 0.073715
+  type: 'test'
+  location: '/app/tests/voice-session.test.cjs:298:1'
+  failureType: 'hookFailed'
+  error: |-
+    browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     npx playwright install                                 ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (/app/tests/voice-session.test.cjs:8:28)
+    Object.<anonymous> (/app/tests/voice-session.test.cjs:7:1)
+  ...
+# Subtest: the map panel can be closed immediately after opening
+not ok 9 - the map panel can be closed immediately after opening
+  ---
+  duration_ms: 0.197834
+  type: 'test'
+  location: '/app/tests/voice-session.test.cjs:331:1'
+  failureType: 'hookFailed'
+  error: |-
+    browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     npx playwright install                                 ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (/app/tests/voice-session.test.cjs:8:28)
+    Object.<anonymous> (/app/tests/voice-session.test.cjs:7:1)
+  ...
+# Subtest: close button receives the click while a map transcription is pending
+not ok 10 - close button receives the click while a map transcription is pending
+  ---
+  duration_ms: 0.117144
+  type: 'test'
+  location: '/app/tests/voice-session.test.cjs:341:1'
+  failureType: 'hookFailed'
+  error: |-
+    browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     npx playwright install                                 ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (/app/tests/voice-session.test.cjs:8:28)
+    Object.<anonymous> (/app/tests/voice-session.test.cjs:7:1)
+  ...
+# Subtest: map voice reacts to microphone input, transcribes and speaks without hiding orders
+not ok 11 - map voice reacts to microphone input, transcribes and speaks without hiding orders
+  ---
+  duration_ms: 0.031946
+  type: 'test'
+  location: '/app/tests/voice-session.test.cjs:367:1'
+  failureType: 'hookFailed'
+  error: |-
+    browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     npx playwright install                                 ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (/app/tests/voice-session.test.cjs:8:28)
+    Object.<anonymous> (/app/tests/voice-session.test.cjs:7:1)
+  ...
+# Subtest: a corrected bid gets a second early upload and dispatches only the complete command
+not ok 12 - a corrected bid gets a second early upload and dispatches only the complete command
+  ---
+  duration_ms: 0.029378
+  type: 'test'
+  location: '/app/tests/voice-session.test.cjs:410:1'
+  failureType: 'hookFailed'
+  error: |-
+    browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     npx playwright install                                 ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (/app/tests/voice-session.test.cjs:8:28)
+    Object.<anonymous> (/app/tests/voice-session.test.cjs:7:1)
+  ...
+# Subtest: an explicit farewell closes on the short silence window
+not ok 13 - an explicit farewell closes on the short silence window
+  ---
+  duration_ms: 0.024493
+  type: 'test'
+  location: '/app/tests/voice-session.test.cjs:445:1'
+  failureType: 'hookFailed'
+  error: |-
+    browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     npx playwright install                                 ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (/app/tests/voice-session.test.cjs:8:28)
+    Object.<anonymous> (/app/tests/voice-session.test.cjs:7:1)
+  ...
+# Subtest: chat selects a specific order, reload clears chat and restores the trip
+not ok 14 - chat selects a specific order, reload clears chat and restores the trip
+  ---
+  duration_ms: 0.024619
+  type: 'test'
+  location: '/app/tests/voice-session.test.cjs:471:1'
+  failureType: 'hookFailed'
+  error: |-
+    browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     npx playwright install                                 ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (/app/tests/voice-session.test.cjs:8:28)
+    Object.<anonymous> (/app/tests/voice-session.test.cjs:7:1)
+  ...
+# Subtest: one microphone session recommends, accepts, drives and skips the rating
+not ok 15 - one microphone session recommends, accepts, drives and skips the rating
+  ---
+  duration_ms: 0.023318
+  type: 'test'
+  location: '/app/tests/voice-session.test.cjs:500:1'
+  failureType: 'hookFailed'
+  error: |-
+    browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     npx playwright install                                 ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (/app/tests/voice-session.test.cjs:8:28)
+    Object.<anonymous> (/app/tests/voice-session.test.cjs:7:1)
+  ...
+# Subtest: ending voice allows text-only chat and reloading never restarts the mic
+not ok 16 - ending voice allows text-only chat and reloading never restarts the mic
+  ---
+  duration_ms: 0.046567
+  type: 'test'
+  location: '/app/tests/voice-session.test.cjs:537:1'
+  failureType: 'hookFailed'
+  error: |-
+    browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     npx playwright install                                 ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (/app/tests/voice-session.test.cjs:8:28)
+    Object.<anonymous> (/app/tests/voice-session.test.cjs:7:1)
+  ...
+# Subtest: processing and spoken replies keep one device and one microphone setting
+not ok 17 - processing and spoken replies keep one device and one microphone setting
+  ---
+  duration_ms: 0.026993
+  type: 'test'
+  location: '/app/tests/voice-session.test.cjs:559:1'
+  failureType: 'hookFailed'
+  error: |-
+    browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     npx playwright install                                 ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (/app/tests/voice-session.test.cjs:8:28)
+    Object.<anonymous> (/app/tests/voice-session.test.cjs:7:1)
+  ...
+# Subtest: mute during transcription survives reply and a round trip through the orb
+not ok 18 - mute during transcription survives reply and a round trip through the orb
+  ---
+  duration_ms: 0.023396
+  type: 'test'
+  location: '/app/tests/voice-session.test.cjs:590:1'
+  failureType: 'hookFailed'
+  error: |-
+    browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     npx playwright install                                 ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (/app/tests/voice-session.test.cjs:8:28)
+    Object.<anonymous> (/app/tests/voice-session.test.cjs:7:1)
+  ...
+# Subtest: typing stays in voice; exit discards unfinished audio and keeps chat and draft
+not ok 19 - typing stays in voice; exit discards unfinished audio and keeps chat and draft
+  ---
+  duration_ms: 0.082887
+  type: 'test'
+  location: '/app/tests/voice-session.test.cjs:614:1'
+  failureType: 'hookFailed'
+  error: |-
+    browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     npx playwright install                                 ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (/app/tests/voice-session.test.cjs:8:28)
+    Object.<anonymous> (/app/tests/voice-session.test.cjs:7:1)
+  ...
+# Subtest: chat docks its orb in the header and keeps active voice controls on one input row
+not ok 20 - chat docks its orb in the header and keeps active voice controls on one input row
+  ---
+  duration_ms: 0.026835
+  type: 'test'
+  location: '/app/tests/voice-session.test.cjs:641:1'
+  failureType: 'hookFailed'
+  error: |-
+    browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     npx playwright install                                 ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (/app/tests/voice-session.test.cjs:8:28)
+    Object.<anonymous> (/app/tests/voice-session.test.cjs:7:1)
+  ...
+# Subtest: exit during permission prompt releases a late stream
+not ok 21 - exit during permission prompt releases a late stream
+  ---
+  duration_ms: 0.027107
+  type: 'test'
+  location: '/app/tests/voice-session.test.cjs:673:1'
+  failureType: 'hookFailed'
+  error: |-
+    browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     npx playwright install                                 ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (/app/tests/voice-session.test.cjs:8:28)
+    Object.<anonymous> (/app/tests/voice-session.test.cjs:7:1)
+  ...
+# Subtest: voice panel stays above the ride sheet during pickup, waiting and the trip
+not ok 22 - voice panel stays above the ride sheet during pickup, waiting and the trip
+  ---
+  duration_ms: 0.026648
+  type: 'test'
+  location: '/app/tests/voice-session.test.cjs:682:1'
+  failureType: 'hookFailed'
+  error: |-
+    browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     npx playwright install                                 ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (/app/tests/voice-session.test.cjs:8:28)
+    Object.<anonymous> (/app/tests/voice-session.test.cjs:7:1)
+  ...
+# Subtest: offer cards overlay a fixed map; declining and replaying offers works at mobile and desktop widths
+not ok 23 - offer cards overlay a fixed map; declining and replaying offers works at mobile and desktop widths
+  ---
+  duration_ms: 0.032433
+  type: 'test'
+  location: '/app/tests/voice-session.test.cjs:701:1'
+  failureType: 'hookFailed'
+  error: |-
+    browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     npx playwright install                                 ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (/app/tests/voice-session.test.cjs:8:28)
+    Object.<anonymous> (/app/tests/voice-session.test.cjs:7:1)
+  ...
+# Subtest: accepted second order advances through arrival and trip, preserving passenger chat at 360px
+not ok 24 - accepted second order advances through arrival and trip, preserving passenger chat at 360px
+  ---
+  duration_ms: 0.027097
+  type: 'test'
+  location: '/app/tests/voice-session.test.cjs:729:1'
+  failureType: 'hookFailed'
+  error: |-
+    browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     npx playwright install                                 ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (/app/tests/voice-session.test.cjs:8:28)
+    Object.<anonymous> (/app/tests/voice-session.test.cjs:7:1)
+  ...
+# Subtest: 360px order flow changes shortcuts and requires confirmation before a demo passenger message
+not ok 25 - 360px order flow changes shortcuts and requires confirmation before a demo passenger message
+  ---
+  duration_ms: 0.026466
+  type: 'test'
+  location: '/app/tests/voice-session.test.cjs:797:1'
+  failureType: 'hookFailed'
+  error: |-
+    browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     npx playwright install                                 ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (/app/tests/voice-session.test.cjs:8:28)
+    Object.<anonymous> (/app/tests/voice-session.test.cjs:7:1)
+  ...
+# Subtest: permission denial offers an explicit retry and text still works
+not ok 26 - permission denial offers an explicit retry and text still works
+  ---
+  duration_ms: 0.025084
+  type: 'test'
+  location: '/app/tests/voice-session.test.cjs:865:1'
+  failureType: 'hookFailed'
+  error: |-
+    browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     npx playwright install                                 ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (/app/tests/voice-session.test.cjs:8:28)
+    Object.<anonymous> (/app/tests/voice-session.test.cjs:7:1)
+  ...
+# Subtest: rapid mute changes while permission is pending never attach an obsolete track
+not ok 27 - rapid mute changes while permission is pending never attach an obsolete track
+  ---
+  duration_ms: 0.024551
+  type: 'test'
+  location: '/app/tests/voice-session.test.cjs:879:1'
+  failureType: 'hookFailed'
+  error: |-
+    browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     npx playwright install                                 ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (/app/tests/voice-session.test.cjs:8:28)
+    Object.<anonymous> (/app/tests/voice-session.test.cjs:7:1)
+  ...
+# Subtest: the chat shows plain text and uses the voice version for both playback modes
+not ok 28 - the chat shows plain text and uses the voice version for both playback modes
+  ---
+  duration_ms: 0.023453
+  type: 'test'
+  location: '/app/tests/voice-session.test.cjs:897:1'
+  failureType: 'hookFailed'
+  error: |-
+    browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     npx playwright install                                 ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (/app/tests/voice-session.test.cjs:8:28)
+    Object.<anonymous> (/app/tests/voice-session.test.cjs:7:1)
+  ...
+# Subtest: partial provider answer is shown as failure and never synthesized
+not ok 29 - partial provider answer is shown as failure and never synthesized
+  ---
+  duration_ms: 0.041963
+  type: 'test'
+  location: '/app/tests/voice-session.test.cjs:924:1'
+  failureType: 'hookFailed'
+  error: |-
+    browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     npx playwright install                                 ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (/app/tests/voice-session.test.cjs:8:28)
+    Object.<anonymous> (/app/tests/voice-session.test.cjs:7:1)
+  ...
+1..29
+# tests 29
+# suites 0
+# pass 0
+# fail 29
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 375.430622

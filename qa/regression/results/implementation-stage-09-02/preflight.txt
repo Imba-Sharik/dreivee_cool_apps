@@ -1,0 +1,16 @@
+Health through frontend proxy: 200
+voice
+ [X] 0001_demo_ride
+ [X] 0002_event
+ [X] 0003_rag_storage
+ [X] 0004_final_replay
+ [X] 0005_demo_driver_preferences
+ [X] 0006_demoride_owner
+ [X] 0007_airequestbudget
+Local relay rejects forbidden authority before DNS. Manual mode, budget required, no credentials, no run, no default IPv4 route.
+1c0f6e6647bead14570528a9d5252b8e74465649492a534fd609c4151c1b32c8  /app/voice/ai_budget.py
+e959a28da9d25776ac36241084e1b2548fe8b75e4e04b33205f86e7f6e71f1cc  /app/voice/views.py
+76911301143d836aaf7c439e98a817d7390cba990d0203cf1d058b64cd7fe9fe  /app/voice/transcription.py
+ff92bc8a1dfeea088dc7a5c7853508b33308cebc3522cb5800d0a36c0f118283  /app/voice/wake_token.py
+2223d9a4aabb8266e1f8eb7dd52d0e0297cceddbb51e6913ec1b273446fa4db6  /app/app/use-voice-input.ts
+884900da027935c11cf59a702bcac9e92fc04e24df9a09eada6e0e4c4efb1d99  /app/app/stream-answer.ts

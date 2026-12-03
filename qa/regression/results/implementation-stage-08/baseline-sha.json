@@ -1,0 +1,22 @@
+[
+  {
+    "Algorithm": "SHA256",
+    "Hash": "22B188C908E58AD13478FE1420103313D379BCB968FBA2A7E23907E31C34AE6C",
+    "Path": "C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\app\\webm-duration.ts"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "331404985753DD7E7DAC5017B922E0AF73D4551F1A36E302C9878992619F8364",
+    "Path": "C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\data\\feed_snapshots_reader.py"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "942987DFC4F867F781BB596F595259E2E8C0A14DA5B0F5291B998343DF88724D",
+    "Path": "C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\backend\\voice\\order_scoring.py"
+  },
+  {
+    "Algorithm": "SHA256",
+    "Hash": "E69B4D0A465497D9DE4AFA4B295707E0ACFD6B3C148A06909E00DFB8EDB82283",
+    "Path": "C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\qa\\regression\\results\\implementation-stage-05-03\\log.csv"
+  }
+]

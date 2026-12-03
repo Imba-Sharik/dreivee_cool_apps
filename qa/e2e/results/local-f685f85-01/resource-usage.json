@@ -1,0 +1,21 @@
+{
+  "django": {
+    "requests": 46,
+    "wall_s": 3.491356933,
+    "cpu_s": 0.894517187,
+    "peak_rss_kib": 105300
+  },
+  "browser": {
+    "same_origin_get_attempts": 22,
+    "peak_rss": null,
+    "gpu_status": "unverified"
+  },
+  "containers_mib": {
+    "backend": 142.6,
+    "frontend": 109.4,
+    "postgres": 57.41,
+    "redis": 7.23
+  },
+  "container_sample": "after runs",
+  "provider_calls": 0
+}

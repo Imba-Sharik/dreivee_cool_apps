@@ -1,0 +1,16 @@
+ Container drivee-qa-103-backend-1  Stopping
+ Container drivee-qa-103-frontend-aligned-1  Stopping
+ Container drivee-qa-103-backend-1  Stopped
+ Container drivee-qa-103-redis-1  Stopping
+ Container drivee-qa-103-postgres-1  Stopping
+ Container drivee-qa-103-postgres-1  Stopped
+ Container drivee-qa-103-redis-1  Stopped
+ Container drivee-qa-103-frontend-aligned-1  Stopped
+backend exited
+frontend exited
+frontend-aligned exited
+frontend-browser exited
+frontend-ready exited
+postgres exited
+redis exited
+voice-egress exited

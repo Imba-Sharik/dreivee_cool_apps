@@ -1,0 +1,201 @@
+{
+  "seed": 712026,
+  "dates_available": [
+    "2025-12-01",
+    "2025-12-02",
+    "2025-12-03",
+    "2025-12-04",
+    "2025-12-05",
+    "2025-12-06",
+    "2025-12-07",
+    "2025-12-08",
+    "2025-12-09",
+    "2025-12-10",
+    "2025-12-11",
+    "2025-12-12",
+    "2025-12-13",
+    "2025-12-14",
+    "2025-12-15",
+    "2025-12-16",
+    "2025-12-17",
+    "2025-12-18",
+    "2025-12-19",
+    "2025-12-20",
+    "2025-12-21"
+  ],
+  "windows": [
+    {
+      "shift": "69943",
+      "date": "2025-12-03",
+      "start": "2025-12-03 03:40:17",
+      "end": "2025-12-03 03:50:17",
+      "driver_cluster": "cluster-01",
+      "frames": 26,
+      "reader_stats": {
+        "strategy": "shift_window",
+        "candidates": 2,
+        "groups_read": 1,
+        "files_touched": 1,
+        "files_open": 1
+      }
+    },
+    {
+      "shift": "20773",
+      "date": "2025-12-03",
+      "start": "2025-12-03 15:19:00",
+      "end": "2025-12-03 15:29:00",
+      "driver_cluster": "cluster-02",
+      "frames": 96,
+      "reader_stats": {
+        "strategy": "shift_window",
+        "candidates": 13,
+        "groups_read": 2,
+        "files_touched": 1,
+        "files_open": 1
+      }
+    },
+    {
+      "shift": "8499",
+      "date": "2025-12-04",
+      "start": "2025-12-04 14:35:58",
+      "end": "2025-12-04 14:45:58",
+      "driver_cluster": "cluster-03",
+      "frames": 51,
+      "reader_stats": {
+        "strategy": "shift_window",
+        "candidates": 2,
+        "groups_read": 1,
+        "files_touched": 1,
+        "files_open": 1
+      }
+    },
+    {
+      "shift": "46414",
+      "date": "2025-12-04",
+      "start": "2025-12-04 15:09:15",
+      "end": "2025-12-04 15:19:15",
+      "driver_cluster": "cluster-04",
+      "frames": 53,
+      "reader_stats": {
+        "strategy": "shift_window",
+        "candidates": 21,
+        "groups_read": 1,
+        "files_touched": 1,
+        "files_open": 1
+      }
+    },
+    {
+      "shift": "17344",
+      "date": "2025-12-09",
+      "start": "2025-12-09 22:25:57",
+      "end": "2025-12-09 22:35:57",
+      "driver_cluster": "cluster-05",
+      "frames": 84,
+      "reader_stats": {
+        "strategy": "shift_window",
+        "candidates": 5,
+        "groups_read": 1,
+        "files_touched": 1,
+        "files_open": 1
+      }
+    },
+    {
+      "shift": "6372",
+      "date": "2025-12-09",
+      "start": "2025-12-09 12:51:02",
+      "end": "2025-12-09 13:01:02",
+      "driver_cluster": "cluster-06",
+      "frames": 150,
+      "reader_stats": {
+        "strategy": "shift_window",
+        "candidates": 19,
+        "groups_read": 1,
+        "files_touched": 1,
+        "files_open": 1
+      }
+    },
+    {
+      "shift": "1462",
+      "date": "2025-12-13",
+      "start": "2025-12-13 16:31:11",
+      "end": "2025-12-13 16:41:11",
+      "driver_cluster": "cluster-07",
+      "frames": 10,
+      "reader_stats": {
+        "strategy": "shift_window",
+        "candidates": 25,
+        "groups_read": 1,
+        "files_touched": 1,
+        "files_open": 1
+      }
+    },
+    {
+      "shift": "81057",
+      "date": "2025-12-13",
+      "start": "2025-12-13 19:31:34",
+      "end": "2025-12-13 19:41:34",
+      "driver_cluster": "cluster-08",
+      "frames": 30,
+      "reader_stats": {
+        "strategy": "shift_window",
+        "candidates": 8,
+        "groups_read": 2,
+        "files_touched": 1,
+        "files_open": 1
+      }
+    },
+    {
+      "shift": "63602",
+      "date": "2025-12-19",
+      "start": "2025-12-19 15:21:02",
+      "end": "2025-12-19 15:31:02",
+      "driver_cluster": "cluster-09",
+      "frames": 2,
+      "reader_stats": {
+        "strategy": "shift_window",
+        "candidates": 10,
+        "groups_read": 1,
+        "files_touched": 1,
+        "files_open": 1
+      }
+    },
+    {
+      "shift": "16318",
+      "date": "2025-12-19",
+      "start": "2025-12-19 15:37:27",
+      "end": "2025-12-19 15:47:27",
+      "driver_cluster": "cluster-10",
+      "frames": 93,
+      "reader_stats": {
+        "strategy": "shift_window",
+        "candidates": 4,
+        "groups_read": 2,
+        "files_touched": 1,
+        "files_open": 1
+      }
+    }
+  ],
+  "excluded": [
+    "17406",
+    "34176",
+    "65266",
+    "70736"
+  ],
+  "columns": [
+    "order_id",
+    "created_ts",
+    "from_zone",
+    "to_zone",
+    "trip_duration_s",
+    "passenger_price",
+    "recommended_price"
+  ],
+  "source": "historical_read_only",
+  "orders_scanned": 1350447,
+  "missing_order_ids": 0,
+  "frame_counts": {
+    "frames": 595,
+    "positions": 8140
+  },
+  "pyarrow": "26.0.1"
+}

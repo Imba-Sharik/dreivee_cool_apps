@@ -1,0 +1,8 @@
+7610cc8452a9989274255334a6ad4ac02d8c05acbf3055c1b580e3eb2a3a6eca  /app/voice/earnings.py
+cb002b1b5d694c2b93d844d440240085fa139d0e6110d781fb67e683548d8f94  /app/voice/test_replay.py
+
+Algorithm       Hash                                                                   Path
+---------       ----                                                                   ----
+SHA256          7610CC8452A9989274255334A6AD4AC02D8C05ACBF3055C1B580E3EB2A3A6ECA       C:\Users\admin\Desktop\проекты\d…
+SHA256          CB002B1B5D694C2B93D844D440240085FA139D0E6110D781FB67E683548D8F94       C:\Users\admin\Desktop\проекты\d…
+

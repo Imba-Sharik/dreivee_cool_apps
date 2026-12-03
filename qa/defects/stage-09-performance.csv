@@ -1,0 +1,4 @@
+id,classification,observed,next_check
+S9-01,ENVIRONMENT_BLOCKER,"Local frontend health 404; running backend c527d1c6984f lacks current scorer","Agree one isolated SHA and restore local proxy before API benchmark"
+S9-02,OBSERVATION,"One extra Windows handle after first corrupt Parquet projection; context reported zero open Parquet files","Check handle type and repeated growth before classifying a leak"
+S9-03,RESOURCE_RISK,"Archived 1000-query reader run exceeded 100 MiB peak WS even though retained WS stabilized","Compare identical workload and pool settings before setting a long-run cap"

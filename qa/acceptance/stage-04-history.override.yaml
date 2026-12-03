@@ -1,0 +1,5 @@
+services:
+  backend:
+    environment:
+      DRIVEE_PUBLIC_ARCHIVE_SHIFT_IDS: "900001"
+      DRIVEE_RAG_ENABLED: "1"

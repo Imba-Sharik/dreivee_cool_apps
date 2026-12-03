@@ -1,0 +1,42 @@
+voice_stt recording_id=b19705d9-f975-48c0-9fb1-b38da8bfaf92 source=manual status=409
+voice_stt recording_id=5e44a96a-f4b7-4b6a-ac4e-e907036b6057 source=manual status=200
+voice_stt recording_id=2f1ab741-979d-4196-82fd-2ca58d0b93a4 source=manual status=409
+Two concurrent distinct recording IDs: one accepted, one rejected
+voice_stt recording_id=5e44a96a-f4b7-4b6a-ac4e-e907036b6057 source=manual status=409
+voice_stt recording_id=d36e8ed3-6256-4cc0-b691-810c1def8d5d source=manual status=409
+voice_phase request_id=5e44a96a-f4b7-4b6a-ac4e-e907036b6057 phase=intent_local duration_ms=1
+voice_route request_id=5e44a96a-f4b7-4b6a-ac4e-e907036b6057 path=recommend
+voice_commit request_id=5e44a96a-f4b7-4b6a-ac4e-e907036b6057 rules_ms=1 persistence_write_ms=1
+{"command": "Найди выгодный заказ", "recording_id": "5e44a96a-f4b7-4b6a-ac4e-e907036b6057", "stt": 1, "tts": 1, "unauthorized_uploads": "rejected"}
+voice_stt recording_id=f1bf2cee-31f3-47a5-ba9c-996a7ab23513 source=manual status=409
+voice_stt recording_id=c84338e0-fe0f-48a4-8793-d8cad0d31502 source=manual status=200
+voice_stt recording_id=c84338e0-fe0f-48a4-8793-d8cad0d31502 source=manual status=409
+voice_stt recording_id=db5bd2ce-22e1-40bd-9cfb-4b0cd6612401 source=manual status=409
+voice_phase request_id=c84338e0-fe0f-48a4-8793-d8cad0d31502 phase=intent_local duration_ms=0
+voice_route request_id=c84338e0-fe0f-48a4-8793-d8cad0d31502 path=accept
+voice_commit request_id=c84338e0-fe0f-48a4-8793-d8cad0d31502 rules_ms=1 persistence_write_ms=2
+{"command": "Возьми первый", "recording_id": "c84338e0-fe0f-48a4-8793-d8cad0d31502", "stt": 2, "tts": 2, "unauthorized_uploads": "rejected"}
+voice_stt recording_id=77d82cfd-03e1-4cd6-901a-022943344213 source=manual status=409
+voice_stt recording_id=8fbbd08c-8df1-477a-af06-90350e699b12 source=manual status=200
+voice_stt recording_id=8fbbd08c-8df1-477a-af06-90350e699b12 source=manual status=409
+voice_stt recording_id=f20ac914-178f-4d7e-b730-34f222f064d9 source=manual status=409
+voice_phase request_id=8fbbd08c-8df1-477a-af06-90350e699b12 phase=intent_local duration_ms=0
+voice_route request_id=8fbbd08c-8df1-477a-af06-90350e699b12 path=bid
+voice_commit request_id=8fbbd08c-8df1-477a-af06-90350e699b12 rules_ms=1 persistence_write_ms=2
+{"command": "Ставь 500", "recording_id": "8fbbd08c-8df1-477a-af06-90350e699b12", "stt": 3, "tts": 3, "unauthorized_uploads": "rejected"}
+voice_stt recording_id=a60558cf-b917-4ae1-a35a-1a8be7f41442 source=manual status=409
+voice_stt recording_id=431d022f-8011-4acb-b13c-12bc45b79613 source=manual status=200
+voice_stt recording_id=431d022f-8011-4acb-b13c-12bc45b79613 source=manual status=409
+voice_stt recording_id=53d67ed6-0e38-4747-a0fb-fefbcb1d8da3 source=manual status=409
+voice_phase request_id=431d022f-8011-4acb-b13c-12bc45b79613 phase=intent_local duration_ms=0
+voice_route request_id=431d022f-8011-4acb-b13c-12bc45b79613 path=arrive
+voice_commit request_id=431d022f-8011-4acb-b13c-12bc45b79613 rules_ms=1 persistence_write_ms=2
+{"command": "Я на месте", "recording_id": "431d022f-8011-4acb-b13c-12bc45b79613", "stt": 4, "tts": 4, "unauthorized_uploads": "rejected"}
+voice_stt recording_id=0b6147a5-2927-4145-b979-9a6d994a7f75 source=manual status=409
+voice_stt recording_id=58a2fa43-387c-4c24-8dd7-3345d532001f source=manual status=200
+voice_stt recording_id=58a2fa43-387c-4c24-8dd7-3345d532001f source=manual status=409
+voice_stt recording_id=b78fbe6b-863e-4432-b0e0-627e9d18ea7c source=manual status=429
+voice_phase request_id=58a2fa43-387c-4c24-8dd7-3345d532001f phase=intent_local duration_ms=0
+voice_route request_id=58a2fa43-387c-4c24-8dd7-3345d532001f path=shift_summary
+voice_commit request_id=58a2fa43-387c-4c24-8dd7-3345d532001f rules_ms=3 persistence_write_ms=4
+{"command": "Подведи итоги смены", "recording_id": "58a2fa43-387c-4c24-8dd7-3345d532001f", "stt": 5, "tts": 5, "unauthorized_uploads": "rejected"}

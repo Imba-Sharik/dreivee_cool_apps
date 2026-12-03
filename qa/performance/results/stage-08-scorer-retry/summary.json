@@ -1,0 +1,7 @@
+{
+  "experiment": "scorer",
+  "gate": "within_budget",
+  "operations": 2101,
+  "errors": 0,
+  "final_minus_warm_ws": 397312
+}

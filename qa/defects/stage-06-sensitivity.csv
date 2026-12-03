@@ -1,0 +1,6 @@
+id,classification,observation,follow_up
+S6-01,POTENTIAL_PRODUCT_GAP,Named work area and home direction rejected all 541 EXP-01 frames with numeric zones and no coordinates,Confirm supported settings and explicit fallback in replay API/UI
+S6-02,PRECONDITION_OBSERVATION,Zero or negative total minutes produce gross 18000 for fare 300 in direct scorer call,Verify ingress minimum and handling on any new adapter
+S6-03,PRECONDITION_OBSERVATION,Repeated candidate ID produces two ranking entries,Verify uniqueness at replay and API boundaries
+S6-04,PRECONDITION_OBSERVATION,Direct visibility helper retains an expired but still visible non-dismissed notice,Verify refresh and deadline check in original API before action
+S6-05,PRECONDITION_OBSERVATION,Missing price and wrong duration type raise TypeError in direct scorer calls,Keep validation at ingress and classify malformed API inputs separately

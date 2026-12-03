@@ -1,0 +1,360 @@
+frontend-aligned-1  | Kubb CLI 🧩
+backend-1           | INFO:     172.19.0.4:47428 - "GET /api/demo/replay/861464e2-5062-410d-b183-b7690362584b/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Generation started
+frontend-aligned-1  | ℹ Setup generation ./openapi.yaml
+frontend-aligned-1  | ℹ Build generation ./openapi.yaml
+frontend-aligned-1  | Generating plugin-oas
+frontend-aligned-1  | plugin-oas completed in 159ms
+frontend-aligned-1  | Generating plugin-ts
+backend-1           | voice_timing {"request_id": "95421875-a93e-46df-93c9-11563894c8b8", "speech_end_at": "2026-12-02T15:54:41.828000-06:00", "end_source": "vad", "outcome": "cancelled", "capture_ms": 1003, "speech_to_stop_ms": 1001, "audio_prepare_ms": 2, "audio_bytes": 20701, "upload_kind": "final", "elapsed_ms": 1385}
+backend-1           | INFO:     172.19.0.4:47428 - "POST /api/voice/timing/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:47440 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47440 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:47440 - "GET /api/demo/replay/861464e2-5062-410d-b183-b7690362584b/ HTTP/1.1" 200 OK
+frontend-aligned-1  | plugin-ts completed in 132ms
+backend-1           | INFO:     172.19.0.4:47440 - "GET /api/demo/replay/861464e2-5062-410d-b183-b7690362584b/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Generating plugin-client
+backend-1           | INFO:     172.19.0.4:47440 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+frontend-aligned-1  | plugin-client completed in 66ms
+backend-1           | voice_phase request_id=e74b3de3-82f3-4f77-8196-ff76214110ee phase=intent_local duration_ms=0
+backend-1           | voice_route request_id=e74b3de3-82f3-4f77-8196-ff76214110ee path=recommend
+frontend-aligned-1  | Generating plugin-react-query
+backend-1           | voice_commit request_id=e74b3de3-82f3-4f77-8196-ff76214110ee rules_ms=1 persistence_write_ms=1
+frontend-aligned-1  | plugin-react-query completed in 78ms
+frontend-aligned-1  | Writing 99 files
+frontend-aligned-1  | Writing src/shared/api/generated/index.ts
+frontend-aligned-1  | Writing src/shared/api/generated/types/index.ts
+frontend-aligned-1  | Writing src/shared/api/generated/hooks/index.ts
+frontend-aligned-1  | Writing src/shared/api/generated/.kubb/config.ts
+backend-1           | voice_timing {"request_id": "e74b3de3-82f3-4f77-8196-ff76214110ee", "speech_end_at": "2026-12-02T15:54:44.108000-06:00", "end_source": "vad", "outcome": "playing", "capture_ms": 1003, "speech_to_stop_ms": 1000, "audio_prepare_ms": 2, "audio_bytes": 19414, "upload_kind": "final", "stt_ms": 26, "provider_stt_ms": 10, "answer_ms": 33, "audio_start_ms": 22, "audio_source": "tts", "elapsed_ms": 1083}
+backend-1           | INFO:     172.19.0.4:47440 - "POST /api/voice/timing/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:47440 - "GET /api/demo/replay/861464e2-5062-410d-b183-b7690362584b/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47440 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+backend-1           | voice_phase request_id=cd480dc1-27b0-4c3f-bd2b-d58015075799 phase=intent_local duration_ms=0
+backend-1           | voice_route request_id=cd480dc1-27b0-4c3f-bd2b-d58015075799 path=bid
+backend-1           | voice_commit request_id=cd480dc1-27b0-4c3f-bd2b-d58015075799 rules_ms=1 persistence_write_ms=2
+backend-1           | voice_timing {"request_id": "cd480dc1-27b0-4c3f-bd2b-d58015075799", "speech_end_at": "2026-12-02T15:54:45.935000-06:00", "end_source": "vad", "outcome": "playing", "capture_ms": 1021, "speech_to_stop_ms": 1019, "audio_prepare_ms": 1, "audio_bytes": 20367, "upload_kind": "final", "stt_ms": 31, "provider_stt_ms": 10, "answer_ms": 36, "audio_start_ms": 1, "audio_source": "clip", "elapsed_ms": 1089}
+backend-1           | INFO:     172.19.0.4:47428 - "POST /api/voice/timing/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:47440 - "GET /api/demo/replay/861464e2-5062-410d-b183-b7690362584b/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47440 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47440 - "GET /api/demo/replay/861464e2-5062-410d-b183-b7690362584b/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47440 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47440 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47440 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47440 - "GET /api/demo/replay/861464e2-5062-410d-b183-b7690362584b/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47440 - "PUT /api/demo/feed/cbe322f2-1784-471b-b7d9-17a09bf1b988/?preference_profile=d0673b15-6e85-4770-9c71-a52d117f650f HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47440 - "GET /api/health/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47440 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:47440 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:47440 - "PUT /api/demo/feed/cbe322f2-1784-471b-b7d9-17a09bf1b988/?preference_profile=d0673b15-6e85-4770-9c71-a52d117f650f HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47428 - "GET /api/health/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47428 - "PUT /api/demo/feed/42efe930-aba4-43e5-be09-53acd1212b31/?preference_profile=e97b4c97-692f-4370-a1f9-113d32492ed7 HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47428 - "GET /api/health/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47428 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:47428 - "GET /api/demo/replay/42efe930-aba4-43e5-be09-53acd1212b31/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47428 - "GET /api/demo/replay/42efe930-aba4-43e5-be09-53acd1212b31/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47428 - "GET /api/demo/replay/42efe930-aba4-43e5-be09-53acd1212b31/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47428 - "GET /api/demo/replay/42efe930-aba4-43e5-be09-53acd1212b31/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47428 - "GET /api/demo/replay/42efe930-aba4-43e5-be09-53acd1212b31/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47428 - "GET /api/demo/replay/42efe930-aba4-43e5-be09-53acd1212b31/ HTTP/1.1" 200 OK
+backend-1           | voice_timing {"request_id": "e5ee0d20-1234-496e-8075-9e67943b6510", "speech_end_at": "2026-12-02T15:54:56.861000-06:00", "end_source": "vad", "outcome": "playing", "capture_ms": 202, "speech_to_stop_ms": 1001, "audio_prepare_ms": 1, "audio_bytes": 14734, "upload_kind": "early", "stt_ms": 1134, "provider_stt_ms": 1, "answer_ms": 35, "audio_start_ms": 29, "audio_source": "tts", "elapsed_ms": 1399}
+backend-1           | INFO:     172.19.0.4:47428 - "POST /api/voice/timing/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:47428 - "GET /api/demo/replay/42efe930-aba4-43e5-be09-53acd1212b31/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47428 - "GET /api/demo/replay/42efe930-aba4-43e5-be09-53acd1212b31/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47428 - "PUT /api/demo/feed/01f60b98-ca8e-4e5b-abeb-d4f154e9e43b/?preference_profile=400b8097-3af3-4abc-bf63-f6552d2ce2d1 HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47428 - "GET /api/health/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47428 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+frontend-aligned-1  | Writing src/shared/api/generated/clients/index.ts
+backend-1           | INFO:     172.19.0.4:47428 - "GET /api/demo/replay/01f60b98-ca8e-4e5b-abeb-d4f154e9e43b/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/NullEnum.ts
+backend-1           | INFO:     172.19.0.4:47428 - "GET /api/demo/replay/01f60b98-ca8e-4e5b-abeb-d4f154e9e43b/ HTTP/1.1" 200 OK
+backend-1           | voice_timing {"request_id": "e8a1d400-5fe3-49c1-9b53-bc864c49ff98", "speech_end_at": "2026-12-02T15:55:02.082000-06:00", "end_source": "vad", "outcome": "playing", "capture_ms": 220, "speech_to_stop_ms": 1019, "audio_prepare_ms": 1, "audio_bytes": 15116, "upload_kind": "early", "stt_ms": 1168, "provider_stt_ms": 1, "answer_ms": 31, "audio_start_ms": 30, "audio_source": "tts", "elapsed_ms": 1448}
+frontend-aligned-1  | Writing src/shared/api/generated/types/HealthOk.ts
+backend-1           | INFO:     172.19.0.4:47428 - "POST /api/voice/timing/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:47428 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+frontend-aligned-1  | Writing src/shared/api/generated/types/RoleEnum.ts
+frontend-aligned-1  | Writing src/shared/api/generated/types/DemoDraft.ts
+backend-1           | INFO:     172.19.0.4:47428 - "PUT /api/demo/feed/963b038e-9648-4d95-8cc5-3a311249d4c1/?preference_profile=5bd928ba-25f2-40b5-800e-2f3d54ee7f9e HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/StageEnum.ts
+frontend-aligned-1  | Writing src/shared/api/generated/types/DemoReply.ts
+frontend-aligned-1  | Writing src/shared/api/generated/types/GetHealth.ts
+frontend-aligned-1  | Writing src/shared/api/generated/types/VoiceError.ts
+backend-1           | INFO:     172.19.0.4:47428 - "GET /api/health/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47428 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+frontend-aligned-1  | Writing src/shared/api/generated/types/DemoMessage.ts
+backend-1           | INFO:     172.19.0.4:47428 - "GET /api/demo/replay/963b038e-9648-4d95-8cc5-3a311249d4c1/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/ReplayShift.ts
+backend-1           | INFO:     172.19.0.4:47428 - "PUT /api/demo/feed/96c967ba-8099-4f79-9c4d-9f53518607a1/?preference_profile=b4dfaa8d-00f2-466a-a24e-653f144502a7 HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47428 - "GET /api/health/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/clients/getHealth.ts
+backend-1           | INFO:     172.19.0.4:47428 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:47428 - "PUT /api/demo/feed/f735c416-6bbf-43a6-aa4c-19c693251697/?preference_profile=0214312f-2389-472d-912b-70491c5083ec HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/healthOk.json
+backend-1           | INFO:     172.19.0.4:47428 - "GET /api/health/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47428 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:47428 - "PUT /api/demo/feed/05b754ae-b506-4e76-bb08-7c5b6c5638fe/?preference_profile=10bf92a2-f0d0-40c7-b41d-5fb23104b1c2 HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47428 - "GET /api/health/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47428 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47428 - "GET /api/demo/replay/05b754ae-b506-4e76-bb08-7c5b6c5638fe/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47428 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47428 - "GET /api/demo/replay/05b754ae-b506-4e76-bb08-7c5b6c5638fe/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47428 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:47428 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/nullEnum.json
+backend-1           | INFO:     172.19.0.4:47428 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/roleEnum.json
+backend-1           | INFO:     172.19.0.4:47428 - "PUT /api/demo/feed/bd5dbf85-dd9c-4f52-aa21-e08c564290e4/?preference_profile=c18b42fc-38d6-43fb-a6a1-ddc92aad78e9 HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/EarningsMode.ts
+frontend-aligned-1  | Writing src/shared/api/generated/types/DemoSnapshot.ts
+backend-1           | INFO:     172.19.0.4:47428 - "GET /api/health/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47428 - "GET /api/demo/replay/bd5dbf85-dd9c-4f52-aa21-e08c564290e4/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47428 - "GET /api/demo/replay/bd5dbf85-dd9c-4f52-aa21-e08c564290e4/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47428 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+frontend-aligned-1  | Writing src/shared/api/generated/hooks/useGetHealth.ts
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/demoDraft.json
+backend-1           | voice_phase request_id=82026f6f-d8ab-4cd0-b469-3a52515b5995 phase=intent_local duration_ms=0
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/demoReply.json
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/stageEnum.json
+frontend-aligned-1  | Writing src/shared/api/generated/types/CompletedTrip.ts
+frontend-aligned-1  | Writing src/shared/api/generated/types/RecipientEnum.ts
+frontend-aligned-1  | Writing src/shared/api/generated/types/WorkStateEnum.ts
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/voiceError.json
+frontend-aligned-1  | Writing src/shared/api/generated/types/DemoLogDetails.ts
+frontend-aligned-1  | Writing src/shared/api/generated/types/SubmittedOffer.ts
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/demoMessage.json
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/replayShift.json
+frontend-aligned-1  | Writing src/shared/api/generated/types/DemandEventEnum.ts
+frontend-aligned-1  | Writing src/shared/api/generated/types/DemandSelection.ts
+frontend-aligned-1  | Writing src/shared/api/generated/types/VoiceTranscript.ts
+backend-1           | voice_route request_id=82026f6f-d8ab-4cd0-b469-3a52515b5995 path=decline
+backend-1           | voice_commit request_id=82026f6f-d8ab-4cd0-b469-3a52515b5995 rules_ms=1 persistence_write_ms=2
+backend-1           | INFO:     172.19.0.4:47428 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/SynthesizeVoice.ts
+backend-1           | INFO:     172.19.0.4:47428 - "GET /api/demo/replay/bd5dbf85-dd9c-4f52-aa21-e08c564290e4/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/TranscribeVoice.ts
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/demoSnapshot.json
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/earningsMode.json
+backend-1           | INFO:     172.19.0.4:47428 - "GET /api/demo/replay/bd5dbf85-dd9c-4f52-aa21-e08c564290e4/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/DemandPeriodEnum.ts
+frontend-aligned-1  | Writing src/shared/api/generated/types/ApplyDemoCommand.ts
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/completedTrip.json
+backend-1           | INFO:     172.19.0.4:47428 - "PUT /api/demo/feed/b4ab2e77-2883-4f5f-8b87-283fcc420ad9/?preference_profile=c18b42fc-38d6-43fb-a6a1-ddc92aad78e9 HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/recipientEnum.json
+backend-1           | INFO:     172.19.0.4:52822 - "GET /api/health/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/workStateEnum.json
+backend-1           | INFO:     172.19.0.4:52822 - "GET /api/demo/replay/b4ab2e77-2883-4f5f-8b87-283fcc420ad9/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/HealthUnavailable.ts
+backend-1           | INFO:     172.19.0.4:52822 - "GET /api/demo/replay/b4ab2e77-2883-4f5f-8b87-283fcc420ad9/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/AskVoiceAssistant.ts
+frontend-aligned-1  | Writing src/shared/api/generated/clients/synthesizeVoice.ts
+backend-1           | INFO:     172.19.0.4:52822 - "GET /api/demo/replay/b4ab2e77-2883-4f5f-8b87-283fcc420ad9/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/clients/transcribeVoice.ts
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | voice_phase request_id=3c86e12e-84b6-465b-8519-cf71e85f7c42 phase=intent_local duration_ms=0
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/demoLogDetails.json
+backend-1           | voice_route request_id=3c86e12e-84b6-465b-8519-cf71e85f7c42 path=decline
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/submittedOffer.json
+backend-1           | voice_commit request_id=3c86e12e-84b6-465b-8519-cf71e85f7c42 rules_ms=1 persistence_write_ms=2
+frontend-aligned-1  | Writing src/shared/api/generated/types/DemandDistrictEnum.ts
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/DemoContextRequest.ts
+backend-1           | INFO:     172.19.0.4:52822 - "GET /api/demo/replay/b4ab2e77-2883-4f5f-8b87-283fcc420ad9/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/HealthOkStatusEnum.ts
+backend-1           | INFO:     172.19.0.4:52822 - "GET /api/demo/replay/b4ab2e77-2883-4f5f-8b87-283fcc420ad9/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/VoiceUploadRequest.ts
+backend-1           | INFO:     172.19.0.4:52822 - "PUT /api/demo/feed/18b000f0-c7f2-46de-a515-37a537730136/?preference_profile=c18b42fc-38d6-43fb-a6a1-ddc92aad78e9 HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/clients/applyDemoCommand.ts
+frontend-aligned-1  | Writing src/shared/api/generated/hooks/useSynthesizeVoice.ts
+backend-1           | INFO:     172.19.0.4:47428 - "GET /api/health/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/hooks/useTranscribeVoice.ts
+backend-1           | INFO:     172.19.0.4:47428 - "GET /api/demo/replay/18b000f0-c7f2-46de-a515-37a537730136/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/demandEventEnum.json
+backend-1           | INFO:     172.19.0.4:47428 - "GET /api/demo/replay/18b000f0-c7f2-46de-a515-37a537730136/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47428 - "GET /api/demo/replay/18b000f0-c7f2-46de-a515-37a537730136/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:47428 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/demandSelection.json
+backend-1           | voice_phase request_id=91cbc048-b9b1-49aa-b749-77b0155c361f phase=intent_local duration_ms=0
+backend-1           | voice_route request_id=91cbc048-b9b1-49aa-b749-77b0155c361f path=decline
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/voiceTranscript.json
+backend-1           | voice_commit request_id=91cbc048-b9b1-49aa-b749-77b0155c361f rules_ms=1 persistence_write_ms=3
+frontend-aligned-1  | Writing src/shared/api/generated/types/VoiceAnswerResponse.ts
+frontend-aligned-1  | Writing src/shared/api/generated/clients/askVoiceAssistant.ts
+backend-1           | INFO:     172.19.0.4:47428 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/hooks/useApplyDemoCommand.ts
+backend-1           | INFO:     172.19.0.4:47428 - "GET /api/demo/replay/18b000f0-c7f2-46de-a515-37a537730136/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/demandPeriodEnum.json
+frontend-aligned-1  | Writing src/shared/api/generated/types/StreamVoiceAssistant.ts
+backend-1           | INFO:     172.19.0.4:47428 - "GET /api/demo/replay/18b000f0-c7f2-46de-a515-37a537730136/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/hooks/useGetHealthSuspense.ts
+frontend-aligned-1  | Writing src/shared/api/generated/hooks/useAskVoiceAssistant.ts
+backend-1           | INFO:     172.19.0.4:47428 - "PUT /api/demo/feed/0ffdd0c8-ebaf-449b-af93-f1790d68eb0f/?preference_profile=c18b42fc-38d6-43fb-a6a1-ddc92aad78e9 HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/healthUnavailable.json
+backend-1           | INFO:     172.19.0.4:52822 - "GET /api/health/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "GET /api/demo/replay/0ffdd0c8-ebaf-449b-af93-f1790d68eb0f/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "PUT /api/demo/feed/02720944-7874-4b42-ac27-818fd7eac926/?preference_profile=5100d0a9-8f4c-445b-9fa5-786f36786dd1 HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "GET /api/health/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/HistoryMessageRequest.ts
+backend-1           | INFO:     172.19.0.4:47428 - "GET /api/demo/replay/02720944-7874-4b42-ac27-818fd7eac926/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/AnswerVoiceTranscript.ts
+backend-1           | INFO:     172.19.0.4:52822 - "GET /api/demo/replay/02720944-7874-4b42-ac27-818fd7eac926/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/demandDistrictEnum.json
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/demoContextRequest.json
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/healthOkStatusEnum.json
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/voiceUploadRequest.json
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/VoiceAssistantResponse.ts
+frontend-aligned-1  | Writing src/shared/api/generated/clients/streamVoiceAssistant.ts
+backend-1           | INFO:     172.19.0.4:52822 - "GET /api/demo/replay/02720944-7874-4b42-ac27-818fd7eac926/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/voiceAnswerResponse.json
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/clients/answerVoiceTranscript.ts
+frontend-aligned-1  | Writing src/shared/api/generated/hooks/useStreamVoiceAssistant.ts
+frontend-aligned-1  | Writing src/shared/api/generated/types/DemoLogDetailsActionEnum.ts
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+frontend-aligned-1  | Writing src/shared/api/generated/hooks/useAnswerVoiceTranscript.ts
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/historyMessageRequest.json
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/DemandSelectionActionEnum.ts
+frontend-aligned-1  | Writing src/shared/api/generated/types/DemoCommandRequestRequest.ts
+backend-1           | INFO:     172.19.0.4:52822 - "GET /api/demo/replay/02720944-7874-4b42-ac27-818fd7eac926/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/VoiceAnswerRequestRequest.ts
+backend-1           | INFO:     172.19.0.4:52822 - "GET /api/demo/replay/02720944-7874-4b42-ac27-818fd7eac926/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/voiceAssistantResponse.json
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/HealthUnavailableStatusEnum.ts
+backend-1           | INFO:     172.19.0.4:52822 - "GET /api/demo/replay/02720944-7874-4b42-ac27-818fd7eac926/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/demoLogDetailsActionEnum.json
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/DemoCommandRequestActionEnum.ts
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/VoiceSynthesisRequestRequest.ts
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/demandSelectionActionEnum.json
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/demoCommandRequestRequest.json
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/voiceAnswerRequestRequest.json
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/healthUnavailableStatusEnum.json
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/demoCommandRequestActionEnum.json
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/voiceSynthesisRequestRequest.json
+backend-1           | INFO:     172.19.0.4:52822 - "GET /api/demo/replay/02720944-7874-4b42-ac27-818fd7eac926/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "GET /api/demo/replay/02720944-7874-4b42-ac27-818fd7eac926/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "PUT /api/demo/feed/215c396f-3b23-4257-97f1-6cd60f472ad9/?preference_profile=c34a05fd-4b05-486c-844c-a33379692bc4 HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "GET /api/health/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:37494 - "GET /api/demo/replay/215c396f-3b23-4257-97f1-6cd60f472ad9/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Writing src/shared/api/generated/types/VoiceAssistantResponseStatusEnum.ts
+frontend-aligned-1  | Writing src/shared/api/generated/schemas/voiceAssistantResponseStatusEnum.json
+frontend-aligned-1  | Files written successfully
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "GET /api/demo/replay/215c396f-3b23-4257-97f1-6cd60f472ad9/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+frontend-aligned-1  | ℹ Load summary 
+backend-1           | INFO:     172.19.0.4:52822 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+frontend-aligned-1  | ✓ Generation successfully ./openapi.yaml
+backend-1           | voice_phase request_id=77a44b91-1a0d-4543-ab36-15f896ba3b95 phase=intent_local duration_ms=0
+frontend-aligned-1  | Generation completed
+backend-1           | voice_route request_id=77a44b91-1a0d-4543-ab36-15f896ba3b95 path=draft_passenger
+frontend-aligned-1  | ───────────────────────────
+backend-1           | voice_commit request_id=77a44b91-1a0d-4543-ab36-15f896ba3b95 rules_ms=1 persistence_write_ms=2
+frontend-aligned-1  | Plugins:          4 successful, 4 total
+frontend-aligned-1  | Generated:        99 files in 579ms
+backend-1           | INFO:     172.19.0.4:37494 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+frontend-aligned-1  | Output:           /app/src/shared/api/generated
+frontend-aligned-1  | ───────────────────────────
+frontend-aligned-1  | 
+backend-1           | voice_phase request_id=164bcc97-3b76-44bd-a09d-66d3d573dc2f phase=intent_local duration_ms=0
+backend-1           | voice_route request_id=164bcc97-3b76-44bd-a09d-66d3d573dc2f path=cancel
+frontend-aligned-1  | > dev
+backend-1           | voice_commit request_id=164bcc97-3b76-44bd-a09d-66d3d573dc2f rules_ms=1 persistence_write_ms=2
+backend-1           | INFO:     172.19.0.4:37504 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:37508 - "GET /api/demo/replay/215c396f-3b23-4257-97f1-6cd60f472ad9/ HTTP/1.1" 200 OK
+backend-1           | voice_phase request_id=aefd6f1f-ae29-4b07-8ed4-d09e9067d926 phase=intent_local duration_ms=0
+backend-1           | voice_route request_id=aefd6f1f-ae29-4b07-8ed4-d09e9067d926 path=draft_passenger
+backend-1           | voice_commit request_id=aefd6f1f-ae29-4b07-8ed4-d09e9067d926 rules_ms=1 persistence_write_ms=2
+backend-1           | INFO:     172.19.0.4:37504 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+backend-1           | voice_phase request_id=91fb0cba-087a-49f7-8adb-56a424859c92 phase=intent_local duration_ms=0
+backend-1           | voice_route request_id=91fb0cba-087a-49f7-8adb-56a424859c92 path=confirm
+frontend-aligned-1  | > next dev --hostname 0.0.0.0
+backend-1           | voice_commit request_id=91fb0cba-087a-49f7-8adb-56a424859c92 rules_ms=1 persistence_write_ms=2
+backend-1           | INFO:     172.19.0.4:37504 - "POST /api/demo/command/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:37504 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+frontend-aligned-1  | 
+frontend-aligned-1  | ▲ Next.js 16.4.6 (Turbopack)
+backend-1           | INFO:     172.19.0.4:37504 - "PUT /api/demo/feed/016e7aca-1758-48de-beb6-d0af63a9be63/?preference_profile=c6bb2300-00fa-4340-b659-a2236e617a53 HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:37504 - "GET /api/health/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:37504 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:37504 - "GET /api/demo/replay/016e7aca-1758-48de-beb6-d0af63a9be63/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:37504 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:37504 - "PUT /api/demo/feed/04158110-bebd-4d5f-8ceb-a8a36622ede0/?preference_profile=b72b345c-d405-4ae7-8458-02346821321f HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:37504 - "GET /api/health/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:37504 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+frontend-aligned-1  | - Local:         http://localhost:3000
+backend-1           | INFO:     172.19.0.4:37504 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:37504 - "PUT /api/demo/feed/b1241bfe-f89b-4529-a581-894ad60d01d2/?preference_profile=032bfeb6-aeb9-43d8-91ef-1b9f6b900452 HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:37504 - "GET /api/health/ HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:37504 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+frontend-aligned-1  | - Network:       http://0.0.0.0:3000
+backend-1           | INFO:     172.19.0.4:37504 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+backend-1           | INFO:     172.19.0.4:37504 - "PUT /api/demo/feed/cd7773a7-908e-4006-82e8-ccaa2811a500/?preference_profile=6479bc5f-f048-43de-84b1-ba2dcb8bf060 HTTP/1.1" 200 OK
+backend-1           | INFO:     172.19.0.4:37504 - "GET /api/health/ HTTP/1.1" 200 OK
+frontend-aligned-1  | ✓ Ready in 303ms
+frontend-aligned-1  | ✓ Running next.config.mjs took 18ms
+frontend-aligned-1  | 
+frontend-aligned-1  |  GET / 200 in 509ms (next.js: 160ms, application-code: 349ms)
+frontend-aligned-1  |  GET / 200 in 48ms (next.js: 1.6ms, application-code: 47ms)
+backend-1           | INFO:     172.19.0.4:37504 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+frontend-aligned-1  |  GET / 200 in 56ms (next.js: 2.0ms, application-code: 54ms)
+frontend-aligned-1  |  GET / 200 in 49ms (next.js: 1.6ms, application-code: 47ms)
+frontend-aligned-1  |  GET / 200 in 61ms (next.js: 1.7ms, application-code: 59ms)
+frontend-aligned-1  |  GET / 200 in 53ms (next.js: 1.7ms, application-code: 51ms)
+frontend-aligned-1  |  GET / 200 in 45ms (next.js: 1.8ms, application-code: 43ms)
+frontend-aligned-1  |  GET / 200 in 49ms (next.js: 1.0ms, application-code: 48ms)
+frontend-aligned-1  |  GET / 200 in 56ms (next.js: 1.3ms, application-code: 55ms)
+frontend-aligned-1  |  GET / 200 in 53ms (next.js: 1.1ms, application-code: 52ms)
+frontend-aligned-1  |  GET / 200 in 46ms (next.js: 1.2ms, application-code: 45ms)
+frontend-aligned-1  |  GET /replay/ 200 in 84ms (next.js: 6ms, application-code: 78ms)
+frontend-aligned-1  |  GET /replay/ 200 in 42ms (next.js: 0.9ms, application-code: 41ms)
+frontend-aligned-1  |  GET /replay/ 200 in 40ms (next.js: 1.0ms, application-code: 39ms)
+frontend-aligned-1  |  GET /replay/ 200 in 26ms (next.js: 0.6ms, application-code: 25ms)
+frontend-aligned-1  |  GET / 200 in 53ms (next.js: 1.1ms, application-code: 51ms)
+frontend-aligned-1  |  GET / 200 in 98ms (next.js: 1.2ms, application-code: 97ms)
+frontend-aligned-1  |  GET / 200 in 41ms (next.js: 1.0ms, application-code: 40ms)
+frontend-aligned-1  |  GET / 200 in 45ms (next.js: 2ms, application-code: 43ms)
+frontend-aligned-1  |  GET / 200 in 44ms (next.js: 0.9ms, application-code: 43ms)
+frontend-aligned-1  |  GET /?early_ms=140 200 in 39ms (next.js: 1.4ms, application-code: 38ms)
+frontend-aligned-1  |  GET /?early_ms=200 200 in 44ms (next.js: 0.9ms, application-code: 43ms)
+frontend-aligned-1  |  GET /?early_ms=300 200 in 46ms (next.js: 1.4ms, application-code: 44ms)
+frontend-aligned-1  |  GET / 200 in 55ms (next.js: 1.1ms, application-code: 54ms)
+frontend-aligned-1  |  GET / 200 in 61ms (next.js: 1.8ms, application-code: 59ms)
+frontend-aligned-1  |  GET / 200 in 71ms (next.js: 1.1ms, application-code: 70ms)
+frontend-aligned-1  |  GET / 200 in 53ms (next.js: 0.9ms, application-code: 52ms)
+frontend-aligned-1  |  GET /logs/ 200 in 72ms (next.js: 12ms, application-code: 60ms)
+frontend-aligned-1  |  GET /logs/ 200 in 26ms (next.js: 1.4ms, application-code: 25ms)
+frontend-aligned-1  |  GET /replay/?early_stt=0 200 in 32ms (next.js: 1.3ms, application-code: 31ms)
+frontend-aligned-1  |  GET /logs/ 200 in 30ms (next.js: 0.8ms, application-code: 29ms)
+frontend-aligned-1  |  GET / 200 in 52ms (next.js: 1.0ms, application-code: 51ms)
+frontend-aligned-1  |  GET / 200 in 49ms (next.js: 0.9ms, application-code: 48ms)
+frontend-aligned-1  |  GET / 200 in 52ms (next.js: 0.8ms, application-code: 51ms)
+frontend-aligned-1  |  GET / 200 in 55ms (next.js: 1.4ms, application-code: 54ms)
+frontend-aligned-1  |  GET / 200 in 46ms (next.js: 0.7ms, application-code: 46ms)
+frontend-aligned-1  |  GET / 200 in 51ms (next.js: 0.7ms, application-code: 51ms)
+frontend-aligned-1  |  GET / 200 in 42ms (next.js: 0.7ms, application-code: 41ms)
+frontend-aligned-1  |  GET / 200 in 46ms (next.js: 0.8ms, application-code: 45ms)
+frontend-aligned-1  |  GET / 200 in 46ms (next.js: 0.9ms, application-code: 45ms)
+frontend-aligned-1  |  GET / 200 in 44ms (next.js: 0.8ms, application-code: 43ms)
+frontend-aligned-1  |  GET / 200 in 50ms (next.js: 1.1ms, application-code: 48ms)
+frontend-aligned-1  |  GET / 200 in 45ms (next.js: 1.1ms, application-code: 44ms)
+frontend-aligned-1  |  GET / 200 in 62ms (next.js: 1.1ms, application-code: 61ms)
+frontend-aligned-1  |  GET / 200 in 107ms (next.js: 2ms, application-code: 105ms)
+frontend-aligned-1  |  GET / 200 in 46ms (next.js: 1.3ms, application-code: 45ms)
+frontend-aligned-1  |  GET / 200 in 38ms (next.js: 0.8ms, application-code: 37ms)
+frontend-aligned-1  |  GET / 200 in 42ms (next.js: 0.8ms, application-code: 41ms)
+frontend-aligned-1  |  GET / 200 in 49ms (next.js: 0.8ms, application-code: 48ms)

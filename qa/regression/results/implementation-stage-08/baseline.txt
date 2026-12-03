@@ -1,0 +1,47 @@
+codex/driveassist-baseline
+5621d77eba9d77040fc75b933ac2464c6122de69
+ backend/config/settings.py            |   6 +
+ backend/config/urls.py                |   3 +-
+ backend/voice/demand.py               |  11 +
+ backend/voice/demo_api.py             | 300 +++++++++++++++++------
+ backend/voice/demo_intent.py          |  30 ++-
+ backend/voice/demo_ride.py            |   5 +
+ backend/voice/earnings.py             |   2 +-
+ backend/voice/final_replay.py         |   8 +-
+ backend/voice/history.py              |   8 +-
+ backend/voice/llm_service.py          |   3 +-
+ backend/voice/models.py               |  10 +
+ backend/voice/order_scoring.py        |  21 +-
+ backend/voice/rag/embeddings.py       |   8 +-
+ backend/voice/rag/repository.py       |  18 +-
+ backend/voice/rag/service.py          |  42 ++--
+ backend/voice/rag/test_service.py     |   2 +-
+ backend/voice/rag/test_storage.py     |  29 ++-
+ backend/voice/replay.py               |  15 +-
+ backend/voice/synthesis.py            |   3 +-
+ backend/voice/test_earnings.py        |   6 +-
+ backend/voice/test_harness.py         |  35 ++-
+ backend/voice/test_replay.py          |  33 ++-
+ backend/voice/test_shift_summary.py   |  15 +-
+ backend/voice/test_transcription.py   |  72 +++++-
+ backend/voice/transcription.py        |  18 +-
+ backend/voice/views.py                |  93 ++++++-
+ backend/voice/wake_token.py           |   3 +
+ docs/voice-latency-measurements.md    |  10 +
+ frontend/app/demo-log.ts              |  80 +++++-
+ frontend/app/demo-order.tsx           |  45 ++--
+ frontend/app/driver-chat.tsx          |  24 +-
+ frontend/app/globals.css              |   3 +
+ frontend/app/logs/page.tsx            |  36 +--
+ frontend/app/play-speech.ts           |  33 ++-
+ frontend/app/replay/replay-demo.tsx   |  43 +++-
+ frontend/app/ride-routes.ts           |   4 +-
+ frontend/app/stream-answer.ts         |  16 +-
+ frontend/app/use-reply-speech.ts      |  44 +++-
+ frontend/app/use-voice-input.ts       |  45 +++-
+ frontend/app/voice-recorder.tsx       | 133 +++++++---
+ frontend/app/voice-timing.ts          |  10 +-
+ frontend/tests/demo-log.test.mjs      |  30 ++-
+ frontend/tests/voice-retry.test.mjs   |  11 +
+ frontend/tests/voice-session.test.cjs | 445 ++++++++++++++++++++++++++++++----
+ 44 files changed, 1477 insertions(+), 334 deletions(-)

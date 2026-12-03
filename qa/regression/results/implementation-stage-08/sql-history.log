@@ -1,0 +1,30 @@
+CREATE SCHEMA
+COMMENT
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+COMMENT
+COMMENT
+COMMENT
+COMMENT
+COMMENT
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+INSERT 0 2
+INSERT 0 2
+                                                                                     QUERY PLAN                                                                                     
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using shifts_driver_start_idx on shifts  (cost=0.15..8.17 rows=1 width=26) (actual time=0.071..0.072 rows=1 loops=1)
+   Index Cond: ((driver_id = 32001) AND (shift_start >= '2025-12-01 00:00:00'::timestamp without time zone) AND (shift_start < '2025-12-22 00:00:00'::timestamp without time zone))
+   Buffers: shared hit=5
+ Planning:
+   Buffers: shared hit=14
+ Planning Time: 0.169 ms
+ Execution Time: 0.102 ms
+(7 rows)
+

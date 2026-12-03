@@ -1,0 +1,11 @@
+EXP-01 541/541 full rankings unchanged {'34176': 260, '65266': 167, '70736': 114}
+Independent frames 594 selected 592 mode_comparisons 4158 median_relative_percent 15.27 median_shift_delta 110.87
+ranking_100_median_us before 70.2
+ranking_100_median_us after 74.63
+source_sha256 baseline.py 7feedcc36725bd0c94e663f3f5a2199ff72283c9c81ebee84c821d3da66bcad8
+source_sha256 order_scoring.py 942987dfc4f867f781bb596f595259e2e8c0a14da5b0f5291b998343df88724d
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.028s
+
+OK

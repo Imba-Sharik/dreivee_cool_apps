@@ -1,0 +1,2 @@
+app/demo-order.tsx(289,94): error TS2353: Object literal may only specify known properties, and 'withCredentials' does not exist in type 'Partial<RequestConfig<DemoCommandRequestRequest>> & { client?: Client | undefined; }'.
+app/driver-chat.tsx(72,84): error TS2353: Object literal may only specify known properties, and 'withCredentials' does not exist in type 'Partial<RequestConfig<VoiceAnswerRequestRequest>> & { client?: Client | undefined; }'.

@@ -1,0 +1,181 @@
+TAP version 13
+# (node:12) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///app/app/conversation-end.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /app/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: only explicit requests to end the conversation close the assistant
+ok 1 - only explicit requests to end the conversation close the assistant
+  ---
+  duration_ms: 2.183821
+  type: 'test'
+  ...
+# (node:12) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# Subtest: the farewell recording exists
+ok 2 - the farewell recording exists
+  ---
+  duration_ms: 5.880744
+  type: 'test'
+  ...
+# Subtest: closing can continue when the audio player never completes
+ok 3 - closing can continue when the audio player never completes
+  ---
+  duration_ms: 1.196301
+  type: 'test'
+  ...
+# Subtest: successful farewell playback releases the close immediately
+ok 4 - successful farewell playback releases the close immediately
+  ---
+  duration_ms: 0.186602
+  type: 'test'
+  ...
+# (node:23) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///app/app/demo-log.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /app/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: exports the required seven CSV columns and measures actual spoken replies
+ok 5 - exports the required seven CSV columns and measures actual spoken replies
+  ---
+  duration_ms: 2.817749
+  type: 'test'
+  ...
+# Subtest: speed score uses the case thresholds and the measured median
+ok 6 - speed score uses the case thresholds and the measured median
+  ---
+  duration_ms: 0.196002
+  type: 'test'
+  ...
+# (node:30) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///app/app/early-transcription.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /app/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: WebM uses early recognition by default and the A/B setting accepts only the tested delays
+ok 7 - WebM uses early recognition by default and the A/B setting accepts only the tested delays
+  ---
+  duration_ms: 0.830415
+  type: 'test'
+  ...
+# Subtest: a late reply for the discarded bid cannot replace the corrected bid
+ok 8 - a late reply for the discarded bid cannot replace the corrected bid
+  ---
+  duration_ms: 0.438512
+  type: 'test'
+  ...
+# Subtest: the final turn takes the existing early result exactly once
+ok 9 - the final turn takes the existing early result exactly once
+  ---
+  duration_ms: 0.137997
+  type: 'test'
+  ...
+# Subtest: resumed speech discards the prefix even if the partial result already arrived
+ok 10 - resumed speech discards the prefix even if the partial result already arrived
+  ---
+  duration_ms: 0.252783
+  type: 'test'
+  ...
+# Subtest: an undecodable prefix falls back to recognition of the full recording
+ok 11 - an undecodable prefix falls back to recognition of the full recording
+  ---
+  duration_ms: 0.161704
+  type: 'test'
+  ...
+# Subtest: the shorter silence applies only to a recognized lookup and resets when speech resumes
+ok 12 - the shorter silence applies only to a recognized lookup and resets when speech resumes
+  ---
+  duration_ms: 0.254235
+  type: 'test'
+  ...
+# node:internal/modules/esm/assert:88
+#         throw new ERR_IMPORT_ATTRIBUTE_MISSING(url, 'type', validType);
+#               ^
+# TypeError [ERR_IMPORT_ATTRIBUTE_MISSING]: Module "file:///app/app/shift/data/yakutsk-demo-routes.json" needs an import attribute of "type: json"
+#     at validateAttributes (node:internal/modules/esm/assert:88:15)
+#     at defaultLoadSync (node:internal/modules/esm/load:172:3)
+#     at ModuleLoader.load (node:internal/modules/esm/loader:831:12)
+#     at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:609:31)
+#     at \#createModuleJob (node:internal/modules/esm/loader:640:36)
+#     at \#getJobFromResolveResult (node:internal/modules/esm/loader:353:34)
+#     at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:321:41) {
+#   code: 'ERR_IMPORT_ATTRIBUTE_MISSING'
+# }
+# Node.js v22.23.5
+# Subtest: tests/replay-routes.test.mjs
+not ok 4 - tests/replay-routes.test.mjs
+  ---
+  duration_ms: 116.877551
+  type: 'test'
+  location: '/app/tests/replay-routes.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# (node:44) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///app/app/stream-answer.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /app/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a dropped answer stream is retried with the exact original request ID
+ok 14 - a dropped answer stream is retried with the exact original request ID
+  ---
+  duration_ms: 555.454222
+  type: 'test'
+  ...
+# Subtest: closing the conversation prevents a retry with an unknown outcome
+ok 15 - closing the conversation prevents a retry with an unknown outcome
+  ---
+  duration_ms: 0.573218
+  type: 'test'
+  ...
+# (node:52) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///app/app/wait-cue.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /app/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: model progress is separate from first speech and the final answer
+ok 16 - model progress is separate from first speech and the final answer
+  ---
+  duration_ms: 21.776787
+  type: 'test'
+  ...
+# Subtest: a fast reply or hidden tab suppresses the waiting cue
+ok 17 - a fast reply or hidden tab suppresses the waiting cue
+  ---
+  duration_ms: 0.30104
+  type: 'test'
+  ...
+# (node:60) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///app/app/webm-duration.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /app/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: adds duration to a live WebM header without touching audio bytes
+ok 18 - adds duration to a live WebM header without touching audio bytes
+  ---
+  duration_ms: 4.898239
+  type: 'test'
+  ...
+# Subtest: leaves other formats and incomplete WebM metadata untouched
+ok 19 - leaves other formats and incomplete WebM metadata untouched
+  ---
+  duration_ms: 0.229537
+  type: 'test'
+  ...
+# Subtest: handles the leading Void reservation Chrome emits for microphone recordings
+ok 20 - handles the leading Void reservation Chrome emits for microphone recordings
+  ---
+  duration_ms: 0.261834
+  type: 'test'
+  ...
+# Subtest: replaces Chrome's one-tick duration placeholder in place
+ok 21 - replaces Chrome's one-tick duration placeholder in place
+  ---
+  duration_ms: 0.166543
+  type: 'test'
+  ...
+1..21
+# tests 21
+# suites 0
+# pass 20
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1413.843754

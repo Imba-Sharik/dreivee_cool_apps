@@ -1,0 +1,3 @@
+PASS: relay denied three forbidden CONNECT/HTTP targets; backend has no IPv4 default route
+PASS: guarded transport blocked four wrong destinations; permitted destination exercised with mocks only
+PASS: open exact 15/5/5/5/0/0; used=0; credentials absent

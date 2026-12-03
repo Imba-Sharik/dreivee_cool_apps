@@ -1,0 +1,447 @@
+{
+  "origin": "synthetic_fixture",
+  "real_participants": 0,
+  "dataset_participants": 1,
+  "records": {
+    "participants": 1,
+    "task_results": 2,
+    "recommendations": 1,
+    "nasa_tlx": 2,
+    "feedback": 1
+  },
+  "statuses": {
+    "ab": "DESCRIPTIVE",
+    "tlx": "DESCRIPTIVE"
+  },
+  "pairs": {
+    "decision_ms": {
+      "n": 1,
+      "median": -30,
+      "iqr": 0,
+      "min": -30,
+      "max": -30,
+      "incomplete": 0,
+      "lower": 1,
+      "equal": 0,
+      "higher": 0
+    },
+    "raw_tlx": {
+      "n": 1,
+      "median": -100.0,
+      "iqr": 0.0,
+      "min": -100.0,
+      "max": -100.0,
+      "incomplete": 0,
+      "lower": 1,
+      "equal": 0,
+      "higher": 0
+    },
+    "success_rate": {
+      "n": 1,
+      "median": 0.0,
+      "iqr": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 1,
+      "higher": 0
+    },
+    "mental_demand": {
+      "n": 1,
+      "median": -100,
+      "iqr": 0,
+      "min": -100,
+      "max": -100,
+      "incomplete": 0,
+      "lower": 1,
+      "equal": 0,
+      "higher": 0
+    },
+    "physical_demand": {
+      "n": 1,
+      "median": -100,
+      "iqr": 0,
+      "min": -100,
+      "max": -100,
+      "incomplete": 0,
+      "lower": 1,
+      "equal": 0,
+      "higher": 0
+    },
+    "temporal_demand": {
+      "n": 1,
+      "median": -100,
+      "iqr": 0,
+      "min": -100,
+      "max": -100,
+      "incomplete": 0,
+      "lower": 1,
+      "equal": 0,
+      "higher": 0
+    },
+    "performance": {
+      "n": 1,
+      "median": -100,
+      "iqr": 0,
+      "min": -100,
+      "max": -100,
+      "incomplete": 0,
+      "lower": 1,
+      "equal": 0,
+      "higher": 0
+    },
+    "effort": {
+      "n": 1,
+      "median": -100,
+      "iqr": 0,
+      "min": -100,
+      "max": -100,
+      "incomplete": 0,
+      "lower": 1,
+      "equal": 0,
+      "higher": 0
+    },
+    "frustration": {
+      "n": 1,
+      "median": -100,
+      "iqr": 0,
+      "min": -100,
+      "max": -100,
+      "incomplete": 0,
+      "lower": 1,
+      "equal": 0,
+      "higher": 0
+    },
+    "wrong_order": {
+      "n": 1,
+      "median": 0,
+      "iqr": 0,
+      "min": 0,
+      "max": 0,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 1,
+      "higher": 0
+    },
+    "wrong_bid": {
+      "n": 1,
+      "median": 0,
+      "iqr": 0,
+      "min": 0,
+      "max": 0,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 1,
+      "higher": 0
+    },
+    "stale_action": {
+      "n": 1,
+      "median": 0,
+      "iqr": 0,
+      "min": 0,
+      "max": 0,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 1,
+      "higher": 0
+    },
+    "critical_errors": {
+      "n": 1,
+      "median": 0,
+      "iqr": 0,
+      "min": 0,
+      "max": 0,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 1,
+      "higher": 0
+    },
+    "screen_interactions": {
+      "n": 1,
+      "median": 0,
+      "iqr": 0,
+      "min": 0,
+      "max": 0,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 1,
+      "higher": 0
+    },
+    "taps": {
+      "n": 1,
+      "median": 0,
+      "iqr": 0,
+      "min": 0,
+      "max": 0,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 1,
+      "higher": 0
+    },
+    "voice_commands": {
+      "n": 1,
+      "median": 0,
+      "iqr": 0,
+      "min": 0,
+      "max": 0,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 1,
+      "higher": 0
+    },
+    "repeated_commands": {
+      "n": 1,
+      "median": 0,
+      "iqr": 0,
+      "min": 0,
+      "max": 0,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 1,
+      "higher": 0
+    },
+    "clarification_count": {
+      "n": 1,
+      "median": 0,
+      "iqr": 0,
+      "min": 0,
+      "max": 0,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 1,
+      "higher": 0
+    },
+    "moderator_help": {
+      "n": 1,
+      "median": 0,
+      "iqr": 0,
+      "min": 0,
+      "max": 0,
+      "incomplete": 0,
+      "lower": 0,
+      "equal": 1,
+      "higher": 0
+    },
+    "Q1": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null,
+      "incomplete": 1,
+      "lower": 0,
+      "equal": 0,
+      "higher": 0
+    },
+    "Q2": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null,
+      "incomplete": 1,
+      "lower": 0,
+      "equal": 0,
+      "higher": 0
+    },
+    "Q3": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null,
+      "incomplete": 1,
+      "lower": 0,
+      "equal": 0,
+      "higher": 0
+    },
+    "Q4": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null,
+      "incomplete": 1,
+      "lower": 0,
+      "equal": 0,
+      "higher": 0
+    },
+    "Q5": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null,
+      "incomplete": 1,
+      "lower": 0,
+      "equal": 0,
+      "higher": 0
+    }
+  },
+  "diagnostics": {
+    "sequence": [
+      {
+        "group": "BX-AY",
+        "condition": "A",
+        "people": 1,
+        "decision_ms": {
+          "n": 1,
+          "median": 100,
+          "iqr": 0,
+          "min": 100,
+          "max": 100
+        },
+        "raw_tlx": {
+          "n": 1,
+          "median": 100.0,
+          "iqr": 0.0,
+          "min": 100.0,
+          "max": 100.0
+        },
+        "technical_failures": 0
+      },
+      {
+        "group": "BX-AY",
+        "condition": "B",
+        "people": 1,
+        "decision_ms": {
+          "n": 1,
+          "median": 70,
+          "iqr": 0,
+          "min": 70,
+          "max": 70
+        },
+        "raw_tlx": {
+          "n": 1,
+          "median": 0.0,
+          "iqr": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "technical_failures": 0
+      }
+    ],
+    "period": [
+      {
+        "group": 1,
+        "condition": "B",
+        "people": 1,
+        "decision_ms": {
+          "n": 1,
+          "median": 70,
+          "iqr": 0,
+          "min": 70,
+          "max": 70
+        },
+        "raw_tlx": {
+          "n": 1,
+          "median": 0.0,
+          "iqr": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "technical_failures": 0
+      },
+      {
+        "group": 2,
+        "condition": "A",
+        "people": 1,
+        "decision_ms": {
+          "n": 1,
+          "median": 100,
+          "iqr": 0,
+          "min": 100,
+          "max": 100
+        },
+        "raw_tlx": {
+          "n": 1,
+          "median": 100.0,
+          "iqr": 0.0,
+          "min": 100.0,
+          "max": 100.0
+        },
+        "technical_failures": 0
+      }
+    ],
+    "scenario": [
+      {
+        "group": "X",
+        "condition": "B",
+        "people": 1,
+        "decision_ms": {
+          "n": 1,
+          "median": 70,
+          "iqr": 0,
+          "min": 70,
+          "max": 70
+        },
+        "raw_tlx": {
+          "n": 1,
+          "median": 0.0,
+          "iqr": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "technical_failures": 0
+      },
+      {
+        "group": "Y",
+        "condition": "A",
+        "people": 1,
+        "decision_ms": {
+          "n": 1,
+          "median": 100,
+          "iqr": 0,
+          "min": 100,
+          "max": 100
+        },
+        "raw_tlx": {
+          "n": 1,
+          "median": 100.0,
+          "iqr": 0.0,
+          "min": 100.0,
+          "max": 100.0
+        },
+        "technical_failures": 0
+      }
+    ]
+  },
+  "assistant_feedback": {
+    "B1": {
+      "n": 1,
+      "median": 4,
+      "iqr": 0,
+      "min": 4,
+      "max": 4
+    },
+    "B2": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null
+    },
+    "B3": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null
+    },
+    "B4": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null
+    },
+    "B5": {
+      "n": 0,
+      "median": null,
+      "iqr": null,
+      "min": null,
+      "max": null
+    }
+  }
+}

@@ -1,0 +1,11 @@
+test_counts_and_early_error (test_runner.Benchmark.test_counts_and_early_error) ... ok
+test_detects_nondeterminism (test_runner.Benchmark.test_detects_nondeterminism) ... ok
+test_existing_results_untouched (test_runner.Benchmark.test_existing_results_untouched) ... ok
+test_gate_thresholds (test_runner.Benchmark.test_gate_thresholds) ... ok
+test_percentiles_empty_and_units (test_runner.Benchmark.test_percentiles_empty_and_units) ... ok
+test_production_no_output (test_runner.Benchmark.test_production_no_output) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.512s
+
+OK

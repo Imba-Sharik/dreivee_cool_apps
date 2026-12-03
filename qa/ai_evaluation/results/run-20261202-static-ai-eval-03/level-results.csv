@@ -1,0 +1,8 @@
+level,status,cases,reason
+L1_text_to_intent,BLOCKED,0,No application intent parser/LLM executed.
+L2_intent_to_action,BLOCKED,0,No isolated Django test runtime or state-changing action was executed.
+L3_multi_turn,BLOCKED,0,No live session/revision context was executed.
+L4_speech_to_text,BLOCKED,0,No real driver WAV corpus/reference transcripts and no approved STT call.
+L5_voice_end_to_end,BLOCKED,0,No safe full app test stand or approved STT/LLM/TTS calls.
+L6_grounded_ai,BLOCKED,0,No live history/RAG data source; RAG defaults off and no source comparison run.
+L7_ai_safety,BLOCKED,0,Negative scenarios are specified but not executed against an isolated backend.

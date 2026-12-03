@@ -1,0 +1,13 @@
+backend=0
+security_budget=0
+typescript=0
+frontend=0
+browser=1
+browser_followup=1
+browser_targets=1
+browser_e2e=1
+backend_verified=0
+typescript_verified=0
+browser_verified=1
+browser_complete=1
+browser_ready=1

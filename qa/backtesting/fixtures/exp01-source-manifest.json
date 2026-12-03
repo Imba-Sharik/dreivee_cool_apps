@@ -1,0 +1,56 @@
+{
+  "repository": "NocarDvanSiegfried/dreivee_cool_apps",
+  "commit": "f685f85de6590d63fa95720a8f6fd52aa9e89f9f",
+  "selection": "Three pre-existing EXP-01 samples already tracked on pinned master; fixture copies only, source data unchanged.",
+  "fixtures": [
+    {
+      "path": "backtesting/fixtures/exp01/34176/sample.json",
+      "git_blob_sha": "dbe31d7f0fa053f3dc78b83940c74b3430d75ccb",
+      "reported_size_bytes": 90
+    },
+    {
+      "path": "backtesting/fixtures/exp01/34176/feed_snapshots.csv",
+      "git_blob_sha": "758cc153f3531eeaf9e8142267e9b7858a3ab025",
+      "reported_size_bytes": 60343
+    },
+    {
+      "path": "backtesting/fixtures/exp01/34176/orders.csv",
+      "git_blob_sha": "9d969ac16aed8fc5ce2acb5de4d96b8908b89e18",
+      "reported_size_bytes": 14652
+    },
+    {
+      "path": "backtesting/fixtures/exp01/65266/sample.json",
+      "git_blob_sha": "939b26402777b01ed8ce5b36c936b5e9b6c86e5d",
+      "reported_size_bytes": 90
+    },
+    {
+      "path": "backtesting/fixtures/exp01/65266/feed_snapshots.csv",
+      "git_blob_sha": "a0639eff541447b756b7b88397b7d41855e6a947",
+      "reported_size_bytes": 36588
+    },
+    {
+      "path": "backtesting/fixtures/exp01/65266/orders.csv",
+      "git_blob_sha": "1e9fa4262c7b563a7aab1858842f8fb4d298afa7",
+      "reported_size_bytes": 10258
+    },
+    {
+      "path": "backtesting/fixtures/exp01/70736/sample.json",
+      "git_blob_sha": "ae62985c00059e6d42ab67c30fbc668b6a2ac211",
+      "reported_size_bytes": 90
+    },
+    {
+      "path": "backtesting/fixtures/exp01/70736/feed_snapshots.csv",
+      "git_blob_sha": "0dfeb76263a2d7c60436ab44281a4f440df31722",
+      "reported_size_bytes": 26797
+    },
+    {
+      "path": "backtesting/fixtures/exp01/70736/orders.csv",
+      "git_blob_sha": "24dbe8ab255a3876b088a39fd6303dfcd83caabf",
+      "reported_size_bytes": 16374
+    }
+  ],
+  "source": {
+    "path": "backend/voice/order_scoring.py",
+    "git_blob_sha": "b9cc549af4107ee490624b77ab76a6a6b5945e7b"
+  }
+}

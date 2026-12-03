@@ -1,0 +1,35 @@
+{
+  "progress": [
+    {
+      "windows": 1,
+      "frames": 26,
+      "positions": 185,
+      "bytes": 3985,
+      "peak_rss": 58261504,
+      "wall": 0.35639789999913773,
+      "cpu": 0.390625
+    },
+    {
+      "windows": 4,
+      "frames": 226,
+      "positions": 3079,
+      "bytes": 58046,
+      "peak_rss": 61689856,
+      "wall": 0.39686539999820525,
+      "cpu": 0.4375
+    },
+    {
+      "windows": 10,
+      "frames": 595,
+      "positions": 8140,
+      "bytes": 153651,
+      "peak_rss": 62541824,
+      "wall": 0.4739241999996011,
+      "cpu": 0.515625
+    }
+  ],
+  "wall_s": 1.624129499999981,
+  "cpu_s": 1.625,
+  "peak_rss": 62541824,
+  "projection_bytes": 259191
+}

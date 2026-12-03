@@ -1,0 +1,7 @@
+history/demand 1 1 1 {'slots': 2, 'orders': 20, 'rides': 7, 'zone': '29', 'found': True}
+voice_route request_id=1b98386e-f2c7-436a-aa6c-c88878826319 path=shift_summary
+archive 200/201; private 404/403; current summary За демосмену — 0 рублей, 0 поездок. Без активного заказа в демо — 0 минут. Перед следующим выездом посмотри, где выше спрос.
+bounded candidates 1
+RAG miss ms 18.82 context_revision 1
+RAG hit ms 9.55 context_revision 1
+cache [(120, 488)] peak_process_kib 150072

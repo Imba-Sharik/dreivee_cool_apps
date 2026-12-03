@@ -1,0 +1,11 @@
+case_id,utterance,status,execution_source,reason
+KNOWN-01,Найди выгодный заказ,NOT_RUN,none,Internal example set only; the raw utterances/logs from the historical 10/10 run are not present.
+KNOWN-02,Бери его,NOT_RUN,none,Internal example set only; the raw utterances/logs from the historical 10/10 run are not present.
+KNOWN-03,Возьми второй заказ,NOT_RUN,none,Internal example set only; the raw utterances/logs from the historical 10/10 run are not present.
+KNOWN-04,Предложи 500 рублей,NOT_RUN,none,Internal example set only; the raw utterances/logs from the historical 10/10 run are not present.
+KNOWN-05,"Предложи 500, нет, лучше 550",NOT_RUN,none,Internal example set only; the raw utterances/logs from the historical 10/10 run are not present.
+KNOWN-06,Не бери этот заказ,NOT_RUN,none,Internal example set only; the raw utterances/logs from the historical 10/10 run are not present.
+KNOWN-07,Я на месте,NOT_RUN,none,Internal example set only; the raw utterances/logs from the historical 10/10 run are not present.
+KNOWN-08,Начни поездку,NOT_RUN,none,Internal example set only; the raw utterances/logs from the historical 10/10 run are not present.
+KNOWN-09,Заверши поездку,NOT_RUN,none,Internal example set only; the raw utterances/logs from the historical 10/10 run are not present.
+KNOWN-10,Поставь пять звёзд,NOT_RUN,none,Internal example set only; the raw utterances/logs from the historical 10/10 run are not present.

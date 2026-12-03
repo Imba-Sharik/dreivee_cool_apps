@@ -1,0 +1,23 @@
+{
+  "run_id": "run-20261202-static-ai-eval-03",
+  "runtime": "Node.js v20.19.2",
+  "arch": "x64",
+  "workers": 1,
+  "elapsed_ms": 28.22,
+  "cpu_user_ms": 16,
+  "cpu_system_ms": 31,
+  "peak_sampled_rss_bytes": 44105728,
+  "peak_sampled_rss_mib": 42.063,
+  "sampling_interval_ms": 5,
+  "dataset_input_bytes": 539789,
+  "dataset_input_mib": 0.5148,
+  "golden_cases": 200,
+  "contract_rows_checked": 210,
+  "live_cases": 0,
+  "mock_cases": 0,
+  "unit_fixture_cases": 0,
+  "external_provider_calls": 0,
+  "external_requests": 0,
+  "generated_file_bytes_before_resource_json": 197960,
+  "note": "Runner validates static test contracts and metrics only. Node/V8 resident memory is included; this is not app/model memory."
+}

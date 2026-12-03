@@ -1,0 +1,254 @@
+"use client";
+
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ArrowLeft, Mic, MicOff, SendHorizontal, X } from "lucide-react";
+import { answerVoiceTranscript } from "@/shared/api/generated/clients/answerVoiceTranscript";
+import { streamAnswer, VoiceConnectionLost } from "./stream-answer";
+import type { VoiceTiming } from "./voice-timing";
+import { arrivalCommand, type Ride } from "./demo-order";
+import { AssistantAvatar, type AvatarState } from "./assistant-avatar";
+
+type Turn = {
+  question: string;
+  sentAt: number;
+  notice?: string;
+  failed?: boolean;
+  reply?: string;
+  speech?: string;
+  clipUrl?: string;
+  repliedAt?: number;
+};
+
+const clock = new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit" });
+const date = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric" });
+const betweenOrders = ["Включи автоотклик", "Какой заказ лучше?", "Где выше спрос?", "Сколько я заработал?", "Подведи итоги смены", "Какие события сегодня?"];
+const pickupQuestion = "Куда подавать машину?";
+
+function ChatMessage({ driver = false, text, time }: { driver?: boolean; text: string; time?: number }) {
+  return <p className={driver ? "phone-message from-driver" : "phone-message"}>
+    <span className="sr-only">{driver ? "Вы" : "Помощник"}: </span>{text}
+    {time !== undefined && <time dateTime={new Date(time).toISOString()}>{clock.format(time)}</time>}
+  </p>;
+}
+
+export function useConversation(ride: Ride, apiOrigin: string, session: { current: number },
+  active: boolean, play: (text: string, remainder?: Promise<string>, timing?: VoiceTiming, clipUrl?: string) => void,
+  stop: () => void, waitingCue: (timing?: VoiceTiming) => (() => void) | undefined,
+  endConversation: (timing?: VoiceTiming) => Promise<void>,
+  setSmartStatus: (enabled: boolean, state?: { work_state?: Ride["workState"]; stage: Ride["stage"] }, answer?: string) => void) {
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const pending = useRef(false);
+  async function send(text: string, capturedContext = ride.context(), timing?: VoiceTiming) {
+    const question = text.trim();
+    if (!question || pending.current) return timing?.finish("cancelled");
+    pending.current = true;
+    const voiceSession = session.current;
+    const sentAt = Date.now();
+    const history = turns.filter(turn => turn.question && turn.reply && !turn.failed).slice(-50).flatMap(turn => [
+      { role: "user" as const, content: turn.question },
+      { role: "assistant" as const, content: turn.reply! },
+    ]);
+    setTurns(previous => [...previous, { question, sentAt }]);
+    let reply = "Не удалось получить ответ помощника. Попробуйте ещё раз.";
+    let speech: string | undefined;
+    let clipUrl: string | undefined;
+    let shouldEnd = false;
+    let prefix = "";
+    let finishSpeech: ((text: string) => void) | undefined;
+    let cancelCue: (() => void) | undefined;
+    const voiceActive = () => active && session.current === voiceSession;
+    try {
+      const demo = await capturedContext;
+      const payload = { transcript: question, demo: timing ? { ...demo, request_id: timing.requestId } : demo, history };
+      const result = voiceActive() ? await streamAnswer(apiOrigin, payload, phrase => {
+        if (!voiceActive() || prefix || !phrase) return;
+        cancelCue?.();
+        prefix = phrase;
+        timing?.answerReady();
+        const remainder = new Promise<string>(resolve => { finishSpeech = resolve; });
+        play(phrase, remainder, timing);
+      }, () => {
+        if (voiceActive() && !prefix && !cancelCue) cancelCue = waitingCue(timing);
+      }, voiceActive) : await answerVoiceTranscript(payload, { baseURL: apiOrigin });
+      timing?.answerReady();
+      if (result.state) ride.sync(result.state);
+      if (session.current === voiceSession && result.smart_enabled !== undefined) {
+        setSmartStatus(result.smart_enabled, result.state, result.answer);
+      }
+      if (result.log_details) timing?.log.details(result.log_details);
+      if (result.status === "ok" && result.answer.trim()) {
+        reply = result.answer;
+        speech = result.tts_text?.trim() || reply;
+        clipUrl = result.audio_url;
+        shouldEnd = result.end_conversation === true;
+      }
+    } catch (error) {
+      if (error instanceof VoiceConnectionLost) {
+        reply = "Связь прервалась. Не удалось проверить статус команды.";
+      }
+    } finally {
+      cancelCue?.();
+      pending.current = false;
+    }
+    setTurns(previous => previous.map(turn => turn.reply === undefined && turn.sentAt === sentAt
+      ? { ...turn, reply, speech, clipUrl, failed: !speech, repliedAt: Date.now() } : turn));
+    if (shouldEnd && voiceActive()) {
+      finishSpeech?.("");
+      void endConversation(timing);
+      return;
+    }
+    const matches = speech?.startsWith(prefix);
+    finishSpeech?.(matches ? speech!.slice(prefix.length).trim() : "");
+    if (voiceActive()) {
+      if (prefix && !matches) stop();
+      if (speech && (!prefix || !matches)) play(speech, undefined, timing, clipUrl);
+    }
+    if (!voiceActive() || !speech) timing?.finish(voiceActive() ? "answer_error" : "cancelled");
+  }
+  function announce(text: string, speech = text, clipUrl?: string) {
+    const now = Date.now();
+    setTurns(previous => [...previous, { question: "", sentAt: now, reply: text, speech, clipUrl, repliedAt: now }]);
+  }
+  return { turns, send, announce, stage: ride.stage, notified: ride.notified, draftMessage: ride.draft };
+}
+
+export type VoiceView = "voice" | "transcript" | "chat";
+
+type Conversation = ReturnType<typeof useConversation>;
+type DriverChatProps = Pick<Conversation, "turns" | "send" | "stage" | "notified" | "draftMessage"> & {
+  play: (text: string, clipUrl?: string) => void;
+  backToOrders: () => void;
+  avatarState: AvatarState;
+  view: VoiceView;
+  changeView: (next: VoiceView) => void;
+  muted: boolean;
+  toggleMic: () => void;
+  connected: boolean;
+  manual: boolean;
+  finishPhrase: () => void;
+  transcribing: boolean;
+  recordingError: string;
+  speaking: boolean;
+  voiceStatus: string;
+  speechError: string;
+  earningsControl: ReactNode;
+};
+
+export function DriverChat({ turns, send, play, stage, notified, draftMessage, backToOrders, avatarState,
+  view, changeView, muted, toggleMic, connected, manual,
+  finishPhrase, transcribing, recordingError, speaking, voiceStatus, speechError, earningsControl }: DriverChatProps) {
+  const showChat = view !== "voice";
+  const active = view !== "chat";
+  const suggestions = draftMessage?.text ? ["Отправь", "Отмена"] :
+    stage === "completed" ? ["Пять звёзд", "Пропусти оценку"] :
+    stage === "trip" ? ["Куда ехать?", "Заверши поездку"] :
+    stage === "pickup" || stage === "waiting" ? (notified ? [pickupQuestion] : [pickupQuestion, arrivalCommand]) : betweenOrders;
+  const [draft, setDraft] = useState("");
+  const history = useRef<HTMLDivElement>(null);
+  const orbSlot = useRef<HTMLSpanElement>(null);
+  const previousOrb = useRef<DOMRect | undefined>(undefined);
+  const modeButton = useRef<HTMLButtonElement>(null);
+
+  function navigate(next: VoiceView) {
+    previousOrb.current = orbSlot.current?.getBoundingClientRect();
+    changeView(next);
+  }
+
+  function switchMode() {
+    navigate(showChat ? "voice" : "transcript");
+  }
+
+  useLayoutEffect(() => {
+    const from = previousOrb.current;
+    previousOrb.current = undefined;
+    const slot = orbSlot.current;
+    if (!from || !slot) return;
+    modeButton.current?.focus({ preventScroll: true });
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const to = slot.getBoundingClientRect();
+    if (!to.width || !from.width) return;
+    const dx = from.x + from.width / 2 - to.x - to.width / 2;
+    const dy = from.y + from.height / 2 - to.y - to.height / 2;
+    const motion = slot.animate([
+      { transform: `translate(${dx}px, ${dy}px) scale(${from.width / to.width})` },
+      { transform: "none" },
+    ], { duration: 480, easing: "cubic-bezier(.32,0,.16,1)" });
+    return () => motion.cancel();
+  }, [view]);
+
+  useEffect(() => {
+    if (history.current) history.current.scrollTop = history.current.scrollHeight;
+  }, [turns, showChat]);
+
+  const last = turns.at(-1);
+  const processing = transcribing || Boolean(last && !last.reply);
+  const caption = recordingError || (transcribing ? "" : last?.reply ?? last?.question ??
+    (muted ? "Можно написать сообщение." : connected ? "Можно говорить или писать." : "Разрешите доступ к микрофону."));
+  const micLabel = muted ? "Включить микрофон" : "Выключить микрофон";
+  const micButton = <button type="button" className="mic-toggle" aria-label={micLabel} title={micLabel}
+    aria-pressed={!muted} onClick={toggleMic}>
+    {muted ? <MicOff size={18} /> : <Mic size={18} />}
+  </button>;
+  const exitButton = <button type="button" className="voice-exit" aria-label="Завершить голосовой режим"
+    title="Завершить голосовой режим" onClick={() => navigate("chat")}>
+    <X size={20} />
+  </button>;
+
+  return (
+    <section className="driver-phone" aria-labelledby="chat-title">
+      <header className="phone-header">
+        {showChat && <button className="ride-back" type="button" aria-label="К карте заказов" onClick={backToOrders}><ArrowLeft size={18} /></button>}
+        {showChat && <button ref={modeButton} type="button" className="orb-return"
+          aria-label={active ? "Вернуться к разговору" : "Начать голосовой разговор"}
+          title={active ? "Вернуться к разговору" : "Начать голосовой разговор"} onClick={switchMode}>
+          <span ref={orbSlot} className="orb-slot"><AssistantAvatar state={avatarState} /></span>
+        </button>}
+        <div>
+          <h2 id="chat-title">{showChat ? "Drive Assistant" : "Голосовой режим"}</h2>
+          <p>Помощник водителя{view === "transcript" && <> · <span role="status">{voiceStatus}</span></>}</p>
+        </div>
+        {earningsControl}
+      </header>
+      {showChat ? <>
+      <div ref={history} className="phone-history" role="log" aria-label="История диалога" tabIndex={0}>
+        {turns.length === 0 && <p className="passenger-empty">Спросите о смене или включите голосовой режим.</p>}
+        {turns.map(({ question, sentAt, reply, speech, clipUrl, repliedAt, notice }, index) => <div className="phone-turn" key={index}>
+          {(index === 0 || date.format(sentAt) !== date.format(turns[index - 1].sentAt)) &&
+            <p className="phone-date">{date.format(sentAt)}</p>}
+          {question && <ChatMessage driver text={question} time={sentAt} />}
+          <ChatMessage text={reply ?? "Готовлю ответ…"} time={repliedAt} />
+          {speech && <button type="button" className="text-xs underline" onClick={() => play(speech, clipUrl)}>Прослушать ответ</button>}
+          {notice && <p className="phone-notice" role="status">{notice}</p>}
+        </div>)}
+        {recordingError && <p className="phone-notice" role="alert">{recordingError}</p>}
+      </div>
+      <div className="phone-suggestions" role="group" aria-label="Быстрые вопросы">
+        {suggestions.map(question => <button type="button" key={question} onClick={() => send(question)}>{question}</button>)}
+      </div>
+      </> : <>
+        <div className="phone-voice" data-processing={processing} data-speaking={speaking}>
+          <button ref={modeButton} type="button" className="orb-open" aria-label="Перейти в переписку" title="Перейти в переписку" onClick={switchMode}>
+            <span ref={orbSlot} className="orb-slot"><AssistantAvatar state={avatarState} large /></span>
+          </button>
+          <div className="phone-caption" role="status" aria-atomic="true">
+            <h3>{voiceStatus}</h3><p>{caption}</p>
+          </div>
+        </div>
+      </>}
+      {manual && <button type="button" onClick={finishPhrase}>Отправить запись</button>}
+      <form className="phone-compose" onSubmit={event => {
+        event.preventDefault();
+        if (!draft.trim() || processing) return;
+        send(draft);
+        setDraft("");
+      }}>
+        <input maxLength={2000} aria-label="Сообщение водителя" placeholder="Введите сообщение" value={draft}
+          onChange={event => setDraft(event.target.value)} />
+        {draft.trim() && <button type="submit" aria-label="Отправить"><SendHorizontal size={18} /></button>}
+        {active && micButton}
+        {active && exitButton}
+      </form>
+      {speechError && <p className="phone-notice" role="status">{speechError}</p>}
+    </section>
+  );
+}

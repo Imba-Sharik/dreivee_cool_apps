@@ -1,0 +1,2 @@
+participant_id,condition,scenario_id,recommendation_id,preference_match,disposition,rejection_reason
+S01,B,X,synthetic-rec,yes,accepted,

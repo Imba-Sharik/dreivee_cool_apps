@@ -1,0 +1,6 @@
+check=0
+migrate=0
+backend=127
+typescript=0
+frontend=0
+browser=1

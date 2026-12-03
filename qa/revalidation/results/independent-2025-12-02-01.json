@@ -1,0 +1,116 @@
+{
+  "run_id": "independent-2025-12-02-01",
+  "status": "PASS",
+  "sample_selection": {
+    "date": "2025-12-02",
+    "seed": 20261202,
+    "method": "seeded draw among indexed shifts on the date with >=10 minutes; EXP-01 IDs excluded",
+    "eligible_shifts": 1545,
+    "selected_shift_id": "17406",
+    "shift_start": "2025-12-02 08:20:49",
+    "sample_end_exclusive": "2025-12-02 08:30:49",
+    "independent_of_exp01": true
+  },
+  "inputs": {
+    "feed_file": "data/processed/feed_snapshots/2025-12-02.parquet",
+    "feed_rows_read": 9,
+    "feed_reader_stats": {
+      "strategy": "shift_window",
+      "candidates": 32,
+      "groups_read": 1,
+      "files_touched": 1,
+      "files_open": 1
+    },
+    "order_lookup": {
+      "orders_file_bytes": 100769658,
+      "rows_scanned": 77253,
+      "target_ids": 35,
+      "matching_rows": 35,
+      "elapsed_ms": 65.487,
+      "projected_columns": [
+        "order_id",
+        "created_ts",
+        "passenger_price",
+        "recommended_price",
+        "trip_duration_s"
+      ],
+      "outcome_columns_accessed": []
+    },
+    "order_ids_in_sample_feed": 35,
+    "events_with_two_or_more_valid_candidates": 9,
+    "candidate_positions_used": 143,
+    "data_issues": {
+      "raw_frames": 9
+    }
+  },
+  "original_python_vs_js_port": {
+    "top_choice_matches": 9,
+    "eligible_event_count": 9,
+    "full_ranking_matches": 9,
+    "rank_positions_compared": 143,
+    "price_and_hourly_tolerance": "price exact; hourly <= 1e-9"
+  },
+  "strategy_comparison": {
+    "metrics_are_potential_gross_proxy_not_actual_income": true,
+    "strategies": {
+      "A": {
+        "recommendations": 9,
+        "abstentions": 0,
+        "mean_potential_gross_rub_per_hour": 1282.4746,
+        "median_potential_gross_rub_per_hour": 1470
+      },
+      "B": {
+        "recommendations": 9,
+        "abstentions": 0,
+        "mean_potential_gross_rub_per_hour": 1154.2464,
+        "median_potential_gross_rub_per_hour": 1095.6522
+      },
+      "C": {
+        "recommendations": 9,
+        "abstentions": 0,
+        "mean_potential_gross_rub_per_hour": 1618.0952,
+        "median_potential_gross_rub_per_hour": 1585.7143
+      },
+      "D": {
+        "recommendations": 9,
+        "abstentions": 0,
+        "mean_potential_gross_rub_per_hour": 1618.0952,
+        "median_potential_gross_rub_per_hour": 1585.7143
+      },
+      "E": {
+        "recommendations": 9,
+        "abstentions": 0,
+        "mean_potential_gross_rub_per_hour": 1618.0952,
+        "median_potential_gross_rub_per_hour": 1585.7143
+      }
+    },
+    "pairwise_changed_decisions": {
+      "A-B": 9,
+      "B-C": 9,
+      "B-D": 9,
+      "B-E": 9,
+      "A-C": 8,
+      "A-D": 8,
+      "A-E": 8
+    }
+  },
+  "leakage_controls": {
+    "decision_window_only": true,
+    "future_created_candidates_removed": 0,
+    "outcome_columns_accessed": [],
+    "historical_labels_available": false,
+    "limitations": [
+      "One shift and one 10-minute window; no independent human labels.",
+      "No precision/recall/F1 or driver acceptance claims.",
+      "Parquet feed and orders.csv were read-only; only aggregate result was persisted."
+    ]
+  },
+  "input_projection_sha256": "d7d05c9ed8efee0ca0a74eb64b2d17ddbb2caea57f803683684e583cabc81467",
+  "elapsed_ms": 489.811,
+  "cpu_ms": 281.25,
+  "working_set_bytes": 51732480,
+  "peak_working_set_bytes": 57364480,
+  "peak_working_set_mib": 54.707,
+  "external_requests": 0,
+  "workers": 1
+}

@@ -1,0 +1,12 @@
+
+Name                                                           Count
+----                                                           -----
+GET /api/demo/replay/ 200                                          5
+GET /api/demo/replay/1c5a680a-cdc1-4e17-abac-7697cec9c956/ 200   168
+GET /api/demo/replay/ff19907e-9f86-47f0-801a-ea5494a7dd4f/ 200    60
+POST /api/demo/replay/final/ 201                                   2
+POST /api/voice/timing/ 204                                        7
+POST /api/voice/transcribe/ 503                                    7
+POST /api/voice/warmup/ 204                                        8
+
+

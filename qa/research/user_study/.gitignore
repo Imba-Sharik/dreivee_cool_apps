@@ -1,0 +1,4 @@
+results/real_observations/*
+!results/real_observations/pilot-empty-01/
+private/
+__pycache__/

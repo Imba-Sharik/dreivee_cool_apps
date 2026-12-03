@@ -1,0 +1,4 @@
+missing index rejected OperationalError
+missing parquet rejected; no full scan
+reader reopens after bounded recovery delay
+Redis unavailable: lexical fallback, temporal guard preserved

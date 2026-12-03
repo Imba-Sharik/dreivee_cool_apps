@@ -1,0 +1,5 @@
+component,limit,observed,scope
+STT,5,0,External attempts including warmup and errors
+LLM,5,0,External attempts including streaming and warmup
+TTS,5,0,External attempts including warmup and errors
+TOTAL,15,0,QA backend on internal network with blank provider credentials

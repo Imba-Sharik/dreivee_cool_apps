@@ -1,0 +1,2 @@
+{"stage": "offer", "revision": 3, "order": null, "price": 0, "completed_fares": {}, "earnings": {"city_only": false, "work_area": null, "home_direction": null, "enabled": false, "configuring": false, "suggested_fare": null, "min_fare": null, "max_pickup": null, "max_pickup_m": null, "offer": null}, "feed_ids": ["401", "405"], "replay_ended": false}
+manual_stt_uploads 3

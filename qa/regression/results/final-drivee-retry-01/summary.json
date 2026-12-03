@@ -1,0 +1,14 @@
+{
+  "suites": 1,
+  "missing": {},
+  "suite_statuses": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOCKED": 0,
+    "NOT_RUN": 0
+  },
+  "test_executions": 16,
+  "passed": 16,
+  "failed": 0,
+  "not_applicable": 0
+}

@@ -1,0 +1,10 @@
+Found 8 test(s).
+Creating test database for alias 'default'...
+System check identified no issues (0 silenced).
+used=0 total=5 attempts={} closed=True
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.268s
+
+OK
+Destroying test database for alias 'default'...

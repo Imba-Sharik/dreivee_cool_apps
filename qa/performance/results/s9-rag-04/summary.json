@@ -1,0 +1,12 @@
+{
+  "experiment": "rag",
+  "gate": "within_budget",
+  "operations": 221,
+  "errors": 0,
+  "final_minus_warm_ws": 40960,
+  "documents": 16,
+  "input_bytes": 6403,
+  "embedding_dimensions": null,
+  "candidate_limit": 10,
+  "result_limit": 5
+}

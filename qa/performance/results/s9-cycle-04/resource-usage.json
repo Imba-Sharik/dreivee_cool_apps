@@ -1,0 +1,10 @@
+{
+  "wall_ns": 469918200,
+  "cpu_user_s": 0.171875,
+  "cpu_system_s": 0.25,
+  "initial_ws": 25214976,
+  "warm_ws": 51855360,
+  "final_ws": 51986432,
+  "peak_ws": 60235776,
+  "output_bytes": 4042
+}

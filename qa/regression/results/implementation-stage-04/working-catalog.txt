@@ -1,0 +1,8 @@
+BEGIN
+zone_a|smallint|NO
+zone_b|smallint|NO
+distance_km|numeric|NO
+shifts_driver_start_idx
+shifts_pkey
+zone_demand_pkey
+ROLLBACK

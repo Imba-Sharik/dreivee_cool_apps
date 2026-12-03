@@ -1,0 +1,2 @@
+snapshot_ms 4.27 sql_total 5 requests 5
+TC-F10 PASS: one offer, stable revision 1

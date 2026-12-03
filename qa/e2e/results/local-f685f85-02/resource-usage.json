@@ -1,0 +1,7 @@
+{
+  "requests": 5,
+  "cpu_s": 0.512423641,
+  "wall_s": 1.123094392,
+  "peak_rss_kib": 103096,
+  "provider_calls": 0
+}

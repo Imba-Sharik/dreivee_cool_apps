@@ -1,0 +1,15 @@
+6fae1b1 fix(voice): release mobile microphone for spoken replies
+4554b7d Merge remote-tracking branch 'origin/master'
+6ebbce9 feat(voice): cache speech in Redis and guide drivers through trip stages
+6c009c7 ci: publish verified images directly to GHCR
+f7e2021 feat(voice): prioritize driver wellbeing over order advice
+72b7ed5 fix: hide the demo footer on mobile
+1addbd3 perf: shorten smart order voice recommendations
+53fe6e6 fix: enforce smart notification expiry for voice recommendations and bids
+7504a92 fix: restore voice capture after post-trip advice
+6a849e3 feat: verify driver voice and guard order commands in noisy cabins
+f728234 feat: use CSV shift zones for demand and on-route orders
+187af03 feat: add shift break reminders and post-dropoff relocation advice
+73ae372 feat: unify district drive offers and document the driver flow
+6eb8394 test: match earnings tool fixtures to driver preference schema
+bc8f24c feat: align driver trip stages, voice commands and road routes

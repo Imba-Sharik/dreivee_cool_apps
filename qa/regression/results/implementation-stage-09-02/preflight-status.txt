@@ -1,0 +1,7 @@
+Stage 9.2 preflight, 2026-12-03 Asia/Yakutsk.
+374 candidate file hashes matched. Six runtime hashes matched.
+QA health through proxy 200. Migrations 0006 and 0007 applied.
+Relay reachable locally. Forbidden CONNECT rejected before DNS.
+The participant reported not ready. QA services stopped.
+No credentials connected. No budget or final Replay session created.
+No external calls. No voice evidence or export in this run.

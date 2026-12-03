@@ -1,0 +1,2 @@
+Single Replay, 401 and 405, offer, auto-reply disabled. STT ready=true, manual=true; wake unavailable.
+used=0 total=15 limits={'llm': 5, 'stt': 5, 'tts': 5, 'warmup': 0, 'embeddings': 0} attempts={} closed=False

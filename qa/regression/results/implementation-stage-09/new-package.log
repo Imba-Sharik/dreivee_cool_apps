@@ -1,0 +1,5 @@
+page.waitForResponse: Timeout 15000ms exceeded while waiting for event "response"
+    at C:\Users\admin\Desktop\проекты\dreivee_cool_apps\qa\regression\results\implementation-stage-09\replay-new-package.cjs:21:12 {
+  log: [],
+  name: 'TimeoutError'
+}

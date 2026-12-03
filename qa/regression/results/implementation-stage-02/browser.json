@@ -1,0 +1,91 @@
+{
+  "secBrowser": {
+    "upload": 201,
+    "visible": [
+      "401",
+      "402",
+      "403"
+    ],
+    "own": 200,
+    "other": 404,
+    "voice": true
+  },
+  "secBrowserFinal": {
+    "upload": 201,
+    "visible": [
+      "401",
+      "402",
+      "403"
+    ],
+    "turns": [
+      {
+        "action": "accept",
+        "stage": "offer",
+        "revision": 1,
+        "fares": {}
+      },
+      {
+        "action": "earnings_step",
+        "stage": "pickup",
+        "revision": 2,
+        "fares": {}
+      },
+      {
+        "action": "arrive",
+        "stage": "waiting",
+        "revision": 3,
+        "fares": {}
+      },
+      {
+        "action": "start",
+        "stage": "trip",
+        "revision": 4,
+        "fares": {}
+      },
+      {
+        "action": "finish",
+        "stage": "completed",
+        "revision": 5,
+        "fares": {
+          "401": 500
+        }
+      },
+      {
+        "action": "skip_rating",
+        "stage": "offer",
+        "revision": 6,
+        "fares": {
+          "401": 500
+        }
+      },
+      {
+        "action": "finish",
+        "stage": "offer",
+        "revision": 6,
+        "fares": {
+          "401": 500
+        }
+      }
+    ],
+    "repeat": {
+      "status": 200,
+      "revision": 6,
+      "fares": {
+        "401": 500
+      }
+    },
+    "restored": true,
+    "own": {
+      "status": 200,
+      "fares": {
+        "401": 500
+      }
+    },
+    "access": {
+      "created": 201,
+      "other": 404,
+      "command": 404,
+      "own": 200
+    }
+  }
+}

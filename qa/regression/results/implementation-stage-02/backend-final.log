@@ -1,0 +1,319 @@
+Creating test database for alias 'default'...
+Found 147 test(s).
+System check identified no issues (0 silenced).
+.............voice_route request_id=33e906b9-0140-4205-a603-e1fd9e195de6 path=bid
+voice_route request_id=98a08ad3-001b-421e-be0a-c0c07f114188 path=bid
+.voice_route request_id=25aa90aa-c27d-4b0f-92ba-569136245d31 path=bid
+voice_route request_id=ac99b686-4713-4e94-89c9-fc27f3d9e715 path=arrive
+..voice_route request_id=fe577b3b-6b56-4af3-9afb-ee123d924e31 path=bid
+voice_route request_id=6fef8deb-0de3-4bda-98bc-ea91eac4dfda path=demand_cancel_route
+.voice_route request_id=89ede92e-563f-40dd-a6f5-23746c698483 path=demand_events
+voice_route request_id=a276d48c-67be-49cd-abd9-a4952580f83b path=demand_depart
+voice_route request_id=f5d20e6e-7bbf-477a-bbd3-2e4c7e7351c2 path=demand_events
+voice_route request_id=f799aed3-fa55-4485-ad0e-4e606c0d577b path=demand_depart
+voice_route request_id=66a4d4a6-6542-4f95-af75-9b1b7457fb61 path=demand_events
+..voice_route request_id=4afa429b-960f-4bfc-a9bb-b05af59efe3d path=demand_events
+voice_route request_id=cbb758cc-0106-4a46-a23c-300929808509 path=demand_depart
+.voice_route request_id=66809df0-72a7-4547-a4fb-5f3a34c705d2 path=demand_events
+voice_route request_id=0cb67d23-4081-489e-be05-65944063c931 path=demand_events
+.voice_route request_id=29d544f6-6af5-4bc9-8785-30d0b507c7f1 path=demand_forecast
+voice_route request_id=725e1a64-fd9e-49da-92a1-8899f4d350ed path=demand_forecast
+voice_route request_id=ddef4c56-958f-48c9-8769-9e14e4823659 path=demand_show
+voice_route request_id=30b098e4-dc93-4678-9c5e-dd05aa206bb7 path=demand_depart
+.voice_route request_id=62c27fed-f636-4605-84d0-2e193a322f70 path=demand_forecast
+voice_route request_id=7e5d9812-544e-4268-9e3d-58f46404d0c5 path=demand_depart
+.voice_route request_id=16e7ff3d-e60c-49c0-a81e-47be491b606e path=demand_depart
+voice_route request_id=40189171-b4fc-4926-a49b-d60506964649 path=demand_show
+voice_route request_id=12be9b1b-8c33-4405-9d84-7100083e5a87 path=demand_depart
+voice_route request_id=d59a8606-3894-45af-9c90-c71fe5dc20d3 path=destination
+.voice_route request_id=a0a06db5-13c1-4515-b5f0-88ea839b1248 path=demand_plan
+voice_route request_id=e00c5a87-0c03-445b-ad73-8b44d23f6999 path=demand_plan
+voice_route request_id=aa17c6f7-eaa2-4fe8-a751-84d2fe21c7d6 path=demand_plan
+voice_route request_id=30063f79-6e4f-4702-8ebc-744ffed2b653 path=demand_depart
+.voice_route request_id=aa002301-2cd9-4cca-9b4f-bd85b66515ce path=demand_show
+voice_route request_id=6a283c4a-a791-4d77-8ce8-3fe8752a0553 path=demand_depart
+voice_route request_id=1b63c08f-ca58-4c51-8b64-f4ecf9559822 path=decline
+voice_route request_id=c1748852-3af4-4bbe-8900-04c6df3e742f path=decline
+voice_route request_id=c805d470-75c8-45bc-a2d4-8f97aefedc8f path=demand_cancel_route
+.voice_route request_id=e2a2d8f9-938a-460c-88b9-fa2bf7ed97e8 path=demand_show
+voice_route request_id=77cfd90e-51cf-4431-ac64-2754436c0759 path=demand_plan
+voice_route request_id=3bdf7471-6728-48dc-ad8e-22870c0da4a1 path=demand_depart
+voice_route request_id=1cf151bb-759d-4693-ad4f-ea93157f08ed path=demand_plan
+.voice_route request_id=1be9a5f0-87e9-4eb0-a40f-169f7ee38f5d path=accept
+voice_route request_id=58354fb3-dc0e-4b7d-9444-44b1b0ed9204 path=demand_cancel_route
+.voice_route request_id=1651a5ad-eb3e-4bee-8930-00c0e2a5985f path=demand_plan
+voice_route request_id=bfa462f6-f67c-4a58-bf52-005317695598 path=demand_events
+voice_route request_id=fbbf904b-0bc2-42e8-9a20-65c03483743b path=demand_depart
+.voice_route request_id=6f5fa344-cb3e-447c-813e-3dbf0ab435d6 path=earnings_configure
+voice_route request_id=dbff0d39-5072-49a8-94cf-ca8d8f24b09e path=earnings_stop
+.voice_route request_id=6ef68973-6706-49ad-9e2d-c3c21eb244bd path=earnings_configure
+voice_route request_id=2fb4085b-5b36-45b8-b53d-e5e9dbd78ccc path=recommend
+voice_route request_id=bb764775-03a0-4c88-9116-5acb742b526f path=earnings_configure
+.voice_route request_id=be083f06-a0d6-4dbd-9e3d-66bae289e298 path=earnings_configure
+voice_route request_id=b1c4dec1-bfbe-4128-bc41-bcb871d6e065 path=earnings_configure
+voice_route request_id=ffcb7296-2a31-4ae8-b7e9-bdf3b1291340 path=earnings_configure
+.voice_route request_id=22f6bbaf-ade0-41a0-ab01-d2292b50dafc path=earnings_configure
+voice_route request_id=f6d22809-05d8-4245-a235-a0bc5eabcca6 path=earnings_configure
+.voice_route request_id=5ecd6dc0-8ddc-4fd2-a447-0e3db855befa path=earnings_configure
+.voice_route request_id=bb1a36b6-6d67-40b0-9f64-951391bd85cf path=earnings_configure
+voice_route request_id=885a9295-bd89-4b08-995e-7d7ee54d3757 path=earnings_configure
+.voice_route request_id=4b27fa67-03cd-4747-8c36-9a05ceaa590f path=earnings_configure
+.voice_route request_id=ab1e79d3-c847-4d0b-90ee-82d7be395c72 path=earnings_configure
+voice_route request_id=99cf9954-7af1-4544-9cb8-d0dba92fe737 path=earnings_configure
+voice_route request_id=8bf66bf9-3f4b-4591-8cf5-604a0c45811e path=earnings_configure
+.voice_route request_id=2f0904a7-ac92-4af0-889a-528185ca5b22 path=earnings_configure
+voice_route request_id=823ba7c2-c279-4ba7-96e6-ad62f15a61e5 path=earnings_configure
+.voice_route request_id=f2e52d94-98fa-4951-bac0-877ce9f0caf9 path=earnings_configure
+voice_route request_id=762cbf9e-57a6-49cf-9cdb-176a9099a2dd path=earnings_configure
+voice_route request_id=3a63a050-5689-48a5-8420-27e3e0b8167d path=earnings_configure
+.voice_route request_id=9da72694-16fd-415d-9bde-f3fa46ff8209 path=earnings_configure
+.voice_route request_id=187cae89-5629-4fe5-a2dd-05444da358f4 path=earnings_status
+voice_route request_id=243cc159-8daa-4a50-ae78-54ba37a42742 path=earnings_configure
+voice_route request_id=29fb4d59-e046-4d6b-9b46-d94bc041b507 path=earnings_configure
+voice_route request_id=e8b04af2-3b50-4d1c-b5d8-b2c8208a66da path=earnings_status
+.voice_route request_id=dd055684-93db-4d7a-8aff-1646959697c2 path=earnings_configure
+voice_route request_id=4cc88f77-1e47-4d8b-91d6-c42938f5624b path=earnings_configure
+voice_route request_id=55051fce-f19d-46ea-90ce-f88d7f282830 path=earnings_configure
+voice_route request_id=fc0da456-d481-4fb4-856c-777704c186c9 path=recommend
+.voice_route request_id=1788b13d-0a69-4c36-b618-d89393aa720f path=earnings_configure
+voice_route request_id=f361381e-09d5-4271-834a-1df391940029 path=earnings_configure
+.voice_route request_id=f09ddfc7-f11f-4d51-aeaa-19b78c75548e path=earnings_configure
+voice_route request_id=db24dcd3-ac8a-4911-b8e1-eda24bb011f9 path=earnings_configure
+voice_route request_id=02ea8495-b559-4b18-94d0-5abd8c91671b path=recommend
+.voice_route request_id=85b4514b-608b-40ac-82b1-d63d76125e2e path=earnings_configure
+voice_route request_id=acf68ec8-bd4b-404c-bc36-c965ae5ce60d path=earnings_configure
+voice_route request_id=53da585d-6f89-4225-8e0d-07e5a849e729 path=earnings_clarify
+voice_route request_id=5dc6f333-9c4f-4f0c-9614-9499c5ad2d21 path=earnings_configure
+.voice_route request_id=2933d79b-7214-4d92-94f1-c28df683b644 path=earnings_configure
+voice_route request_id=8ccff880-32a6-4c6b-b725-76c6044eba51 path=earnings_configure
+.voice_route request_id=b98d9454-ce48-433f-9849-53961e131758 path=accept
+.voice_route request_id=b7c83732-7f84-40b7-91b8-678999dac7fc path=openai
+.voice_route request_id=ad252080-69e1-441e-a531-3e9e77f6414b path=bid
+voice_route request_id=d87ccdc1-89c0-432c-b32f-79a59d84f660 path=bid
+.voice_route request_id=bae41794-d490-4957-abce-b1b2cf1356df path=accept
+voice_route request_id=b5a72eea-3e90-4213-9a81-925d4c491c47 path=arrive
+voice_route request_id=21790315-9157-4c41-8fc5-02247f4af774 path=start
+voice_route request_id=bfeb4773-72e6-4965-9343-9ea63d9806db path=clarify_finish
+voice_route request_id=0017f088-29ac-4000-9253-3e8f54187fc6 path=finish
+voice_route request_id=c369d01f-36bc-4d1d-af08-bbc348bac6f4 path=rate
+voice_route request_id=b6286eb4-ee10-4ec8-badb-0a9badee0e34 path=conversation_end
+.voice_route request_id=3c0f877f-2236-4afb-bd84-13bdb1b1a5ae path=recommend
+voice_recommendation request_id=3c0f877f-2236-4afb-bd84-13bdb1b1a5ae model_ms=0
+voice_route request_id=e9e564ec-4daa-44ad-9e43-ef2dc2e895fb path=recommend
+voice_recommendation request_id=e9e564ec-4daa-44ad-9e43-ef2dc2e895fb model_ms=0
+.voice_route request_id=161cc63f-715e-42fd-a5a9-1683e6fb8dbe path=recommend
+voice_recommendation request_id=161cc63f-715e-42fd-a5a9-1683e6fb8dbe model_ms=0
+.voice_route request_id=06090b56-f0df-4ef2-8fda-04c0ff545c0c path=openai
+Fvoice_route request_id=33bc8212-59bc-4d5f-a7ee-9911285805cc path=recommend
+voice_route request_id=778dc663-86fe-47c1-a18b-28722f8fa14e path=openai
+voice_route request_id=778dc663-86fe-47c1-a18b-28722f8fa14e path=openai
+.voice_route request_id=b92d0d5d-6609-430e-a5cb-2c005d7fe1bb path=openai
+.voice_route request_id=4f9a7207-a40c-4803-addf-fda8a429767b path=recommend
+voice_route request_id=1e374d45-ec63-4e4f-b932-d883c3ccee44 path=clarify_bid
+voice_route request_id=d7cc290a-1ec7-44b4-a01e-906cdbf703f0 path=clarify_bid
+voice_route request_id=e0e52f03-6746-46cc-9b3c-9e7f1ef79875 path=clarify_bid
+voice_route request_id=5de4d570-9b54-4d12-9228-b6f4a908937a path=bid
+.voice_route request_id=330e8923-ea4c-4d7e-ba63-ae9945efdc4d path=bid
+voice_route request_id=33689c4b-cea2-41a1-8ba1-78ab00dc82ae path=openai
+voice_route request_id=eb5d5836-8129-4ec2-9e6e-808235ac4df2 path=arrive
+.voice_route request_id=8d184524-1764-4c24-9370-82b551a5000a path=openai
+Fvoice_route request_id=d2841a00-fd5e-4663-96f2-a06bd57a4314 path=openai
+.voice_route request_id=1beffeaa-25a7-482a-9c06-1ee70c03e2d9 path=openai
+.voice_route request_id=3bb0d913-4f4b-4e39-9a6a-9b73172258b7 path=openai
+.voice_route request_id=6575242c-99d3-44bc-bdf0-c73cba26254f path=recommend
+voice_route request_id=b96b4f21-4c15-48a2-bb07-f33ef117573e path=bid
+.voice_route request_id=be225ad1-7178-4079-806d-f7d2062b7a22 path=recommend
+voice_route request_id=213b3522-8b03-4961-a91f-dff458071bab path=recommend
+voice_route request_id=c948266a-77bb-48ff-a3f2-7766f62d545b path=recommend
+.voice_route request_id=1e9799a1-23a7-4f83-bf59-682809797fbd path=recommend
+voice_route request_id=eb6611cc-fbc7-4747-afb8-e53660542d9c path=openai
+..voice_route request_id=a1145f77-48b7-40b7-b990-b17c52f990df path=recommend
+voice_route request_id=e0cb1927-e3a6-4655-9b81-79645673a681 path=recommend
+voice_route request_id=4679e908-0622-40f9-84a5-a72717cb762c path=bid
+.voice_route request_id=198118db-051f-41a7-b213-dce8464b712a path=openai
+voice_route request_id=08717a60-2eca-4635-9ddc-20c0d5cdf299 path=openai
+.voice_route request_id=1a42b62f-527f-4911-ae72-f7e40642c087 path=openai
+.voice_route request_id=afdadbce-e4d2-400c-a3af-cc81c26c97fb path=openai
+voice_route request_id=53c34fa7-e0f0-42c5-b2f8-fe425775e4db path=demand_forecast
+.voice_route request_id=effc547b-35fd-4efc-89f4-b0ba3cdb2efe path=recommend
+voice_route request_id=9f3eba32-28eb-4378-8efb-b5a974d2921b path=clarify_bid
+voice_route request_id=dfce157a-1092-47b8-baf4-a2ef8e18497b path=clarify_bid
+voice_route request_id=81feec06-82d7-423c-ab1b-3982ba08c723 path=bid
+.voice_route request_id=83f21a18-af1b-4615-963a-06e85ce0fa1a path=bid
+voice_route request_id=e9dc3b52-29b4-4b88-b53d-08eff9739c6b path=bid
+....voice_route request_id=357b2f12-b344-4e8c-9990-bf5eb37f7a67 path=demand_events
+voice_route request_id=de6f1fb8-a39a-4761-ac43-9bd0f9ca08c1 path=demand_events
+.voice_route request_id=ca2c905d-97ec-4c2a-b3e3-d810f88f89e9 path=earnings_configure
+.voice_route request_id=d125cf5d-c032-4a7a-9bef-98bce47bc020 path=earnings_configure
+voice_route request_id=1adaa6bc-0cd4-4336-8e65-57799a2d365a path=earnings_configure
+F.FEF.......voice_route request_id=a3bbb203-2a02-4a3f-bc01-ab141859f4e8 path=demand_plan
+voice_route request_id=9399ee3c-bdaf-42e9-9867-17be5f4de888 path=demand_plan
+.voice_route request_id=26b6c460-a11b-4c7a-ab54-7eaac4961b8d path=bid
+.voice_route request_id=79fb30d2-cd95-4780-9d1c-6219fa0dbcea path=proactive_skip
+voice_route request_id=5d96e1d1-5676-4ba0-acd7-066258154ef8 path=proactive_bid
+....voice_route request_id=0fd598d4-df06-4d8c-aeb2-679e8ec87100 path=recommend
+voice_route request_id=e42ceef3-e319-4378-b3ca-57f305c0a0ef path=earnings_configure
+.voice_route request_id=8d3ea491-f17a-4313-8325-57e370576d1a path=smart_enable
+voice_route request_id=0bb50750-c3a6-413e-ae76-6679121b0215 path=feed_refresh
+voice_route request_id=67941e37-af44-428f-a2f8-58be1dce06b6 path=smart_disable
+.voice_route request_id=fea57ab7-a079-4dba-ba5a-f8eb527a0084 path=select_order
+voice_route request_id=ccec8501-934b-4abe-983f-128654c1da85 path=accept
+.voice_route request_id=21658310-e8b1-462b-895a-860241999e0d path=shift_income
+voice_route request_id=13665392-1eaa-4730-bd27-4b0b71b51431 path=shift_income
+.voice_route request_id=861883b3-19ae-49cd-bbf9-11c47a989e4f path=bid
+.voice_route request_id=dc6158b2-a5f5-49a7-92b0-e665f2745189 path=shift_income
+voice_route request_id=69cbbcfc-94f2-4e91-a019-859c9aa1d1f9 path=bid
+voice_route request_id=c9792f05-6c6c-4c5c-99f3-fcda41206e74 path=bid
+voice_route request_id=73ed3963-bed8-4a7a-adab-6891718f4470 path=arrive
+voice_route request_id=e3742a92-4e2d-4433-8973-4a2347477276 path=start
+voice_route request_id=3e91e9b1-3763-49f9-ba87-a18c74af7a81 path=shift_income
+voice_route request_id=0bfc29ae-b7b1-4980-a3e8-784899aabfa4 path=finish
+voice_route request_id=e667b5d8-6ae5-4582-92bd-a0d0b99fa7f7 path=finish
+voice_route request_id=26acaa30-4331-417e-be01-12e4e4e6fd7d path=shift_income
+voice_route request_id=27a69dd9-1a99-4e73-808e-cf98dfb4eecc path=rate
+voice_route request_id=1b365cc3-ebeb-419d-ae9f-8d344d250c2f path=accept
+voice_route request_id=f03ddfed-25d2-45c2-9500-c85ab1181bf1 path=arrive
+voice_route request_id=437d0527-7e6f-4135-8779-5fbd1010020b path=start
+voice_route request_id=b2eb020c-eb6e-461d-8de1-c90064661e67 path=finish
+voice_route request_id=0011aebe-8d17-4e3d-a54b-9f1c89afbeff path=skip_rating
+voice_route request_id=8950753e-ff3b-431f-91cd-c931c08d7d3e path=shift_income
+.voice_route request_id=fba7a915-2c8a-465e-9706-d24aa33c6ea8 path=missing_order_position
+voice_route request_id=c70006c4-baf9-4e50-8a39-ca387662756d path=accept
+.voice_route request_id=d0fc0d50-9cb3-4ebf-89b0-b4a74783b9c9 path=bid
+voice_route request_id=58a946a9-7335-4839-994e-79827ea2b6cb path=bid
+.voice_route request_id=12e237ef-d57d-4df6-95ce-55a51313599b path=decline
+voice_route request_id=08c231bb-82fb-4c11-99ff-be4a33ef0724 path=accept
+voice_route request_id=115f4dda-1d6d-4047-8965-09f8d885835a path=missing_order_position
+voice_route request_id=de725aeb-9573-4496-bfe3-f8c59446e614 path=accept
+.voice_route request_id=4becefa5-af23-4a4c-8c3f-c96fff989ec7 path=select_order
+voice_route request_id=f33774f5-8534-4ebb-86bb-54cc9d7631d1 path=bid
+.voice_route request_id=6eb02500-a840-4645-93c8-b8694e394a7c path=recommend
+voice_route request_id=fafc34ef-fca2-42eb-8cc6-8eb7eede8994 path=recommend
+voice_route request_id=88fec9d7-14dc-421d-b469-83791054ac93 path=decline
+voice_route request_id=d0c3f070-ecbb-44e5-b2b0-885e8e9a16fe path=decline
+voice_route request_id=5281fe69-be66-4393-9352-4c875129b423 path=recommend
+.voice_route request_id=c8e07324-9a56-4e65-b585-9c41460dfd68 path=decline
+.voice_route request_id=4438668b-931b-4714-92a2-bff34b15ae85 path=bid
+voice_route request_id=cdbb7696-9436-4e5f-8173-74abeabd03e3 path=bid
+......F.voice_route request_id=65d2a27b-a17c-4f84-a848-a3080eba1726 path=shift_summary
+.voice_route request_id=6145c03f-a44f-40d9-8428-054020621e3a path=earnings_configure
+voice_route request_id=c4496557-f48a-44a1-86f6-f84a64aa5d50 path=earnings_configure
+voice_route request_id=dcf9d49f-0dec-4ae2-9c31-5035505c01bd path=shift_pause
+voice_route request_id=ffbe6d1a-6218-435c-a566-e4fcd3636d56 path=shift_close
+.voice_route request_id=1e2a52f4-a7ea-46e5-92ed-5bdda7dff2dd path=shift_summary
+.voice_route request_id=6979df2b-9381-4c5e-ac09-d1fda747fde6 path=shift_close
+voice_route request_id=b1a1146d-8778-4140-ad64-5e5767c07b7b path=shift_close
+..voice_route request_id=312d92d8-2009-4d04-a8c3-e582774fa465 path=accept
+voice_route request_id=1848be63-c1a8-4e52-a811-769836e9b301 path=accept
+voice_route request_id=87f5c5fa-f2f2-4bfd-a287-3da73a389867 path=arrive
+.voice_route request_id=c39f0416-e3fa-48eb-9703-c3817b06f63b path=openai
+.voice_route request_id=a39f5ad5-45d8-42e3-bd8b-dbb273225016 path=recommend
+voice_route request_id=a1468105-8717-4276-81c5-175fc807854e path=accept
+voice_route request_id=c33f3f9e-532b-4423-8797-fb5347b388f5 path=draft_passenger
+voice_route request_id=6b924e5d-0b0c-474d-8c37-a42da9f930b5 path=confirm
+voice_route request_id=1adb8a57-7ade-4af6-b98c-460c2636f4c7 path=arrive
+voice_route request_id=80ad376b-777d-4ae8-915c-156ae08bdf75 path=arrive
+voice_route request_id=7afbe0d5-1b25-49ec-951a-f18794f8a3b3 path=start
+voice_route request_id=897fd699-f02e-45be-b1fc-8a36a053c30d path=finish
+voice_route request_id=06665089-835e-4006-9e47-95fb1fa2eb83 path=rate
+voice_route request_id=f46b70d6-0b32-40d4-8502-41db85c004e2 path=bid
+voice_route request_id=4b2c94b5-1dd9-497b-903d-3796dce027ee path=arrive
+voice_route request_id=189cbc8b-c8c9-4fad-bbc1-69b9821c47f6 path=start
+voice_route request_id=ab2e6fcd-7b2a-4165-a149-5ac2210d19f6 path=finish
+voice_route request_id=b4741fc2-b9f0-41aa-8436-a97bb0c009a5 path=skip_rating
+.voice_route request_id=c54b9f30-312a-4eeb-8884-5a11d215a387 path=openai
+voice_route request_id=f03e2fd2-ffa1-460f-b027-4d81016188a2 path=draft_passenger
+voice_route request_id=4cd4351a-8a88-47bd-b94f-1106154726ef path=confirm
+OBS {"step": "import", "session": "57d636d3-972a-41f2-acd8-ad415477847b", "status": 201, "state": {"revision": 0, "stage": "offer", "visible": ["401", "402", "403"], "order": null, "price": 0, "ratings": {}, "completed_fares": {}, "messages": [], "draft": null, "earnings": {"city_only": false, "work_area": null, "home_direction": null, "enabled": false, "configuring": false, "suggested_fare": null, "min_fare": null, "max_pickup": null, "max_pickup_m": null, "offer": null}, "orders": {"401": {"id": "401", "fare": 500, "pickup": "Зона 20", "meeting": "Подача в зоне 20", "passenger": "Заказ №401", "destination": "Зона 29", "pickup_area": 20, "dropoff_area": 29, "pickup_point": null, "trip_minutes": 5, "counter_limit": 550, "dropoff_point": null, "suggested_fare": 550, "pickup_m": 500, "pickup_minutes": 2, "created_offset": -60.0}, "402": {"id": "402", "fare": 100, "pickup": "Зона 21", "meeting": "Подача в зоне 21", "passenger": "Заказ №402", "destination": "Зона 28", "pickup_area": 21, "dropoff_area": 28, "pickup_point": null, "trip_minutes": 60, "counter_limit": 115, "dropoff_point": null, "suggested_fare": 100, "pickup_m": 700, "pickup_minutes": 3, "created_offset": -60.0}, "403": {"id": "403", "fare": 450, "pickup": "Зона 22", "meeting": "Подача в зоне 22", "passenger": "Заказ №403", "destination": "Зона 26", "pickup_area": 22, "dropoff_area": 26, "pickup_point": null, "trip_minutes": 30, "counter_limit": 470, "dropoff_point": null, "suggested_fare": 470, "pickup_m": 12000, "pickup_minutes": 37, "created_offset": -60.0}}, "notification_ids": [], "smart_order_ids": [], "feed_ids": ["401", "402", "403"], "replay": {"shift_id": -1, "start": "2025-12-01 07:00:00", "end": "2025-12-01 07:10:15", "started_at": 10000.0}, "replay_ended": false}}
+OBS {"step": "recommend", "session": "57d636d3-972a-41f2-acd8-ad415477847b", "status": 200, "result": {"order": "401", "bid": 550, "answer": "Есть заказ рядом. Подача 2 минуты. Можно предложить 550 рублей. Предложить?"}}
+OBS {"step": "snapshot", "session": "57d636d3-972a-41f2-acd8-ad415477847b", "offset": 10, "state": {"revision": 0, "stage": "offer", "visible": ["404", "401", "402", "403"], "order": null, "price": 0, "ratings": {}, "completed_fares": {}, "messages": [], "draft": null, "earnings": {"city_only": false, "work_area": null, "home_direction": null, "enabled": false, "configuring": false, "suggested_fare": null, "min_fare": null, "max_pickup": null, "max_pickup_m": null, "offer": null}, "orders": {"404": {"id": "404", "fare": 550, "pickup": "Зона 29", "meeting": "Подача в зоне 29", "passenger": "Заказ №404", "destination": "Зона 20", "pickup_area": 29, "dropoff_area": 20, "pickup_point": null, "trip_minutes": 5, "counter_limit": 600, "dropoff_point": null, "suggested_fare": 600, "pickup_m": 100, "pickup_minutes": 1, "notification_expires_at_ms": 10025000, "created_offset": -60.0}, "401": {"id": "401", "fare": 500, "pickup": "Зона 20", "meeting": "Подача в зоне 20", "passenger": "Заказ №401", "destination": "Зона 29", "pickup_area": 20, "dropoff_area": 29, "pickup_point": null, "trip_minutes": 5, "counter_limit": 550, "dropoff_point": null, "suggested_fare": 550, "pickup_m": 500, "pickup_minutes": 2, "created_offset": -60.0}, "402": {"id": "402", "fare": 100, "pickup": "Зона 21", "meeting": "Подача в зоне 21", "passenger": "Заказ №402", "destination": "Зона 28", "pickup_area": 21, "dropoff_area": 28, "pickup_point": null, "trip_minutes": 60, "counter_limit": 115, "dropoff_point": null, "suggested_fare": 100, "pickup_m": 700, "pickup_minutes": 3, "created_offset": -60.0}, "403": {"id": "403", "fare": 450, "pickup": "Зона 22", "meeting": "Подача в зоне 22", "passenger": "Заказ №403", "destination": "Зона 26", "pickup_area": 22, "dropoff_area": 26, "pickup_point": null, "trip_minutes": 30, "counter_limit": 470, "dropoff_point": null, "suggested_fare": 470, "pickup_m": 12000, "pickup_minutes": 37, "created_offset": -60.0}}, "notification_ids": ["404"], "smart_order_ids": ["404"], "feed_ids": ["401", "402", "403"], "replay": {"shift_id": -1, "start": "2025-12-01 07:00:00", "end": "2025-12-01 07:10:15", "started_at": 10000.0}, "replay_ended": false}}
+OBS {"step": "snapshot", "session": "57d636d3-972a-41f2-acd8-ad415477847b", "offset": 22, "state": {"revision": 0, "stage": "offer", "visible": ["404", "402", "403"], "order": null, "price": 0, "ratings": {}, "completed_fares": {}, "messages": [], "draft": null, "earnings": {"city_only": false, "work_area": null, "home_direction": null, "enabled": false, "configuring": false, "suggested_fare": null, "min_fare": null, "max_pickup": null, "max_pickup_m": null, "offer": null}, "orders": {"404": {"id": "404", "fare": 550, "pickup": "Зона 29", "meeting": "Подача в зоне 29", "passenger": "Заказ №404", "destination": "Зона 20", "pickup_area": 29, "dropoff_area": 20, "pickup_point": null, "trip_minutes": 5, "counter_limit": 600, "dropoff_point": null, "suggested_fare": 600, "pickup_m": 100, "pickup_minutes": 1, "notification_expires_at_ms": 10025000, "created_offset": -60.0}, "402": {"id": "402", "fare": 100, "pickup": "Зона 21", "meeting": "Подача в зоне 21", "passenger": "Заказ №402", "destination": "Зона 28", "pickup_area": 21, "dropoff_area": 28, "pickup_point": null, "trip_minutes": 60, "counter_limit": 115, "dropoff_point": null, "suggested_fare": 100, "pickup_m": 700, "pickup_minutes": 3, "created_offset": -60.0}, "403": {"id": "403", "fare": 450, "pickup": "Зона 22", "meeting": "Подача в зоне 22", "passenger": "Заказ №403", "destination": "Зона 26", "pickup_area": 22, "dropoff_area": 26, "pickup_point": null, "trip_minutes": 30, "counter_limit": 470, "dropoff_point": null, "suggested_fare": 470, "pickup_m": 12000, "pickup_minutes": 37, "created_offset": -60.0}}, "notification_ids": ["404"], "smart_order_ids": ["404"], "feed_ids": ["402", "403"], "replay": {"shift_id": -1, "start": "2025-12-01 07:00:00", "end": "2025-12-01 07:10:15", "started_at": 10000.0}, "replay_ended": false}}
+OBS {"step": "snapshot", "session": "57d636d3-972a-41f2-acd8-ad415477847b", "offset": 616, "state": {"revision": 0, "stage": "offer", "visible": [], "order": null, "price": 0, "ratings": {}, "completed_fares": {}, "messages": [], "draft": null, "earnings": {"city_only": false, "work_area": null, "home_direction": null, "enabled": false, "configuring": false, "suggested_fare": null, "min_fare": null, "max_pickup": null, "max_pickup_m": null, "offer": null}, "orders": {}, "notification_ids": [], "smart_order_ids": [], "feed_ids": [], "replay": {"shift_id": -1, "start": "2025-12-01 07:00:00", "end": "2025-12-01 07:10:15", "started_at": 10000.0}, "replay_ended": true}}
+..voice_route request_id=7d2d1b70-002a-407d-846c-e1309aa40dae path=bid
+voice_route request_id=7d2d1b70-002a-407d-846c-e1309aa40dae path=bid
+.........................
+======================================================================
+ERROR: test_daily_events_question_in_main_demo_and_csv_shift (voice.test_replay.ReplayTests.test_daily_events_question_in_main_demo_and_csv_shift) (shift=70736, facts=[])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/app/voice/test_replay.py", line 341, in test_daily_events_question_in_main_demo_and_csv_shift
+    self.assertEqual(search.call_args.kwargs["event_clock"].date().isoformat(), state["replay"]["start"][:10])
+                     ^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'kwargs'
+
+======================================================================
+FAIL: test_conversational_request_enables_auto_replies (voice.test_harness.HarnessTests.test_conversational_request_enables_auto_replies)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1861, in _inner
+    return f(*args, **kw)
+           ^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1396, in patched
+    return func(*newargs, **newkeywargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/voice/test_harness.py", line 51, in test_conversational_request_enables_auto_replies
+    self.assertTrue(result["state"]["earnings"]["enabled"])
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_model_cannot_start_with_invalid_limit (voice.test_harness.HarnessTests.test_model_cannot_start_with_invalid_limit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1861, in _inner
+    return f(*args, **kw)
+           ^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1396, in patched
+    return func(*newargs, **newkeywargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/voice/test_harness.py", line 181, in test_model_cannot_start_with_invalid_limit
+    self.assertTrue(result["state"]["earnings"]["configuring"])
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_busy_status_does_not_disable_confirmed_auto_offers (voice.test_replay.ReplayTests.test_busy_status_does_not_disable_confirmed_auto_offers)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/app/voice/test_replay.py", line 150, in test_busy_status_does_not_disable_confirmed_auto_offers
+    self.assertIsNone(command(action="earnings_step", destination_zone=29)["state"]["earnings"]["offer"])
+AssertionError: {'order': '101', 'price': 500} is not None
+
+======================================================================
+FAIL: test_daily_events_question_in_main_demo_and_csv_shift (voice.test_replay.ReplayTests.test_daily_events_question_in_main_demo_and_csv_shift) (shift=0, facts=[RagFact(event_id=None, title='Спектакль', venue='Театр', district='', source_url='', starts_at=None, ends_at=None, freshness_seconds=None, score=1)])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/app/voice/test_replay.py", line 334, in test_daily_events_question_in_main_demo_and_csv_shift
+    self.assertEqual(reply["answer"], "Спектакль — Театр")
+AssertionError: 'По программе фестиваля ЯСИА на 01.12.2026[238 chars]гни»' != 'Спектакль — Театр'
+- По программе фестиваля ЯСИА на 01.12.2026. 16:00 — Торжественное зажжение новогодней елки главы, Площадь Республики; 17:00 — Зажжение новогодней елки столицы, Площадь Орджоникидзе; 18:30 — Концерт симфонического оркестра и хора «440Гц в Якутске», Культурный центр «Сергеляхские огни»
++ Спектакль — Театр
+
+
+======================================================================
+FAIL: test_daily_events_question_in_main_demo_and_csv_shift (voice.test_replay.ReplayTests.test_daily_events_question_in_main_demo_and_csv_shift) (shift=70736, facts=[RagFact(event_id=None, title='Спектакль', venue='Театр', district='', source_url='', starts_at=None, ends_at=None, freshness_seconds=None, score=1)])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/app/voice/test_replay.py", line 334, in test_daily_events_question_in_main_demo_and_csv_shift
+    self.assertEqual(reply["answer"], "Спектакль — Театр")
+AssertionError: 'За 01.12.2025 нет подтверждённых событий [61 chars]атч.' != 'Спектакль — Театр'
+- За 01.12.2025 нет подтверждённых событий в подборке. Пример из демо: Вечерний концерт, Баскетбольный матч.
++ Спектакль — Театр
+
+
+======================================================================
+FAIL: test_voice_duplicate_does_not_route_to_model_again (voice.test_session_access.SessionAccessTests.test_voice_duplicate_does_not_route_to_model_again)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/app/voice/test_session_access.py", line 71, in test_voice_duplicate_does_not_route_to_model_again
+    route.assert_called_once()
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 928, in assert_called_once
+    raise AssertionError(msg)
+AssertionError: Expected 'interpret' to have been called once. Called 2 times.
+Calls: [call('Неопознанная фраза', {'draft': None, 'focus': None, 'order': None, 'price': 0, 'stage': 'offer', 'orders': {'19254': {'id': '19254', 'passenger': 'Заказ №19254', 'pickup': 'Зона 27', 'destination': 'Зона 15', 'meeting': 'Подача в зоне 27', 'pickup_area': '27', 'dropoff_area': '15', 'pickup_point': None, 'dropoff_point': None, 'fare': 260, 'suggested_fare': 260, 'counter_limit': 299, 'trip_minutes': 8, 'pickup_m': 149, 'pickup_minutes': 1, 'notification_expires_at_ms': 1796226938615, 'created_offset': 0.0}}, 'replay': {'end': '2025-12-01 07:18:54', 'start': '2025-12-01 07:08:54', 'shift_id': 70736, 'started_at': 1796226923.6146884}, 'pending': None, 'ratings': {}, 'support': [], 'visible': ['19254'], 'earnings': {'offer': None, 'enabled': False, 'min_fare': None, 'city_only': False, 'work_area': None, 'max_pickup': None, 'configuring': False, 'max_pickup_m': None, 'home_direction': None}, 'feed_ids': [], 'messages': [], 'replay_ended': False, 'completed_fares': {}, 'notification_ids': ['19254'], 'voice_turn': {'token': '0479c69b-33d4-4c5a-a8db-4996e024f04d', 'expires': 1796227043.7131314}, 'district_drive': False, 'driver_position': (129.742408, 62.033173), 'enroute_order': None, 'destination_zone': None}, [], False, UUID('fe117532-1cf8-495e-9505-993e618118a7')),
+ call('Неопознанная фраза', {'draft': None, 'focus': None, 'order': None, 'price': 0, 'stage': 'offer', 'orders': {'19254': {'id': '19254', 'passenger': 'Заказ №19254', 'pickup': 'Зона 27', 'destination': 'Зона 15', 'meeting': 'Подача в зоне 27', 'pickup_area': '27', 'dropoff_area': '15', 'pickup_point': None, 'dropoff_point': None, 'fare': 260, 'suggested_fare': 260, 'counter_limit': 299, 'trip_minutes': 8, 'pickup_m': 149, 'pickup_minutes': 1, 'notification_expires_at_ms': 1796226938615, 'created_offset': 0.0}}, 'replay': {'end': '2025-12-01 07:18:54', 'start': '2025-12-01 07:08:54', 'shift_id': 70736, 'started_at': 1796226923.6146884}, 'pending': None, 'ratings': {}, 'support': [], 'visible': ['19254'], 'earnings': {'offer': None, 'enabled': False, 'min_fare': None, 'city_only': False, 'work_area': None, 'max_pickup': None, 'configuring': False, 'max_pickup_m': None, 'home_direction': None}, 'feed_ids': [], 'messages': [], 'replay_ended': False, 'completed_fares': {}, 'notification_ids': ['19254'], 'voice_turn': {'token': 'f02eaff4-0a22-4ccf-ae17-1f2aa4862a87', 'expires': 1796227043.8754952}, 'district_drive': False, 'driver_position': (129.742408, 62.033173), 'enroute_order': None, 'destination_zone': None}, [], False, UUID('fe117532-1cf8-495e-9505-993e618118a7'))].
+
+----------------------------------------------------------------------
+Ran 147 tests in 21.784s
+
+FAILED (failures=6, errors=1)
+Destroying test database for alias 'default'...
+peak_kib 112176

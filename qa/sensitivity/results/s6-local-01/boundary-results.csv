@@ -1,0 +1,20 @@
+case,result,exception
+zero_price,,
+negative_price,,
+zero_time,"(18000.0, 300)",
+negative_time,"(18000.0, 300)",
+missing_price,,TypeError
+missing_distance,"(720.0, 300)",
+missing_coordinates,"(720.0, 300)",
+huge_price,"(5153960752.8, 2147483647)",
+wrong_type,,TypeError
+ceiling_301_0,346,
+ceiling_301_301,346,
+ceiling_301_310,310,
+ceiling_301_1000,346,
+empty,[],
+duplicate,"[('a', 720.0, 300), ('a', 720.0, 300)]",
+tie,"[('b', 720.0, 300), ('a', 720.0, 300)]",
+unknown,[],
+dismissed_notice,['a'],
+unrefreshed_expired_notice,"['a', 'b']",

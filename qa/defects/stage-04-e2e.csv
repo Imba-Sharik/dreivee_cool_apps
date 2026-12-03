@@ -1,0 +1,3 @@
+id,level,status,owner_role,observed,expected,evidence
+E2E-D01,Browser,REPRODUCED,Frontend/DevOps,"localhost:3000/api/health/ redirects 308 then returns 404; UI connection unconfirmed","Browser resolves API health via local proxy","qa/e2e/results/local-f685f85-01/browser.json"
+E2E-B01,Environment,BLOCKED,DevOps,"Running backend lacks order_scoring.py; local f685f85 is six commits behind GitHub master","Entire isolated stack built from one agreed SHA","qa/reports/stage-04-e2e.md"

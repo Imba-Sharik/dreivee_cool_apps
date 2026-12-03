@@ -1,0 +1,11 @@
+time="2026-12-03T07:04:52+09:00" level=warning msg="Found orphan containers ([drivee-qa-103-voice-egress-1 drivee-qa-103-frontend-ready-1 drivee-qa-103-frontend-browser-1 drivee-qa-103-frontend-1]) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container drivee-qa-103-redis-1  Starting
+ Container drivee-qa-103-postgres-1  Starting
+ Container drivee-qa-103-frontend-aligned-1  Starting
+ Container drivee-qa-103-redis-1  Started
+ Container drivee-qa-103-postgres-1  Started
+ Container drivee-qa-103-postgres-1  Waiting
+ Container drivee-qa-103-frontend-aligned-1  Started
+ Container drivee-qa-103-postgres-1  Healthy
+ Container drivee-qa-103-backend-1  Starting
+ Container drivee-qa-103-backend-1  Started

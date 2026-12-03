@@ -1,0 +1,13 @@
+{
+  "algorithm_commit": "f685f85de6590d63fa95720a8f6fd52aa9e89f9f",
+  "analysis_version": "1.0.0",
+  "initial_sample": "three known EXP-01 fragments; smoke/reproduction only",
+  "shift_ids": [34176, 65266, 70736],
+  "seed": 20261202,
+  "label_calibration_cases_per_shift": 10,
+  "pickup_speed_m_per_minute": 333,
+  "current_policy_min_gross_rub_per_hour": 600,
+  "measurement": "single process, single worker; input streamed; no GPU or multiprocessing",
+  "holdout": null,
+  "independent_labels": false
+}

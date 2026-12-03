@@ -1,0 +1,1 @@
+PASS: schema 0005 -> 0006 -> 0005 -> 0006; legacy synthetic row retained and unclaimed

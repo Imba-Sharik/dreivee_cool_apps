@@ -1,0 +1,21 @@
+{
+  "run_id": "run-20261202-exp01-smoke-03",
+  "runtime": "Node.js v20.19.2",
+  "process_arch": "x64",
+  "cpu_count_visible": 12,
+  "workers": 1,
+  "elapsed_ms": 271.133,
+  "cpu_user_ms": 265,
+  "cpu_system_ms": 63,
+  "peak_sampled_rss_bytes": 81002496,
+  "peak_sampled_rss_mib": 77.25,
+  "rss_sampling_interval_ms": 10,
+  "raw_snapshot_rows": 541,
+  "candidate_positions": 9185,
+  "valid_decision_snapshots": 541,
+  "input_csv_bytes": 165012,
+  "input_mib": 0.1574,
+  "snapshots_per_second": 1995.33,
+  "generated_file_bytes_before_resource_json": 230393,
+  "note": "Peak RSS sampled inside Node process; includes V8 runtime. This is a tiny sample experiment, not a full-archive benchmark."
+}

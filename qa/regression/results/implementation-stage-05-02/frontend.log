@@ -1,0 +1,72 @@
+TAP version 13
+# (node:121) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///app/app/stream-answer.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /app/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the controlled voice turn does not retry after an upstream failure
+ok 1 - the controlled voice turn does not retry after an upstream failure
+  ---
+  duration_ms: 20.595942
+  type: 'test'
+  ...
+# (node:129) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///app/app/play-speech.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /app/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: prepared speech plays directly, using live TTS only if the asset is missing
+ok 2 - prepared speech plays directly, using live TTS only if the asset is missing
+  ---
+  duration_ms: 28.1831
+  type: 'test'
+  ...
+# Subtest: a live fare with no clip sends the exact current answer to synthesis
+ok 3 - a live fare with no clip sends the exact current answer to synthesis
+  ---
+  duration_ms: 1.656051
+  type: 'test'
+  ...
+# Subtest: closing the assistant before clip starts suppresses late playback and extra synthesis
+ok 4 - closing the assistant before clip starts suppresses late playback and extra synthesis
+  ---
+  duration_ms: 0.69936
+  type: 'test'
+  ...
+# Subtest: closing the assistant before tts starts suppresses late playback and extra synthesis
+ok 5 - closing the assistant before tts starts suppresses late playback and extra synthesis
+  ---
+  duration_ms: 0.706931
+  type: 'test'
+  ...
+# Subtest: a media error after playback starts does not repeat the spoken reply
+ok 6 - a media error after playback starts does not repeat the spoken reply
+  ---
+  duration_ms: 0.398899
+  type: 'test'
+  ...
+# Subtest: every published phrase variant resolves to a nonempty MP3 with an audio frame
+ok 7 - every published phrase variant resolves to a nonempty MP3 with an audio frame
+  ---
+  duration_ms: 47.366502
+  type: 'test'
+  ...
+# Subtest: the web preload list matches the reviewed catalog and deployed voice
+ok 8 - the web preload list matches the reviewed catalog and deployed voice
+  ---
+  duration_ms: 2.397596
+  type: 'test'
+  ...
+# Subtest: all button greetings have distinct local MP3 recordings
+ok 9 - all button greetings have distinct local MP3 recordings
+  ---
+  duration_ms: 3.086753
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 332.736178

@@ -1,0 +1,17 @@
+backend-1  | 2026-12-02T22:58:34.544614645Z INFO:     172.19.0.4:59820 - "GET /api/voice/readiness/ HTTP/1.1" 200 OK
+backend-1  | 2026-12-02T22:59:06.831066750Z INFO:     172.19.0.4:56376 - "GET /api/voice/readiness/ HTTP/1.1" 200 OK
+backend-1  | 2026-12-02T22:59:10.282898947Z {"event": "mock_stt", "recording_id": "28db6fff-0520-4780-ab5d-9423fed2050f", "source": "manual", "audio_bytes": 28310}
+backend-1  | 2026-12-02T22:59:10.283267472Z INFO:     172.19.0.4:56376 - "POST /api/voice/transcribe/ HTTP/1.1" 200 OK
+backend-1  | 2026-12-02T22:59:10.293961722Z {"event": "mock_answer", "request_id": "28db6fff-0520-4780-ab5d-9423fed2050f", "matches_mock_recording": true}
+backend-1  | 2026-12-02T22:59:10.294488090Z INFO:     172.19.0.4:56376 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+backend-1  | 2026-12-02T22:59:10.308963891Z {"event": "mock_tts", "request_id": null}
+backend-1  | 2026-12-02T22:59:10.311226399Z INFO:     172.19.0.4:56376 - "POST /api/voice/synthesize/ HTTP/1.1" 200 OK
+backend-1  | 2026-12-02T22:59:10.348439912Z voice_timing {"request_id": "28db6fff-0520-4780-ab5d-9423fed2050f", "speech_end_at": "2026-12-02T16:59:10.259000-06:00", "end_source": "manual", "outcome": "playing", "capture_ms": 40, "speech_to_stop_ms": 0, "audio_prepare_ms": 23, "audio_bytes": 28310, "upload_kind": "final", "stt_ms": 43, "provider_stt_ms": 0, "answer_ms": 17, "audio_start_ms": 35, "audio_source": "tts", "elapsed_ms": 135}
+backend-1  | 2026-12-02T22:59:14.200384296Z INFO:     172.19.0.4:56376 - "GET /api/voice/readiness/ HTTP/1.1" 200 OK
+backend-1  | 2026-12-02T22:59:19.066752498Z INFO:     172.19.0.4:56376 - "GET /api/voice/readiness/ HTTP/1.1" 200 OK
+backend-1  | 2026-12-02T22:59:20.265855862Z INFO:     172.19.0.4:56376 - "GET /api/voice/readiness/ HTTP/1.1" 200 OK
+backend-1  | 2026-12-02T22:59:21.173638538Z INFO:     172.19.0.4:56376 - "GET /api/voice/readiness/ HTTP/1.1" 200 OK
+backend-1  | 2026-12-02T22:59:28.654702392Z INFO:     172.19.0.4:56376 - "GET /api/voice/readiness/ HTTP/1.1" 200 OK
+backend-1  | 2026-12-02T22:59:53.893314125Z INFO:     172.19.0.4:56376 - "GET /api/voice/readiness/ HTTP/1.1" 200 OK
+backend-1  | 2026-12-02T23:00:20.380260975Z INFO:     172.19.0.4:56376 - "GET /api/voice/readiness/ HTTP/1.1" 200 OK
+backend-1  | 2026-12-02T23:00:41.259119483Z INFO:     172.19.0.4:57342 - "GET /api/voice/readiness/ HTTP/1.1" 200 OK

@@ -1,0 +1,91 @@
+{
+  "fa": {
+    "page": 200,
+    "profile": "158.0.8127.88",
+    "upload": 201,
+    "session": "824822f1-75cf-46ed-9984-62d1e88ae2d9",
+    "visible": [
+      "401",
+      "402",
+      "403"
+    ],
+    "mic": true,
+    "actions": [
+      {
+        "http": 200
+      },
+      {
+        "http": 200
+      },
+      {
+        "http": 200,
+        "state": "offer",
+        "order": null,
+        "price": 0,
+        "answer": "Отклик на 500 рублей отправлен. Ждём пассажира."
+      },
+      {
+        "http": 200,
+        "state": "pickup",
+        "order": "401",
+        "price": 500,
+        "answer": "Пассажир подтвердил. Подача — Зона 20."
+      }
+    ],
+    "arrival": true
+  },
+  "fb": {
+    "events": [
+      {
+        "status": 200,
+        "stage": "waiting",
+        "order": "401",
+        "fares": {}
+      },
+      {
+        "status": 200,
+        "stage": "trip",
+        "order": "401",
+        "fares": {}
+      },
+      {
+        "status": 200,
+        "stage": "completed",
+        "order": "401",
+        "fares": {
+          "401": 500
+        }
+      }
+    ],
+    "rate": [
+      "Все смены",
+      "Начать заново",
+      "Начать голосовой разговор на карте",
+      "Отправить",
+      "Пропустить",
+      "Open Next.js Dev Tools",
+      "Open issues overlay",
+      "Collapse issues badge"
+    ]
+  },
+  "fc": {
+    "skip": {
+      "stage": "offer",
+      "fares": {
+        "401": 500
+      }
+    },
+    "blocked": 1,
+    "recovered": {
+      "http": 200,
+      "stage": "offer",
+      "fares": {
+        "401": 500
+      }
+    },
+    "voice": true,
+    "journal": 200,
+    "disabled": true,
+    "journalText": "К демо\nЛоги ответов\nСкачать log.csv\nГолосовые команды\n0\nЗамеры задержки\n0\nМедиана до начала ответа\n—\nБаллы за скорость\n—\n\nОткройте демо в этой вкладке и произнесите голосовую команду. Реплики появятся здесь."
+  }
+}

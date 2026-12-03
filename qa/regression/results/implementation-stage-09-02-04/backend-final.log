@@ -1,0 +1,26 @@
+Found 22 test(s).
+Creating test database for alias 'default'...
+System check identified no issues (0 silenced).
+.voice_stt recording_id=b4480fd2-34d2-4324-a759-fea57d2c476c source=manual status=409
+voice_stt recording_id=b4480fd2-34d2-4324-a759-fea57d2c476c source=manual status=502
+voice_stt recording_id=b4480fd2-34d2-4324-a759-fea57d2c476c source=manual status=409
+voice_stt recording_id=9aa2da48-bf68-4fc1-a2e6-76445cee2c41 source=manual status=409
+voice_stt recording_id=446ebdb1-247d-43f6-ae62-3dd63d932a1f source=manual status=502
+voice_stt recording_id=446ebdb1-247d-43f6-ae62-3dd63d932a1f source=manual status=409
+voice_stt recording_id=baef2617-5cb6-493a-8c69-34225929e84f source=manual status=409
+voice_stt recording_id=3ad98e40-0224-4d39-ac56-5381346336fb source=manual status=502
+voice_stt recording_id=3ad98e40-0224-4d39-ac56-5381346336fb source=manual status=409
+voice_stt recording_id=7cff9dc6-e517-4d73-8d26-951eeae246d6 source=manual status=409
+voice_stt recording_id=a3c599ad-1d2d-48a1-809e-145c0eddced3 source=manual status=502
+voice_stt recording_id=a3c599ad-1d2d-48a1-809e-145c0eddced3 source=manual status=409
+voice_stt recording_id=acd08aa3-c74c-4dec-8840-0767237ee584 source=manual status=409
+voice_stt recording_id=ea2083fc-6c29-4c4c-92b1-addc66e05316 source=manual status=502
+voice_stt recording_id=ea2083fc-6c29-4c4c-92b1-addc66e05316 source=manual status=409
+voice_stt recording_id=e258b5dc-d8e7-47a3-9b4a-67db086a8886 source=manual status=429
+used=0 total=5 limits={} attempts={} closed=True
+.....................
+----------------------------------------------------------------------
+Ran 22 tests in 2.201s
+
+OK
+Destroying test database for alias 'default'...

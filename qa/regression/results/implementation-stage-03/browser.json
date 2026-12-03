@@ -1,0 +1,180 @@
+{
+  "upload": 201,
+  "visible": [
+    "401",
+    "402",
+    "403"
+  ],
+  "sequence": [
+    {
+      "name": "configure",
+      "http": 200,
+      "stage": "offer",
+      "revision": 1,
+      "enabled": false,
+      "configuring": true,
+      "offer": null,
+      "order": null,
+      "fares": {},
+      "answer": "От какой суммы брать заказы? Советую от 100 рублей. Подходит?"
+    },
+    {
+      "name": "confirm",
+      "http": 200,
+      "stage": "offer",
+      "revision": 2,
+      "enabled": true,
+      "configuring": false,
+      "offer": null,
+      "order": null,
+      "fares": {},
+      "answer": "Автоотклик включён. От 500 рублей."
+    },
+    {
+      "name": "pause",
+      "http": 200,
+      "stage": "offer",
+      "revision": 3,
+      "enabled": true,
+      "configuring": false,
+      "offer": null,
+      "order": null,
+      "work": "paused",
+      "fares": {},
+      "answer": "Пауза. Условия автоотклика сохранены."
+    },
+    {
+      "name": "paused no offer",
+      "http": 200,
+      "stage": "offer",
+      "revision": 3,
+      "enabled": true,
+      "configuring": false,
+      "offer": null,
+      "order": null,
+      "work": "paused",
+      "fares": {},
+      "answer": ""
+    },
+    {
+      "name": "resume",
+      "http": 200,
+      "stage": "offer",
+      "revision": 4,
+      "enabled": true,
+      "configuring": false,
+      "offer": null,
+      "order": null,
+      "fares": {},
+      "answer": "Уведомления о новых заказах включены."
+    },
+    {
+      "name": "wrong zone",
+      "http": 200,
+      "stage": "offer",
+      "revision": 4,
+      "enabled": true,
+      "configuring": false,
+      "offer": null,
+      "order": null,
+      "fares": {},
+      "answer": ""
+    },
+    {
+      "name": "bid",
+      "http": 200,
+      "stage": "offer",
+      "revision": 5,
+      "enabled": true,
+      "configuring": false,
+      "offer": {
+        "order": "401",
+        "price": 500
+      },
+      "order": null,
+      "fares": {},
+      "answer": "Откликнулась за 500 рублей. Ждём пассажира."
+    },
+    {
+      "name": "passenger",
+      "http": 200,
+      "stage": "pickup",
+      "revision": 6,
+      "enabled": true,
+      "configuring": false,
+      "offer": null,
+      "order": "401",
+      "fares": {},
+      "answer": "Пассажир подтвердил. Подача — Зона 20."
+    },
+    {
+      "name": "arrive",
+      "http": 200,
+      "stage": "waiting",
+      "revision": 7,
+      "enabled": true,
+      "configuring": false,
+      "offer": null,
+      "order": "401",
+      "fares": {},
+      "answer": "Прибытие отмечено. Ожидаем пассажира."
+    },
+    {
+      "name": "start",
+      "http": 200,
+      "stage": "trip",
+      "revision": 8,
+      "enabled": true,
+      "configuring": false,
+      "offer": null,
+      "order": "401",
+      "fares": {},
+      "answer": "Поездка началась. Едем: Зона 29."
+    },
+    {
+      "name": "finish",
+      "http": 200,
+      "stage": "completed",
+      "revision": 9,
+      "enabled": true,
+      "configuring": false,
+      "offer": null,
+      "order": "401",
+      "fares": {
+        "401": 500
+      },
+      "answer": "Поездка завершена. Сколько звёзд поставить пассажиру?"
+    },
+    {
+      "name": "return to feed",
+      "http": 200,
+      "stage": "offer",
+      "revision": 10,
+      "enabled": true,
+      "configuring": false,
+      "offer": null,
+      "order": null,
+      "fares": {
+        "401": 500
+      },
+      "answer": "Оценка пропущена."
+    },
+    {
+      "name": "close",
+      "http": 200,
+      "stage": "offer",
+      "revision": 11,
+      "enabled": false,
+      "configuring": false,
+      "offer": null,
+      "order": null,
+      "work": "ended",
+      "fares": {
+        "401": 500
+      },
+      "answer": "Смена завершена. За демосмену — 500 рублей, 1 поездка. Без активного заказа в демо — 0 минут. Сравнивай заказы по доходу в час с учётом подачи."
+    }
+  ],
+  "restored": true,
+  "isolated": 404
+}

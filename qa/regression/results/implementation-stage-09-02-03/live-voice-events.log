@@ -1,0 +1,28 @@
+backend-1  | 2026-12-02T23:05:39.807700091Z INFO:     172.19.0.5:35250 - "GET /api/voice/readiness/ HTTP/1.1" 200 OK
+backend-1  | 2026-12-02T23:05:50.287840317Z voice_stt recording_id=1bc49e99-1ad0-4bdf-9e52-c3cf6352148d source=manual status=200
+backend-1  | 2026-12-02T23:05:50.288831215Z INFO:     172.19.0.5:49414 - "POST /api/voice/transcribe/ HTTP/1.1" 200 OK
+backend-1  | 2026-12-02T23:05:50.317206043Z INFO:     172.19.0.5:49414 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+backend-1  | 2026-12-02T23:05:50.324044936Z voice_phase request_id=1bc49e99-1ad0-4bdf-9e52-c3cf6352148d phase=intent_local duration_ms=2
+backend-1  | 2026-12-02T23:05:50.324168773Z voice_route request_id=1bc49e99-1ad0-4bdf-9e52-c3cf6352148d path=recommend
+backend-1  | 2026-12-02T23:05:50.328338310Z voice_commit request_id=1bc49e99-1ad0-4bdf-9e52-c3cf6352148d rules_ms=1 persistence_write_ms=1
+backend-1  | 2026-12-02T23:05:52.529363304Z INFO:     172.19.0.5:49414 - "POST /api/voice/synthesize/ HTTP/1.1" 200 OK
+backend-1  | 2026-12-02T23:05:52.557324506Z voice_timing {"request_id": "1bc49e99-1ad0-4bdf-9e52-c3cf6352148d", "speech_end_at": "2026-12-02T17:05:47.674000-06:00", "end_source": "manual", "outcome": "playing", "capture_ms": 27, "speech_to_stop_ms": 0, "audio_prepare_ms": 22, "audio_bytes": 99794, "upload_kind": "final", "stt_ms": 2431, "provider_stt_ms": 2399, "answer_ms": 42, "audio_start_ms": 2188, "audio_source": "tts", "elapsed_ms": 4688}
+backend-1  | 2026-12-02T23:06:11.165442744Z INFO:     172.19.0.5:49414 - "GET /api/voice/readiness/ HTTP/1.1" 200 OK
+backend-1  | 2026-12-02T23:06:13.198436829Z voice_stt recording_id=51bb6a27-9527-4eef-b8b0-dd507b5d7bef source=manual status=200
+backend-1  | 2026-12-02T23:06:13.199264384Z INFO:     172.19.0.5:49414 - "POST /api/voice/transcribe/ HTTP/1.1" 200 OK
+backend-1  | 2026-12-02T23:06:13.226980645Z INFO:     172.19.0.5:49414 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+backend-1  | 2026-12-02T23:06:13.232390227Z voice_phase request_id=51bb6a27-9527-4eef-b8b0-dd507b5d7bef phase=intent_local duration_ms=1
+backend-1  | 2026-12-02T23:06:13.232757570Z voice_route request_id=51bb6a27-9527-4eef-b8b0-dd507b5d7bef path=clarification
+backend-1  | 2026-12-02T23:06:13.236420825Z voice_commit request_id=51bb6a27-9527-4eef-b8b0-dd507b5d7bef rules_ms=1 persistence_write_ms=1
+backend-1  | 2026-12-02T23:06:13.994107507Z INFO:     172.19.0.5:49414 - "POST /api/voice/synthesize/ HTTP/1.1" 200 OK
+backend-1  | 2026-12-02T23:06:14.022468228Z voice_timing {"request_id": "51bb6a27-9527-4eef-b8b0-dd507b5d7bef", "speech_end_at": "2026-12-02T17:06:12.762000-06:00", "end_source": "manual", "outcome": "playing", "capture_ms": 45, "speech_to_stop_ms": 0, "audio_prepare_ms": 29, "audio_bytes": 13272, "upload_kind": "final", "stt_ms": 413, "provider_stt_ms": 352, "answer_ms": 37, "audio_start_ms": 743, "audio_source": "tts", "elapsed_ms": 1238}
+backend-1  | 2026-12-02T23:06:19.872987566Z INFO:     172.19.0.5:49414 - "GET /api/voice/readiness/ HTTP/1.1" 200 OK
+backend-1  | 2026-12-02T23:06:22.553633148Z voice_stt recording_id=113ca176-d553-41fa-b1a8-6fd3ade71e3a source=manual status=200
+backend-1  | 2026-12-02T23:06:22.556723729Z INFO:     172.19.0.5:49414 - "POST /api/voice/transcribe/ HTTP/1.1" 200 OK
+backend-1  | 2026-12-02T23:06:22.588134183Z INFO:     172.19.0.5:49414 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+backend-1  | 2026-12-02T23:06:22.591208112Z voice_phase request_id=113ca176-d553-41fa-b1a8-6fd3ade71e3a phase=intent_local duration_ms=0
+backend-1  | 2026-12-02T23:06:22.591220311Z voice_route request_id=113ca176-d553-41fa-b1a8-6fd3ade71e3a path=confirm
+backend-1  | 2026-12-02T23:06:22.594612085Z voice_commit request_id=113ca176-d553-41fa-b1a8-6fd3ade71e3a rules_ms=1 persistence_write_ms=1
+backend-1  | 2026-12-02T23:06:23.120434999Z INFO:     172.19.0.5:51802 - "POST /api/voice/synthesize/ HTTP/1.1" 200 OK
+backend-1  | 2026-12-02T23:06:23.148119508Z voice_timing {"request_id": "113ca176-d553-41fa-b1a8-6fd3ade71e3a", "speech_end_at": "2026-12-02T17:06:21.899000-06:00", "end_source": "manual", "outcome": "playing", "capture_ms": 38, "speech_to_stop_ms": 0, "audio_prepare_ms": 24, "audio_bytes": 23898, "upload_kind": "final", "stt_ms": 479, "provider_stt_ms": 421, "answer_ms": 37, "audio_start_ms": 675, "audio_source": "tts", "elapsed_ms": 1230}
+backend-1  | 2026-12-02T23:06:34.571652248Z INFO:     172.19.0.5:51802 - "GET /api/voice/readiness/ HTTP/1.1" 200 OK

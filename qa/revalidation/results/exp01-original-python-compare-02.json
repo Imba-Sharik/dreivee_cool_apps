@@ -1,0 +1,43 @@
+{
+  "run_id": "exp01-original-python-compare-02",
+  "js_run_id": "run-20261202-exp01-revalidation-01",
+  "algorithm_commit": "f685f85de6590d63fa95720a8f6fd52aa9e89f9f",
+  "original_implementation": "backend/voice/order_scoring.py:ranked_offers",
+  "js_implementation": "qa/backtesting/runner.mjs:currentPolicy (strategy D)",
+  "decision_count": 541,
+  "matched_top_order": 541,
+  "mismatched_top_order": 0,
+  "status": "PASS",
+  "shift_results": [
+    {
+      "shift_id": "34176",
+      "original_rows": 260,
+      "js_decisions": 260,
+      "matched_top_order": 260
+    },
+    {
+      "shift_id": "65266",
+      "original_rows": 167,
+      "js_decisions": 167,
+      "matched_top_order": 167
+    },
+    {
+      "shift_id": "70736",
+      "original_rows": 114,
+      "js_decisions": 114,
+      "matched_top_order": 114
+    }
+  ],
+  "preprocessing_issues": {
+    "raw_frames": 541
+  },
+  "mismatch_examples": [],
+  "elapsed_ms": 36.316,
+  "cpu_user_ms": 15.625,
+  "cpu_system_ms": 15.625,
+  "working_set_bytes": 23416832,
+  "peak_working_set_bytes": 23416832,
+  "peak_working_set_mib": 22.332,
+  "external_requests": 0,
+  "note": "The original Python scorer made the ranking decisions. No outcomes, final prices, status, or labels were read."
+}

@@ -1,0 +1,9 @@
+[     323ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:3000/api/health:1
+[     534ms] [ERROR] Failed to load resource: net::ERR_FAILED @ https://basemaps.cartocdn.com/gl/positron-gl-style/style.json:1
+[     535ms] [ERROR] tX: AJAXError: Failed to fetch (0): https://basemaps.cartocdn.com/gl/positron-gl-style/style.json
+    at tK (http://localhost:3000/_next/static/chunks/ca4dcb09.7c97294c6158a7b3.js:1:23562)
+    at async _N.loadURL (http://localhost:3000/_next/static/chunks/ca4dcb09.7c97294c6158a7b3.js:891:8936) @ http://localhost:3000/_next/static/chunks/ca4dcb09.7c97294c6158a7b3.js:1
+[     560ms] [ERROR] Error: Worker failed to load. Check that the worker URL is correct.
+    at Worker.<anonymous> (http://localhost:3000/_next/static/chunks/ca4dcb09.7c97294c6158a7b3.js:2:19718) @ http://localhost:3000/_next/static/chunks/ca4dcb09.7c97294c6158a7b3.js:1
+[     560ms] [ERROR] Error: Worker failed to load. Check that the worker URL is correct.
+    at Worker.<anonymous> (http://localhost:3000/_next/static/chunks/ca4dcb09.7c97294c6158a7b3.js:2:19718) @ http://localhost:3000/_next/static/chunks/ca4dcb09.7c97294c6158a7b3.js:1

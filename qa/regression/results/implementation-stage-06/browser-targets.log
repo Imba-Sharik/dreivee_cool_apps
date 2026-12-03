@@ -1,0 +1,57 @@
+TAP version 13
+# Subtest: TTS failure leaves the reply visible and does not create a spoken log row
+ok 1 - TTS failure leaves the reply visible and does not create a spoken log row
+  ---
+  duration_ms: 3400.4159
+  type: 'test'
+  ...
+# Subtest: final Replay imports once, restores after reload and keeps manual bidding available
+not ok 2 - final Replay imports once, restores after reload and keeps manual bidding available
+  ---
+  duration_ms: 8555.2257
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:341:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.waitForResponse: Timeout 8000ms exceeded while waiting for event "response"
+    =========================== logs ===========================
+    waiting for response "**/api/demo/replay/final/"
+    ============================================================
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:359:45)
+  ...
+# Subtest: chat docks its orb in the header and keeps active voice controls on one input row
+ok 3 - chat docks its orb in the header and keeps active voice controls on one input row
+  ---
+  duration_ms: 1545.3283
+  type: 'test'
+  ...
+# Subtest: 360px order flow changes shortcuts and requires confirmation before a demo passenger message
+not ok 4 - 360px order flow changes shortcuts and requires confirmation before a demo passenger message
+  ---
+  duration_ms: 7109.6712
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:914:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.click: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('article', { name: 'Заказ · Анна' }).getByRole('button', { name: 'Предложить свою цену' })[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    proposeFare (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:179:60)
+    TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:928:9)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 2
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 21452.5231

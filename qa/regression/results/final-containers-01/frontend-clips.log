@@ -1,0 +1,62 @@
+TAP version 13
+# (node:12) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///app/app/play-speech.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /app/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: prepared speech plays directly, using live TTS only if the asset is missing
+ok 1 - prepared speech plays directly, using live TTS only if the asset is missing
+  ---
+  duration_ms: 30.893448
+  type: 'test'
+  ...
+# Subtest: a live fare with no clip sends the exact current answer to synthesis
+ok 2 - a live fare with no clip sends the exact current answer to synthesis
+  ---
+  duration_ms: 1.610602
+  type: 'test'
+  ...
+# Subtest: closing the assistant before clip starts suppresses late playback and extra synthesis
+ok 3 - closing the assistant before clip starts suppresses late playback and extra synthesis
+  ---
+  duration_ms: 1.291334
+  type: 'test'
+  ...
+# Subtest: closing the assistant before tts starts suppresses late playback and extra synthesis
+ok 4 - closing the assistant before tts starts suppresses late playback and extra synthesis
+  ---
+  duration_ms: 1.317629
+  type: 'test'
+  ...
+# Subtest: a media error after playback starts does not repeat the spoken reply
+ok 5 - a media error after playback starts does not repeat the spoken reply
+  ---
+  duration_ms: 0.46874
+  type: 'test'
+  ...
+# Subtest: every published phrase variant resolves to a nonempty MP3 with an audio frame
+ok 6 - every published phrase variant resolves to a nonempty MP3 with an audio frame
+  ---
+  duration_ms: 596.393177
+  type: 'test'
+  ...
+# Subtest: the web preload list matches the reviewed catalog and deployed voice
+ok 7 - the web preload list matches the reviewed catalog and deployed voice
+  ---
+  duration_ms: 7.786184
+  type: 'test'
+  ...
+# Subtest: all button greetings have distinct local MP3 recordings
+ok 8 - all button greetings have distinct local MP3 recordings
+  ---
+  duration_ms: 22.631659
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 871.131465

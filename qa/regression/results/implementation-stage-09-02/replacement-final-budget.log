@@ -1,0 +1,2 @@
+used=7 total=15 limits={'llm': 5, 'stt': 5, 'tts': 5, 'warmup': 0, 'embeddings': 0} attempts={'llm': 1, 'stt': 3, 'tts': 3} closed=True
+used=7 total=15 limits={'llm': 5, 'stt': 5, 'tts': 5, 'warmup': 0, 'embeddings': 0} attempts={'llm': 1, 'stt': 3, 'tts': 3} closed=True

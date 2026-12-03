@@ -1,0 +1,20 @@
+Found 5 test(s).
+Creating test database for alias 'default'...
+System check identified no issues (0 silenced).
+.F...
+======================================================================
+FAIL: test_run_has_one_owned_replay_and_five_uploads (voice.test_transcription.ControlledVoiceReadinessTests.test_run_has_one_owned_replay_and_five_uploads)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1396, in patched
+    return func(*newargs, **newkeywargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/voice/test_transcription.py", line 75, in test_run_has_one_owned_replay_and_five_uploads
+    self.assertEqual(missing.status_code, 400)
+AssertionError: 502 != 400
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.062s
+
+FAILED (failures=1)
+Destroying test database for alias 'default'...

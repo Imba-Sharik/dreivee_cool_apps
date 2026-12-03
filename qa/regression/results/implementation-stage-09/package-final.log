@@ -1,0 +1,9 @@
+requestfailed /api/demo/replay/ { errorText: 'net::ERR_ABORTED' }
+POST /api/demo/replay/final/ 201
+requestfailed /api/demo/replay/e2f09fc3-750d-42e1-90bb-1b7769785ca0/ { errorText: 'net::ERR_ABORTED' }
+POST /api/demo/command/ 200
+POST /api/demo/command/ 200
+POST /api/demo/command/ 200
+POST /api/demo/command/ 200
+POST /api/demo/command/ 200
+{"importStatus":201,"initialFeed":["901","902"],"reload":200,"foreign":404,"stage":"completed","completedFares":{"901":610}}

@@ -1,0 +1,18 @@
+backend-1  | voice_stt recording_id=a3efde52-6ee4-45da-8fdc-c4e4be0e2cb8 source=manual status=200
+backend-1  | INFO:     172.19.0.4:38466 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+backend-1  | voice_phase request_id=a3efde52-6ee4-45da-8fdc-c4e4be0e2cb8 phase=intent_local duration_ms=0
+backend-1  | voice_route request_id=a3efde52-6ee4-45da-8fdc-c4e4be0e2cb8 path=recommend
+backend-1  | voice_commit request_id=a3efde52-6ee4-45da-8fdc-c4e4be0e2cb8 rules_ms=1 persistence_write_ms=1
+backend-1  | voice_timing {"request_id": "a3efde52-6ee4-45da-8fdc-c4e4be0e2cb8", "speech_end_at": "2026-12-02T16:21:53.058000-06:00", "end_source": "manual", "outcome": "playing", "capture_ms": 9, "speech_to_stop_ms": 0, "audio_prepare_ms": 2, "audio_bytes": 138434, "upload_kind": "final", "stt_ms": 2688, "provider_stt_ms": 2657, "answer_ms": 2947, "audio_start_ms": 2261, "cue_start_ms": 3085, "audio_source": "tts", "elapsed_ms": 7906}
+backend-1  | voice_stt recording_id=07d74701-ff15-4f81-b8ff-378da2aeeaaf source=manual status=200
+backend-1  | INFO:     172.19.0.4:38466 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+backend-1  | voice_phase request_id=07d74701-ff15-4f81-b8ff-378da2aeeaaf phase=intent_local duration_ms=0
+backend-1  | voice_route request_id=07d74701-ff15-4f81-b8ff-378da2aeeaaf path=confirm
+backend-1  | voice_commit request_id=07d74701-ff15-4f81-b8ff-378da2aeeaaf rules_ms=1 persistence_write_ms=1
+backend-1  | voice_timing {"request_id": "07d74701-ff15-4f81-b8ff-378da2aeeaaf", "speech_end_at": "2026-12-02T16:22:23.551000-06:00", "end_source": "manual", "outcome": "playing", "capture_ms": 12, "speech_to_stop_ms": 0, "audio_prepare_ms": 2, "audio_bytes": 33558, "upload_kind": "final", "stt_ms": 482, "provider_stt_ms": 438, "answer_ms": 35, "audio_start_ms": 776, "audio_source": "tts", "elapsed_ms": 1306}
+backend-1  | voice_stt recording_id=a7521308-9b23-443e-be4b-32e4aeeed633 source=manual status=200
+backend-1  | INFO:     172.19.0.4:42422 - "POST /api/voice/answer/ HTTP/1.1" 200 OK
+backend-1  | voice_phase request_id=a7521308-9b23-443e-be4b-32e4aeeed633 phase=intent_local duration_ms=0
+backend-1  | voice_route request_id=a7521308-9b23-443e-be4b-32e4aeeed633 path=confirm
+backend-1  | voice_commit request_id=a7521308-9b23-443e-be4b-32e4aeeed633 rules_ms=1 persistence_write_ms=1
+backend-1  | voice_timing {"request_id": "a7521308-9b23-443e-be4b-32e4aeeed633", "speech_end_at": "2026-12-02T16:22:32.871000-06:00", "end_source": "manual", "outcome": "playing", "capture_ms": 9, "speech_to_stop_ms": 0, "audio_prepare_ms": 2, "audio_bytes": 15204, "upload_kind": "final", "stt_ms": 482, "provider_stt_ms": 433, "answer_ms": 26, "audio_start_ms": 775, "audio_source": "tts", "elapsed_ms": 1292}

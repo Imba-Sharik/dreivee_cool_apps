@@ -1,0 +1,20 @@
+{"status":"ok"}
+health_wall_ms=125
+internal=true
+{'GROQ_API_KEY': False, 'OPENAI_API_KEY': False, 'FISH_AUDIO_API_KEY': False}
+db_host=postgres db_name=drivee_qa
+drivee-qa-103-frontend-aligned-1 505.3MiB / 7.622GiB 0.00%
+drivee-qa-103-backend-1 84.35MiB / 7.622GiB 0.14%
+drivee-qa-103-postgres-1 73.21MiB / 7.622GiB 2.49%
+drivee-qa-103-redis-1 3.5MiB / 7.622GiB 0.39%
+
+INFO:     172.19.0.2:45834 - "GET /api/demo/replay/0e94442f-9c84-4e18-aafa-cebfbe060ebd/ HTTP/1.1" 200 OK
+INFO:     172.19.0.2:45834 - "GET /api/demo/replay/0e94442f-9c84-4e18-aafa-cebfbe060ebd/ HTTP/1.1" 200 OK
+INFO:     172.19.0.2:45834 - "GET /api/demo/replay/0e94442f-9c84-4e18-aafa-cebfbe060ebd/ HTTP/1.1" 200 OK
+INFO:     172.19.0.2:45834 - "GET /api/demo/replay/0e94442f-9c84-4e18-aafa-cebfbe060ebd/ HTTP/1.1" 200 OK
+INFO:     172.19.0.2:45834 - "GET /api/demo/replay/0e94442f-9c84-4e18-aafa-cebfbe060ebd/ HTTP/1.1" 200 OK
+INFO:     172.19.0.2:45834 - "POST /api/voice/warmup/ HTTP/1.1" 204 No Content
+INFO:     172.19.0.2:45834 - "GET /api/demo/replay/0e94442f-9c84-4e18-aafa-cebfbe060ebd/ HTTP/1.1" 200 OK
+INFO:     172.19.0.2:45834 - "GET /api/demo/replay/0e94442f-9c84-4e18-aafa-cebfbe060ebd/ HTTP/1.1" 200 OK
+INFO:     172.19.0.2:60304 - "GET /api/health/ HTTP/1.1" 200 OK
+

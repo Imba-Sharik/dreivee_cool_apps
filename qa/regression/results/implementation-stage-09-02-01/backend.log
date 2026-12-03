@@ -1,0 +1,509 @@
+Found 168 test(s).
+Creating test database for alias 'default'...
+System check identified no issues (0 silenced).
+...............voice_phase request_id=0d6d21a7-14bf-4ef0-a017-9a015ea13673 phase=intent_local duration_ms=1
+voice_route request_id=0d6d21a7-14bf-4ef0-a017-9a015ea13673 path=bid
+voice_phase request_id=c8ccc0fd-13be-4213-baf5-818c2657a036 phase=intent_local duration_ms=0
+voice_route request_id=c8ccc0fd-13be-4213-baf5-818c2657a036 path=bid
+.voice_phase request_id=0f222f87-1b15-4233-b0ec-98ac4485288a phase=intent_local duration_ms=0
+voice_route request_id=0f222f87-1b15-4233-b0ec-98ac4485288a path=bid
+voice_phase request_id=cb6b87b3-085f-451b-8ae4-e6e7b51c5bac phase=intent_local duration_ms=0
+voice_route request_id=cb6b87b3-085f-451b-8ae4-e6e7b51c5bac path=arrive
+...voice_phase request_id=6c69fe0f-3615-47de-855e-6c3476dbbc78 phase=intent_local duration_ms=0
+voice_route request_id=6c69fe0f-3615-47de-855e-6c3476dbbc78 path=bid
+voice_phase request_id=a84d1d1d-3d4c-4cae-9d05-a675f6ce6ecb phase=intent_local duration_ms=0
+voice_route request_id=a84d1d1d-3d4c-4cae-9d05-a675f6ce6ecb path=demand_cancel_route
+.voice_phase request_id=4bda5e49-3a34-4df4-a848-5cee66580af3 phase=intent_local duration_ms=0
+voice_route request_id=4bda5e49-3a34-4df4-a848-5cee66580af3 path=demand_events
+voice_phase request_id=012cdbc6-573e-47fa-83ae-0a79ce4596d5 phase=intent_local duration_ms=0
+voice_route request_id=012cdbc6-573e-47fa-83ae-0a79ce4596d5 path=demand_depart
+voice_phase request_id=0e8fc65e-af97-4929-ad15-349605209b43 phase=intent_local duration_ms=0
+voice_route request_id=0e8fc65e-af97-4929-ad15-349605209b43 path=demand_events
+voice_phase request_id=3275ef9b-202a-40b0-b5f9-8564661717d9 phase=intent_local duration_ms=0
+voice_route request_id=3275ef9b-202a-40b0-b5f9-8564661717d9 path=demand_depart
+voice_phase request_id=6ad63511-b2cd-43f1-abd6-93fdd725a4e0 phase=intent_local duration_ms=0
+voice_route request_id=6ad63511-b2cd-43f1-abd6-93fdd725a4e0 path=demand_events
+..voice_phase request_id=0a0a61c7-1617-4eab-9112-1da7779e1693 phase=intent_local duration_ms=0
+voice_route request_id=0a0a61c7-1617-4eab-9112-1da7779e1693 path=demand_events
+voice_phase request_id=4cd0c9e2-24f2-406b-8869-4d0344859e83 phase=intent_local duration_ms=0
+voice_route request_id=4cd0c9e2-24f2-406b-8869-4d0344859e83 path=demand_depart
+.voice_phase request_id=9b1714a8-caa9-4525-9a18-8b042a9f6aaa phase=intent_local duration_ms=0
+voice_route request_id=9b1714a8-caa9-4525-9a18-8b042a9f6aaa path=demand_events
+voice_phase request_id=da7d8cf5-ac0b-4bad-ac7f-1e72406ddd7d phase=intent_local duration_ms=0
+voice_route request_id=da7d8cf5-ac0b-4bad-ac7f-1e72406ddd7d path=demand_events
+.voice_phase request_id=faab0114-89d4-4af4-b641-916da576d091 phase=intent_local duration_ms=0
+voice_route request_id=faab0114-89d4-4af4-b641-916da576d091 path=demand_forecast
+voice_phase request_id=57f3d0b6-17bc-4aef-9376-21b51c032f57 phase=intent_local duration_ms=0
+voice_route request_id=57f3d0b6-17bc-4aef-9376-21b51c032f57 path=demand_forecast
+voice_phase request_id=43128b52-cb90-4a9b-a47c-4dedd3a878df phase=intent_local duration_ms=1
+voice_route request_id=43128b52-cb90-4a9b-a47c-4dedd3a878df path=demand_show
+voice_phase request_id=ffea695b-e70a-4dd6-a961-82a903efc2bd phase=intent_local duration_ms=0
+voice_route request_id=ffea695b-e70a-4dd6-a961-82a903efc2bd path=demand_depart
+.voice_phase request_id=b92ab836-8e8e-49b3-bce9-631dbdfe1174 phase=intent_local duration_ms=0
+voice_route request_id=b92ab836-8e8e-49b3-bce9-631dbdfe1174 path=demand_forecast
+voice_phase request_id=3b0857dc-3c5e-4e95-9058-018c071c9ab5 phase=intent_local duration_ms=0
+voice_route request_id=3b0857dc-3c5e-4e95-9058-018c071c9ab5 path=demand_depart
+.voice_phase request_id=e3608cae-7a19-4c6f-9b6d-afb7d78c0e75 phase=intent_local duration_ms=0
+voice_route request_id=e3608cae-7a19-4c6f-9b6d-afb7d78c0e75 path=demand_depart
+voice_phase request_id=a2d46c53-e2ce-446a-89a7-c9179afdc293 phase=intent_local duration_ms=0
+voice_route request_id=a2d46c53-e2ce-446a-89a7-c9179afdc293 path=demand_show
+voice_phase request_id=aa8c1e81-ebb5-4d81-8216-1237c519ed9d phase=intent_local duration_ms=0
+voice_route request_id=aa8c1e81-ebb5-4d81-8216-1237c519ed9d path=demand_depart
+voice_phase request_id=337d8dc6-02b9-4105-99a6-1fbe71d70749 phase=intent_local duration_ms=0
+voice_route request_id=337d8dc6-02b9-4105-99a6-1fbe71d70749 path=destination
+.voice_phase request_id=5e67028f-f25e-4c88-ad38-c97952a58d85 phase=intent_local duration_ms=0
+voice_route request_id=5e67028f-f25e-4c88-ad38-c97952a58d85 path=demand_plan
+voice_phase request_id=86b0e2f1-8776-439c-9125-26884fe035b0 phase=intent_local duration_ms=0
+voice_route request_id=86b0e2f1-8776-439c-9125-26884fe035b0 path=demand_plan
+voice_phase request_id=bf975ebf-1d03-4801-9431-35c86f65952f phase=intent_local duration_ms=0
+voice_route request_id=bf975ebf-1d03-4801-9431-35c86f65952f path=demand_plan
+voice_phase request_id=4b022484-91b1-44f7-94a3-2ee7ea984cce phase=intent_local duration_ms=0
+voice_route request_id=4b022484-91b1-44f7-94a3-2ee7ea984cce path=demand_depart
+.voice_phase request_id=8a8e852c-1e85-4dc4-85ce-a09928d8ba3a phase=intent_local duration_ms=0
+voice_route request_id=8a8e852c-1e85-4dc4-85ce-a09928d8ba3a path=demand_show
+voice_phase request_id=801be28b-b4a5-48a5-ae82-5844599778a2 phase=intent_local duration_ms=0
+voice_route request_id=801be28b-b4a5-48a5-ae82-5844599778a2 path=demand_depart
+voice_phase request_id=6271f97b-b8fe-4bbe-947a-23b00f705414 phase=intent_local duration_ms=0
+voice_route request_id=6271f97b-b8fe-4bbe-947a-23b00f705414 path=decline
+voice_phase request_id=88d9461e-0226-4d47-88dc-35328e0140c0 phase=intent_local duration_ms=0
+voice_route request_id=88d9461e-0226-4d47-88dc-35328e0140c0 path=decline
+voice_phase request_id=8c220baa-66c3-40d1-9ae4-0c554bebe527 phase=intent_local duration_ms=0
+voice_route request_id=8c220baa-66c3-40d1-9ae4-0c554bebe527 path=demand_cancel_route
+.voice_phase request_id=b6f47006-9ec4-457d-ac1e-791dafb9ba99 phase=intent_local duration_ms=0
+voice_route request_id=b6f47006-9ec4-457d-ac1e-791dafb9ba99 path=demand_show
+voice_phase request_id=ae9512f6-4b7b-4209-9cc0-788db2d2885e phase=intent_local duration_ms=0
+voice_route request_id=ae9512f6-4b7b-4209-9cc0-788db2d2885e path=demand_plan
+voice_phase request_id=01511d2d-68d0-46ab-a881-b5b89286b635 phase=intent_local duration_ms=0
+voice_route request_id=01511d2d-68d0-46ab-a881-b5b89286b635 path=demand_depart
+voice_phase request_id=9922e1dc-6415-4dc2-b76d-6527a4248bd2 phase=intent_local duration_ms=0
+voice_route request_id=9922e1dc-6415-4dc2-b76d-6527a4248bd2 path=demand_plan
+.voice_phase request_id=55f27e2d-7192-4007-a8c5-60d7fde0329e phase=intent_local duration_ms=0
+voice_route request_id=55f27e2d-7192-4007-a8c5-60d7fde0329e path=accept
+voice_phase request_id=1e87b470-8783-4e62-8488-977ff617ab01 phase=intent_local duration_ms=0
+voice_route request_id=1e87b470-8783-4e62-8488-977ff617ab01 path=demand_cancel_route
+.voice_phase request_id=61b70d4d-e46f-4573-bda1-c558e80936b9 phase=intent_local duration_ms=0
+voice_route request_id=61b70d4d-e46f-4573-bda1-c558e80936b9 path=demand_plan
+voice_phase request_id=a5a780c3-fe7e-41b0-b657-9da1d71eeddf phase=intent_local duration_ms=0
+voice_route request_id=a5a780c3-fe7e-41b0-b657-9da1d71eeddf path=demand_events
+voice_phase request_id=abd82d30-6e37-4494-b219-54b0e2858fa3 phase=intent_local duration_ms=0
+voice_route request_id=abd82d30-6e37-4494-b219-54b0e2858fa3 path=demand_depart
+.voice_phase request_id=e05c6afb-cc08-46a6-b883-3382db8e5090 phase=intent_local duration_ms=0
+voice_route request_id=e05c6afb-cc08-46a6-b883-3382db8e5090 path=earnings_configure
+voice_phase request_id=947bfba8-88b4-4fb0-af16-9dce3fe75600 phase=intent_local duration_ms=0
+voice_route request_id=947bfba8-88b4-4fb0-af16-9dce3fe75600 path=earnings_stop
+.voice_phase request_id=596e82e9-eced-4652-a848-cc18d9fa3589 phase=intent_local duration_ms=0
+voice_route request_id=596e82e9-eced-4652-a848-cc18d9fa3589 path=earnings_configure
+voice_phase request_id=2b2f57d4-89f3-4338-a046-aca37696653c phase=intent_local duration_ms=0
+voice_route request_id=2b2f57d4-89f3-4338-a046-aca37696653c path=recommend
+voice_phase request_id=56cce193-fee2-421c-9d7f-eb330c1c0fcc phase=intent_local duration_ms=0
+voice_route request_id=56cce193-fee2-421c-9d7f-eb330c1c0fcc path=earnings_configure
+.voice_phase request_id=f0dd5b2f-fce3-4840-8930-34d5eebb49f2 phase=intent_local duration_ms=0
+voice_route request_id=f0dd5b2f-fce3-4840-8930-34d5eebb49f2 path=earnings_configure
+voice_phase request_id=7b5289c3-2c2a-4ec1-80ea-ce6bbb72b30b phase=intent_local duration_ms=0
+voice_route request_id=7b5289c3-2c2a-4ec1-80ea-ce6bbb72b30b path=earnings_configure
+voice_phase request_id=f68ede44-cfa6-432f-9c6b-4828939ea07c phase=intent_local duration_ms=0
+voice_route request_id=f68ede44-cfa6-432f-9c6b-4828939ea07c path=earnings_configure
+.voice_phase request_id=d8c964d4-3dc2-42de-bd24-2b2338fad7e1 phase=intent_local duration_ms=0
+voice_route request_id=d8c964d4-3dc2-42de-bd24-2b2338fad7e1 path=earnings_configure
+voice_phase request_id=44be2fa9-d372-4863-b49b-5cf3c8e47a57 phase=intent_local duration_ms=0
+voice_route request_id=44be2fa9-d372-4863-b49b-5cf3c8e47a57 path=earnings_configure
+.voice_phase request_id=3d3e2fb0-4e6b-47f9-8b23-58681516b23f phase=intent_local duration_ms=0
+voice_route request_id=3d3e2fb0-4e6b-47f9-8b23-58681516b23f path=earnings_configure
+.voice_phase request_id=28862238-0db6-4873-92b9-286614efad1c phase=intent_local duration_ms=0
+voice_route request_id=28862238-0db6-4873-92b9-286614efad1c path=earnings_configure
+voice_phase request_id=cde2e134-4ba6-4399-826a-3f315468fe40 phase=intent_local duration_ms=0
+voice_route request_id=cde2e134-4ba6-4399-826a-3f315468fe40 path=earnings_configure
+.voice_phase request_id=2f58f785-6c42-44df-8a6a-d72b658e096d phase=intent_local duration_ms=0
+voice_route request_id=2f58f785-6c42-44df-8a6a-d72b658e096d path=earnings_configure
+.voice_phase request_id=f9da3168-92b7-404b-a277-078e5752065f phase=intent_local duration_ms=0
+voice_route request_id=f9da3168-92b7-404b-a277-078e5752065f path=earnings_configure
+voice_phase request_id=15efdc37-7208-4b72-bb24-0f7c4b37dfdb phase=intent_local duration_ms=0
+voice_route request_id=15efdc37-7208-4b72-bb24-0f7c4b37dfdb path=earnings_configure
+voice_phase request_id=761e951b-2ca8-4fb4-ada1-fcc7d7514193 phase=intent_local duration_ms=0
+voice_route request_id=761e951b-2ca8-4fb4-ada1-fcc7d7514193 path=earnings_configure
+.voice_phase request_id=905d46b7-042d-4d5b-923f-335d01c7846b phase=intent_local duration_ms=0
+voice_route request_id=905d46b7-042d-4d5b-923f-335d01c7846b path=earnings_configure
+voice_phase request_id=0f4104c5-4e1b-4de5-b6b8-61f7c43ea965 phase=intent_local duration_ms=0
+voice_route request_id=0f4104c5-4e1b-4de5-b6b8-61f7c43ea965 path=earnings_configure
+.voice_phase request_id=0e5f30fe-571b-455e-a315-4ca90bfc5ef0 phase=intent_local duration_ms=0
+voice_route request_id=0e5f30fe-571b-455e-a315-4ca90bfc5ef0 path=earnings_configure
+voice_phase request_id=8a475cdd-03db-4cdb-a5e2-0e786244c4d1 phase=intent_local duration_ms=0
+voice_route request_id=8a475cdd-03db-4cdb-a5e2-0e786244c4d1 path=earnings_configure
+voice_phase request_id=ef01c311-703e-484e-a1c5-962b3aba1797 phase=intent_local duration_ms=0
+voice_route request_id=ef01c311-703e-484e-a1c5-962b3aba1797 path=earnings_configure
+.voice_phase request_id=364b01e7-ee2e-4508-8784-d64c40a62fe5 phase=intent_local duration_ms=0
+voice_route request_id=364b01e7-ee2e-4508-8784-d64c40a62fe5 path=earnings_configure
+.voice_phase request_id=17e95900-adc3-4e18-a5b6-b90e12406415 phase=intent_local duration_ms=0
+voice_route request_id=17e95900-adc3-4e18-a5b6-b90e12406415 path=earnings_status
+voice_phase request_id=34c08505-af7a-48e7-a8d7-bf22812a7824 phase=intent_local duration_ms=0
+voice_route request_id=34c08505-af7a-48e7-a8d7-bf22812a7824 path=earnings_configure
+voice_phase request_id=7f31efff-ccc5-4bb7-8844-0f5bd690e938 phase=intent_local duration_ms=0
+voice_route request_id=7f31efff-ccc5-4bb7-8844-0f5bd690e938 path=earnings_configure
+voice_phase request_id=110bbda5-7228-43dc-8626-d8e817368140 phase=intent_local duration_ms=0
+voice_route request_id=110bbda5-7228-43dc-8626-d8e817368140 path=earnings_status
+.voice_phase request_id=e8056511-ec8e-44d6-9cbd-c92ad5b6af0b phase=intent_local duration_ms=0
+voice_route request_id=e8056511-ec8e-44d6-9cbd-c92ad5b6af0b path=earnings_configure
+voice_phase request_id=c538c2b8-1d62-4fc2-a57c-22d819a9948f phase=intent_local duration_ms=0
+voice_route request_id=c538c2b8-1d62-4fc2-a57c-22d819a9948f path=earnings_configure
+voice_phase request_id=35d588c1-0604-4414-a807-c55a6d5f0062 phase=intent_local duration_ms=0
+voice_route request_id=35d588c1-0604-4414-a807-c55a6d5f0062 path=earnings_configure
+voice_phase request_id=7e4da7bd-6996-49e8-94a8-035c5e57a35f phase=intent_local duration_ms=0
+voice_route request_id=7e4da7bd-6996-49e8-94a8-035c5e57a35f path=recommend
+.voice_phase request_id=6bcb21f3-fd7a-4cf6-8ad2-900ebe0dc074 phase=intent_local duration_ms=0
+voice_route request_id=6bcb21f3-fd7a-4cf6-8ad2-900ebe0dc074 path=earnings_configure
+voice_phase request_id=640bcc94-3802-4e95-90cf-6ab808e7fa19 phase=intent_local duration_ms=0
+voice_route request_id=640bcc94-3802-4e95-90cf-6ab808e7fa19 path=earnings_configure
+.voice_phase request_id=314953cd-38c4-4422-8110-0c3f6c0d83ca phase=intent_local duration_ms=0
+voice_route request_id=314953cd-38c4-4422-8110-0c3f6c0d83ca path=earnings_configure
+voice_phase request_id=41996409-ab19-42ea-b248-7c8d09600964 phase=intent_local duration_ms=0
+voice_route request_id=41996409-ab19-42ea-b248-7c8d09600964 path=earnings_configure
+voice_phase request_id=ffb393ad-a5f3-419d-9565-4dbf155a58c1 phase=intent_local duration_ms=0
+voice_route request_id=ffb393ad-a5f3-419d-9565-4dbf155a58c1 path=recommend
+.voice_phase request_id=85be6323-69ac-4840-995f-9308a7e31395 phase=intent_local duration_ms=0
+voice_route request_id=85be6323-69ac-4840-995f-9308a7e31395 path=earnings_configure
+voice_phase request_id=2ac87d1f-b383-4400-8390-25a390453f0c phase=intent_local duration_ms=0
+voice_route request_id=2ac87d1f-b383-4400-8390-25a390453f0c path=earnings_configure
+voice_phase request_id=a0a54012-2ae1-4b02-92cd-3adad3886126 phase=intent_local duration_ms=0
+voice_route request_id=a0a54012-2ae1-4b02-92cd-3adad3886126 path=earnings_clarify
+voice_phase request_id=6dc2763b-4f43-4cc1-8d24-685ca0c1bd0e phase=intent_local duration_ms=0
+voice_route request_id=6dc2763b-4f43-4cc1-8d24-685ca0c1bd0e path=earnings_configure
+.voice_phase request_id=59916409-2dc4-46e1-b2d2-cae64e0b5267 phase=intent_local duration_ms=0
+voice_route request_id=59916409-2dc4-46e1-b2d2-cae64e0b5267 path=earnings_configure
+voice_phase request_id=9cd7b115-4ff5-442e-b465-00993435ffcd phase=intent_local duration_ms=0
+voice_route request_id=9cd7b115-4ff5-442e-b465-00993435ffcd path=earnings_configure
+.voice_phase request_id=6e5aae82-1737-4318-99a5-15e42cc2a586 phase=intent_local duration_ms=0
+voice_route request_id=6e5aae82-1737-4318-99a5-15e42cc2a586 path=accept
+.voice_phase request_id=be85e631-d1ae-4d36-84c2-a8c2f1d2f3b1 phase=intent_local duration_ms=0
+voice_route request_id=be85e631-d1ae-4d36-84c2-a8c2f1d2f3b1 path=recommend
+voice_phase request_id=d2218e32-cd6d-481a-8f83-46c6dc43ff93 phase=intent_local duration_ms=0
+voice_route request_id=d2218e32-cd6d-481a-8f83-46c6dc43ff93 path=clarification
+voice_phase request_id=2eb1e0b9-e085-4ff3-8cc8-e0a3b6401660 phase=intent_local duration_ms=0
+voice_route request_id=2eb1e0b9-e085-4ff3-8cc8-e0a3b6401660 path=clarification
+voice_phase request_id=066191cf-32cd-461d-b2d2-0d1dafd306b1 phase=intent_local duration_ms=0
+voice_route request_id=066191cf-32cd-461d-b2d2-0d1dafd306b1 path=clarification
+.voice_phase request_id=fbabbb07-e0db-4732-adfb-9015f2fa7e14 phase=intent_local duration_ms=0
+voice_route request_id=fbabbb07-e0db-4732-adfb-9015f2fa7e14 path=openai
+voice_phase request_id=fbabbb07-e0db-4732-adfb-9015f2fa7e14 phase=llm_turn duration_ms=0
+.voice_phase request_id=95948434-f6d2-441c-8d8b-8a0dfe8f6a7b phase=intent_local duration_ms=0
+voice_route request_id=95948434-f6d2-441c-8d8b-8a0dfe8f6a7b path=bid
+voice_phase request_id=1eeba951-a312-414a-902f-1f5ad8a4ecb8 phase=intent_local duration_ms=0
+voice_route request_id=1eeba951-a312-414a-902f-1f5ad8a4ecb8 path=bid
+.voice_phase request_id=3a8f6e11-0a47-4932-8cac-afec964c6dcb phase=intent_local duration_ms=0
+voice_route request_id=3a8f6e11-0a47-4932-8cac-afec964c6dcb path=accept
+voice_phase request_id=ee4fd1ec-8d12-424c-a29f-5ceee3bdcec1 phase=intent_local duration_ms=0
+voice_route request_id=ee4fd1ec-8d12-424c-a29f-5ceee3bdcec1 path=arrive
+voice_phase request_id=1cf95d96-0657-49b5-9026-5e9e842cffc3 phase=intent_local duration_ms=0
+voice_route request_id=1cf95d96-0657-49b5-9026-5e9e842cffc3 path=start
+voice_phase request_id=9c46ffe7-5300-4815-93d4-786a495b9714 phase=intent_local duration_ms=0
+voice_route request_id=9c46ffe7-5300-4815-93d4-786a495b9714 path=clarify_finish
+voice_phase request_id=37958dce-b556-472d-9939-84611c1d5489 phase=intent_local duration_ms=0
+voice_route request_id=37958dce-b556-472d-9939-84611c1d5489 path=finish
+voice_phase request_id=2b6251c8-fbae-4a7f-8d24-0cb4acaab195 phase=intent_local duration_ms=0
+voice_route request_id=2b6251c8-fbae-4a7f-8d24-0cb4acaab195 path=rate
+voice_phase request_id=ecedf111-39a1-401c-886e-4e837f409028 phase=intent_local duration_ms=0
+voice_route request_id=ecedf111-39a1-401c-886e-4e837f409028 path=conversation_end
+.voice_phase request_id=348850e0-d3de-4eca-b67d-139f2abc8c10 phase=intent_local duration_ms=0
+voice_route request_id=348850e0-d3de-4eca-b67d-139f2abc8c10 path=recommend
+voice_recommendation request_id=348850e0-d3de-4eca-b67d-139f2abc8c10 model_ms=0
+voice_phase request_id=f382907c-8700-44d6-a9bb-036e61958687 phase=intent_local duration_ms=0
+voice_route request_id=f382907c-8700-44d6-a9bb-036e61958687 path=recommend
+voice_recommendation request_id=f382907c-8700-44d6-a9bb-036e61958687 model_ms=0
+.voice_phase request_id=7623a289-5525-4d5a-b761-f6636515b841 phase=intent_local duration_ms=0
+voice_route request_id=7623a289-5525-4d5a-b761-f6636515b841 path=recommend
+voice_recommendation request_id=7623a289-5525-4d5a-b761-f6636515b841 model_ms=0
+.voice_phase request_id=c490e5ac-571d-4318-99ed-51a42c85d2f0 phase=intent_local duration_ms=0
+voice_route request_id=c490e5ac-571d-4318-99ed-51a42c85d2f0 path=earnings_configure
+.voice_phase request_id=f910b18c-8e12-48cd-8a35-66ac32344075 phase=intent_local duration_ms=0
+voice_route request_id=f910b18c-8e12-48cd-8a35-66ac32344075 path=recommend
+voice_phase request_id=588bc593-1406-4e85-b062-d79e36a15ddd phase=intent_local duration_ms=0
+voice_route request_id=588bc593-1406-4e85-b062-d79e36a15ddd path=openai
+voice_phase request_id=588bc593-1406-4e85-b062-d79e36a15ddd phase=llm_turn duration_ms=0
+voice_phase request_id=588bc593-1406-4e85-b062-d79e36a15ddd phase=intent_local duration_ms=0
+voice_route request_id=588bc593-1406-4e85-b062-d79e36a15ddd path=openai
+voice_phase request_id=588bc593-1406-4e85-b062-d79e36a15ddd phase=llm_turn duration_ms=0
+.voice_phase request_id=19fb7414-14d2-4746-931d-68e521274d13 phase=intent_local duration_ms=0
+voice_route request_id=19fb7414-14d2-4746-931d-68e521274d13 path=earnings_clarify
+voice_phase request_id=864c0100-1087-4add-be8f-e5271f03c91a phase=intent_local duration_ms=0
+voice_route request_id=864c0100-1087-4add-be8f-e5271f03c91a path=earnings_clarify
+voice_phase request_id=c10659f8-f16e-49d2-825e-75925b316cd2 phase=intent_local duration_ms=0
+voice_route request_id=c10659f8-f16e-49d2-825e-75925b316cd2 path=earnings_clarify
+.voice_phase request_id=982cfd6e-3f8c-4e8c-a959-f81b0a4a4f5e phase=intent_local duration_ms=0
+voice_route request_id=982cfd6e-3f8c-4e8c-a959-f81b0a4a4f5e path=openai
+voice_phase request_id=982cfd6e-3f8c-4e8c-a959-f81b0a4a4f5e phase=llm_turn duration_ms=0
+.voice_phase request_id=abc277d4-a3b0-4f84-9b27-b061ac8d35df phase=intent_local duration_ms=0
+voice_route request_id=abc277d4-a3b0-4f84-9b27-b061ac8d35df path=recommend
+voice_phase request_id=d560decb-ce91-4631-aa91-7819fda76099 phase=intent_local duration_ms=0
+voice_route request_id=d560decb-ce91-4631-aa91-7819fda76099 path=clarify_bid
+voice_phase request_id=c5e9ea4d-d015-4b1e-9ff4-21ecf65da0d1 phase=intent_local duration_ms=0
+voice_route request_id=c5e9ea4d-d015-4b1e-9ff4-21ecf65da0d1 path=clarify_bid
+voice_phase request_id=40a6dcb6-2141-443d-ad16-f9de64a3285f phase=intent_local duration_ms=0
+voice_route request_id=40a6dcb6-2141-443d-ad16-f9de64a3285f path=clarify_bid
+voice_phase request_id=efc51ea6-e4d0-4f32-93b3-7fb51a9c61de phase=intent_local duration_ms=0
+voice_route request_id=efc51ea6-e4d0-4f32-93b3-7fb51a9c61de path=bid
+.voice_phase request_id=b7c70691-ce3a-4c55-b966-766aae689566 phase=intent_local duration_ms=0
+voice_route request_id=b7c70691-ce3a-4c55-b966-766aae689566 path=bid
+voice_phase request_id=59e451e8-b6ed-4260-b7f6-9fecdb4ee9cb phase=intent_local duration_ms=0
+voice_route request_id=59e451e8-b6ed-4260-b7f6-9fecdb4ee9cb path=openai
+voice_phase request_id=59e451e8-b6ed-4260-b7f6-9fecdb4ee9cb phase=llm_turn duration_ms=0
+voice_phase request_id=5464891d-6673-4490-949b-8bceb367db1e phase=intent_local duration_ms=0
+voice_route request_id=5464891d-6673-4490-949b-8bceb367db1e path=arrive
+.voice_phase request_id=9958313c-ca33-4da1-bb8d-65c5718357bf phase=intent_local duration_ms=0
+voice_route request_id=9958313c-ca33-4da1-bb8d-65c5718357bf path=openai
+voice_phase request_id=9958313c-ca33-4da1-bb8d-65c5718357bf phase=llm_turn duration_ms=0
+.voice_phase request_id=339962ce-c82f-42b1-a685-74ee9271ea4d phase=intent_local duration_ms=0
+voice_route request_id=339962ce-c82f-42b1-a685-74ee9271ea4d path=openai
+voice_phase request_id=339962ce-c82f-42b1-a685-74ee9271ea4d phase=llm_turn duration_ms=0
+.voice_phase request_id=a3ab02e9-02c2-4e72-ad3b-3bce0e2985bb phase=intent_local duration_ms=0
+voice_route request_id=a3ab02e9-02c2-4e72-ad3b-3bce0e2985bb path=openai
+voice_phase request_id=a3ab02e9-02c2-4e72-ad3b-3bce0e2985bb phase=llm_turn duration_ms=0
+.voice_phase request_id=54b91d89-3d3f-4660-8bdb-b869b5975410 phase=intent_local duration_ms=0
+voice_route request_id=54b91d89-3d3f-4660-8bdb-b869b5975410 path=openai
+voice_phase request_id=54b91d89-3d3f-4660-8bdb-b869b5975410 phase=llm_turn duration_ms=0
+.voice_phase request_id=af8151ce-8e7a-442d-8878-ddae536fc4a7 phase=intent_local duration_ms=0
+voice_route request_id=af8151ce-8e7a-442d-8878-ddae536fc4a7 path=openai
+voice_phase request_id=af8151ce-8e7a-442d-8878-ddae536fc4a7 phase=llm_turn duration_ms=0
+.voice_phase request_id=5627432a-8e32-4d59-b674-d921cec1ae98 phase=intent_local duration_ms=0
+voice_route request_id=5627432a-8e32-4d59-b674-d921cec1ae98 path=recommend
+voice_phase request_id=3c7a2bcd-ec54-4f0b-84d2-ce912822a5f5 phase=intent_local duration_ms=0
+voice_route request_id=3c7a2bcd-ec54-4f0b-84d2-ce912822a5f5 path=bid
+.voice_phase request_id=762747c7-df88-4c4e-8921-ab1e1facd10c phase=intent_local duration_ms=0
+voice_route request_id=762747c7-df88-4c4e-8921-ab1e1facd10c path=recommend
+voice_phase request_id=a308b517-f5cd-4823-b4a6-853948bd4899 phase=intent_local duration_ms=0
+voice_route request_id=a308b517-f5cd-4823-b4a6-853948bd4899 path=recommend
+voice_phase request_id=18ecc080-46f3-4958-a423-ec35fb9cf91e phase=intent_local duration_ms=0
+voice_route request_id=18ecc080-46f3-4958-a423-ec35fb9cf91e path=recommend
+.voice_phase request_id=a6c913e5-0867-4b68-8a2b-976f3164176a phase=intent_local duration_ms=0
+voice_route request_id=a6c913e5-0867-4b68-8a2b-976f3164176a path=recommend
+voice_phase request_id=e7c36233-08a4-4abf-b070-4e976dc33cb2 phase=intent_local duration_ms=0
+voice_route request_id=e7c36233-08a4-4abf-b070-4e976dc33cb2 path=openai
+voice_phase request_id=e7c36233-08a4-4abf-b070-4e976dc33cb2 phase=llm_turn duration_ms=0
+..voice_phase request_id=8d28f368-0479-4de9-bcb5-7a378780e33e phase=intent_local duration_ms=0
+voice_route request_id=8d28f368-0479-4de9-bcb5-7a378780e33e path=recommend
+voice_phase request_id=6ab67d4a-058f-4ddb-907a-1aa20c547fc6 phase=intent_local duration_ms=0
+voice_route request_id=6ab67d4a-058f-4ddb-907a-1aa20c547fc6 path=recommend
+voice_phase request_id=ef8b059a-a666-4538-9966-81425c5dce81 phase=intent_local duration_ms=0
+voice_route request_id=ef8b059a-a666-4538-9966-81425c5dce81 path=bid
+.voice_phase request_id=3bc2b6ad-19a2-4844-9522-3fa5d1cef81c phase=intent_local duration_ms=0
+voice_route request_id=3bc2b6ad-19a2-4844-9522-3fa5d1cef81c path=openai
+voice_phase request_id=3bc2b6ad-19a2-4844-9522-3fa5d1cef81c phase=llm_turn duration_ms=0
+voice_phase request_id=3320df09-d829-4aad-a961-46fda95b01c4 phase=intent_local duration_ms=0
+voice_route request_id=3320df09-d829-4aad-a961-46fda95b01c4 path=openai
+voice_phase request_id=3320df09-d829-4aad-a961-46fda95b01c4 phase=llm_turn duration_ms=0
+.voice_phase request_id=f67bb08b-9035-425e-a378-73c2e873f116 phase=intent_local duration_ms=0
+voice_route request_id=f67bb08b-9035-425e-a378-73c2e873f116 path=openai
+voice_phase request_id=f67bb08b-9035-425e-a378-73c2e873f116 phase=llm_turn duration_ms=0
+.voice_phase request_id=93be7ca7-f365-4881-96ab-f927093ed675 phase=intent_local duration_ms=0
+voice_route request_id=93be7ca7-f365-4881-96ab-f927093ed675 path=openai
+voice_phase request_id=93be7ca7-f365-4881-96ab-f927093ed675 phase=llm_turn duration_ms=0
+voice_phase request_id=bb259825-53b1-42e9-936d-a8a060b04f91 phase=intent_local duration_ms=0
+voice_route request_id=bb259825-53b1-42e9-936d-a8a060b04f91 path=demand_forecast
+.voice_phase request_id=08fdf606-8f3f-4c73-855e-f013ae414cde phase=intent_local duration_ms=0
+voice_route request_id=08fdf606-8f3f-4c73-855e-f013ae414cde path=recommend
+voice_phase request_id=d02a1ec2-c5d6-4de9-86f1-c23ea1a26dc4 phase=intent_local duration_ms=0
+voice_route request_id=d02a1ec2-c5d6-4de9-86f1-c23ea1a26dc4 path=clarify_bid
+voice_phase request_id=55442095-1c9a-4ede-8062-9511800a4de4 phase=intent_local duration_ms=0
+voice_route request_id=55442095-1c9a-4ede-8062-9511800a4de4 path=clarify_bid
+voice_phase request_id=6815152d-7a73-4c95-a1cf-4c7544a7377a phase=intent_local duration_ms=0
+voice_route request_id=6815152d-7a73-4c95-a1cf-4c7544a7377a path=bid
+.voice_phase request_id=7b5d7420-aeed-4d58-ac78-6a276db32fdf phase=intent_local duration_ms=0
+voice_route request_id=7b5d7420-aeed-4d58-ac78-6a276db32fdf path=bid
+voice_phase request_id=641ce937-907c-4aeb-a943-f125c5d41585 phase=intent_local duration_ms=0
+voice_route request_id=641ce937-907c-4aeb-a943-f125c5d41585 path=bid
+....voice_phase request_id=b214357f-455e-488a-884e-b03d7c0636d3 phase=intent_local duration_ms=0
+voice_route request_id=b214357f-455e-488a-884e-b03d7c0636d3 path=demand_events
+voice_phase request_id=9254ef8a-4576-4af7-b68d-4738ef537926 phase=intent_local duration_ms=0
+voice_route request_id=9254ef8a-4576-4af7-b68d-4738ef537926 path=demand_events
+.voice_phase request_id=34e2dae1-374f-4149-b29a-75e237dcfbf1 phase=intent_local duration_ms=0
+voice_route request_id=34e2dae1-374f-4149-b29a-75e237dcfbf1 path=earnings_configure
+.voice_phase request_id=01353359-525c-4fb8-938c-04c4d442e3a9 phase=intent_local duration_ms=0
+voice_route request_id=01353359-525c-4fb8-938c-04c4d442e3a9 path=earnings_configure
+voice_phase request_id=622789b5-6886-499a-b164-df5433175955 phase=intent_local duration_ms=0
+voice_route request_id=622789b5-6886-499a-b164-df5433175955 path=earnings_configure
+..voice_phase request_id=d1c1cee4-2c81-4598-8b9f-03c96d1994c9 phase=rag duration_ms=0
+voice_phase request_id=9db8f3ea-a664-4399-8fa2-6c487e9a215c phase=rag duration_ms=0
+voice_phase request_id=d8ce3b24-5557-4eec-9ca1-5f34ccd94fc9 phase=rag duration_ms=0
+voice_phase request_id=0f8f3b97-3688-44b1-b646-42129c4518b1 phase=rag duration_ms=0
+voice_phase request_id=7eebf54f-7d9d-4391-bbd2-774c8a239d31 phase=rag duration_ms=0
+voice_phase request_id=fe4cc5a8-a900-421c-a4a8-09b9b9c69f2d phase=rag duration_ms=0
+........voice_phase request_id=0b95abe9-6722-41a5-bb30-15339e0e2625 phase=intent_local duration_ms=0
+voice_route request_id=0b95abe9-6722-41a5-bb30-15339e0e2625 path=demand_plan
+voice_phase request_id=a8ef34d3-f604-41ce-8f83-38407bbda5b9 phase=intent_local duration_ms=0
+voice_route request_id=a8ef34d3-f604-41ce-8f83-38407bbda5b9 path=demand_plan
+.voice_phase request_id=c537a00e-f4f1-4aab-8d78-6a800a844baa phase=intent_local duration_ms=0
+voice_route request_id=c537a00e-f4f1-4aab-8d78-6a800a844baa path=bid
+.voice_phase request_id=46e72672-25c2-48bd-be5e-98e76f8ea7db phase=intent_local duration_ms=0
+voice_route request_id=46e72672-25c2-48bd-be5e-98e76f8ea7db path=proactive_skip
+voice_phase request_id=250c0920-f79f-46a2-b82b-7ce11ebb52b6 phase=intent_local duration_ms=0
+voice_route request_id=250c0920-f79f-46a2-b82b-7ce11ebb52b6 path=proactive_bid
+....voice_phase request_id=ee322825-54f5-414b-87a4-8c0a71f6c021 phase=intent_local duration_ms=0
+voice_route request_id=ee322825-54f5-414b-87a4-8c0a71f6c021 path=recommend
+voice_phase request_id=f04663d3-8a01-4882-931c-a1fc05249782 phase=intent_local duration_ms=0
+voice_route request_id=f04663d3-8a01-4882-931c-a1fc05249782 path=earnings_configure
+.voice_phase request_id=07359dd5-4e5a-4f39-a729-2da715d93d6a phase=intent_local duration_ms=0
+voice_route request_id=07359dd5-4e5a-4f39-a729-2da715d93d6a path=smart_enable
+voice_phase request_id=91c2f090-a0bd-485f-ad57-a824f9839de1 phase=intent_local duration_ms=0
+voice_route request_id=91c2f090-a0bd-485f-ad57-a824f9839de1 path=feed_refresh
+voice_phase request_id=21e550fb-d1c6-48c6-b399-799bed1e98d3 phase=intent_local duration_ms=0
+voice_route request_id=21e550fb-d1c6-48c6-b399-799bed1e98d3 path=smart_disable
+.voice_phase request_id=3387881a-f208-43d1-b758-85df78699c2c phase=intent_local duration_ms=0
+voice_route request_id=3387881a-f208-43d1-b758-85df78699c2c path=select_order
+voice_phase request_id=d21951d1-1787-4853-865c-f20ba9962c64 phase=intent_local duration_ms=0
+voice_route request_id=d21951d1-1787-4853-865c-f20ba9962c64 path=accept
+.voice_phase request_id=c88a2dce-ef50-4766-a94e-99de8238fedd phase=intent_local duration_ms=0
+voice_route request_id=c88a2dce-ef50-4766-a94e-99de8238fedd path=shift_income
+voice_phase request_id=1a2f26f1-614a-4d9d-bae6-bc011485641f phase=intent_local duration_ms=0
+voice_route request_id=1a2f26f1-614a-4d9d-bae6-bc011485641f path=shift_income
+.voice_phase request_id=ee56f265-0ded-42e8-965f-e37b554ecd67 phase=intent_local duration_ms=0
+voice_route request_id=ee56f265-0ded-42e8-965f-e37b554ecd67 path=bid
+.voice_phase request_id=23d7eb01-1ae0-4101-9bf6-4ee56bd9e05e phase=intent_local duration_ms=0
+voice_route request_id=23d7eb01-1ae0-4101-9bf6-4ee56bd9e05e path=shift_income
+voice_phase request_id=f74279d8-5667-4615-9fe9-3b68ab28c455 phase=intent_local duration_ms=0
+voice_route request_id=f74279d8-5667-4615-9fe9-3b68ab28c455 path=bid
+voice_phase request_id=b0ef0495-46c7-4a31-9e64-bc554393682c phase=intent_local duration_ms=0
+voice_route request_id=b0ef0495-46c7-4a31-9e64-bc554393682c path=bid
+voice_phase request_id=40fba0ce-886c-4ff6-8212-731fd425079d phase=intent_local duration_ms=0
+voice_route request_id=40fba0ce-886c-4ff6-8212-731fd425079d path=arrive
+voice_phase request_id=1bea69c7-068b-4881-9bf7-441ab345d048 phase=intent_local duration_ms=0
+voice_route request_id=1bea69c7-068b-4881-9bf7-441ab345d048 path=start
+voice_phase request_id=8ba41e30-eb1e-41a6-ab1f-771dc258a2fa phase=intent_local duration_ms=0
+voice_route request_id=8ba41e30-eb1e-41a6-ab1f-771dc258a2fa path=shift_income
+voice_phase request_id=0bcbb020-e285-4520-ba98-9ef7ff41581d phase=intent_local duration_ms=0
+voice_route request_id=0bcbb020-e285-4520-ba98-9ef7ff41581d path=finish
+voice_phase request_id=11f2c718-c47c-42e5-89df-3246ac6376c4 phase=intent_local duration_ms=0
+voice_route request_id=11f2c718-c47c-42e5-89df-3246ac6376c4 path=finish
+voice_phase request_id=04de8177-1f23-494e-917d-738420b9f2b3 phase=intent_local duration_ms=0
+voice_route request_id=04de8177-1f23-494e-917d-738420b9f2b3 path=shift_income
+voice_phase request_id=29807f17-0f9c-4cf5-80f1-6a242acd8540 phase=intent_local duration_ms=0
+voice_route request_id=29807f17-0f9c-4cf5-80f1-6a242acd8540 path=rate
+voice_phase request_id=1ff747b4-ee44-43fa-a90e-7df20bf2c8ee phase=intent_local duration_ms=0
+voice_route request_id=1ff747b4-ee44-43fa-a90e-7df20bf2c8ee path=accept
+voice_phase request_id=6bba7071-42bb-4f08-9f49-952e992fda51 phase=intent_local duration_ms=0
+voice_route request_id=6bba7071-42bb-4f08-9f49-952e992fda51 path=arrive
+voice_phase request_id=8fcb20d9-bab7-4818-a09d-e11123f50320 phase=intent_local duration_ms=0
+voice_route request_id=8fcb20d9-bab7-4818-a09d-e11123f50320 path=start
+voice_phase request_id=8e2dff5c-0682-4a4d-9787-a2d3b5c38c37 phase=intent_local duration_ms=0
+voice_route request_id=8e2dff5c-0682-4a4d-9787-a2d3b5c38c37 path=finish
+voice_phase request_id=b541bbd3-20e3-4fd5-baea-82bde2f95ae2 phase=intent_local duration_ms=0
+voice_route request_id=b541bbd3-20e3-4fd5-baea-82bde2f95ae2 path=skip_rating
+voice_phase request_id=b1225dbe-37c2-48a7-b90d-32608f81874e phase=intent_local duration_ms=0
+voice_route request_id=b1225dbe-37c2-48a7-b90d-32608f81874e path=shift_income
+.voice_phase request_id=b1a55a48-53fa-4457-a721-b589e241dc6c phase=intent_local duration_ms=0
+voice_route request_id=b1a55a48-53fa-4457-a721-b589e241dc6c path=missing_order_position
+voice_phase request_id=d57d5cc1-c86b-4de0-9540-648bf1cdf7b9 phase=intent_local duration_ms=0
+voice_route request_id=d57d5cc1-c86b-4de0-9540-648bf1cdf7b9 path=accept
+.voice_phase request_id=f702a236-5596-4bcd-8ed0-2652dd17b6d5 phase=intent_local duration_ms=0
+voice_route request_id=f702a236-5596-4bcd-8ed0-2652dd17b6d5 path=bid
+voice_phase request_id=40221070-6939-4420-8100-58a8f0ab9a27 phase=intent_local duration_ms=0
+voice_route request_id=40221070-6939-4420-8100-58a8f0ab9a27 path=bid
+.voice_phase request_id=5aa05b7c-e50a-4f26-a30b-4a587730dec5 phase=intent_local duration_ms=0
+voice_route request_id=5aa05b7c-e50a-4f26-a30b-4a587730dec5 path=decline
+voice_phase request_id=1d3f937c-6ecd-4360-8499-3d2ed7d4183c phase=intent_local duration_ms=0
+voice_route request_id=1d3f937c-6ecd-4360-8499-3d2ed7d4183c path=accept
+voice_phase request_id=0bb72012-7773-4b4a-ad3c-b6e86dcf409e phase=intent_local duration_ms=0
+voice_route request_id=0bb72012-7773-4b4a-ad3c-b6e86dcf409e path=missing_order_position
+voice_phase request_id=bf7645ba-bdac-4c8c-97af-f6cc33da518e phase=intent_local duration_ms=0
+voice_route request_id=bf7645ba-bdac-4c8c-97af-f6cc33da518e path=accept
+.voice_phase request_id=2984bace-1770-4e1c-8a71-33202f61a20f phase=intent_local duration_ms=0
+voice_route request_id=2984bace-1770-4e1c-8a71-33202f61a20f path=select_order
+voice_phase request_id=33b9851e-8ed9-4ac2-a207-12f54102f9aa phase=intent_local duration_ms=0
+voice_route request_id=33b9851e-8ed9-4ac2-a207-12f54102f9aa path=bid
+.voice_phase request_id=da8d5488-cc96-46e5-bb5d-47118698b8db phase=intent_local duration_ms=0
+voice_route request_id=da8d5488-cc96-46e5-bb5d-47118698b8db path=recommend
+voice_phase request_id=bea2e475-c861-4b4a-a3dc-b63293793707 phase=intent_local duration_ms=0
+voice_route request_id=bea2e475-c861-4b4a-a3dc-b63293793707 path=recommend
+voice_phase request_id=e3492515-3a2e-4641-99a2-a1113207b3ba phase=intent_local duration_ms=0
+voice_route request_id=e3492515-3a2e-4641-99a2-a1113207b3ba path=decline
+voice_phase request_id=2ada1922-c226-4215-b0e3-266f9651689a phase=intent_local duration_ms=0
+voice_route request_id=2ada1922-c226-4215-b0e3-266f9651689a path=decline
+voice_phase request_id=2f3c2768-4205-420d-b296-a4b85a0b89ad phase=intent_local duration_ms=0
+voice_route request_id=2f3c2768-4205-420d-b296-a4b85a0b89ad path=recommend
+.voice_phase request_id=16ba5158-80d2-46e9-ba10-9060a4aba7a6 phase=intent_local duration_ms=0
+voice_route request_id=16ba5158-80d2-46e9-ba10-9060a4aba7a6 path=decline
+.voice_phase request_id=bf99dcdd-3a1d-4318-9e5c-beae382e4968 phase=intent_local duration_ms=0
+voice_route request_id=bf99dcdd-3a1d-4318-9e5c-beae382e4968 path=bid
+voice_phase request_id=9c81d765-fdcb-41c6-9a68-2627245f536a phase=intent_local duration_ms=0
+voice_route request_id=9c81d765-fdcb-41c6-9a68-2627245f536a path=bid
+.voice_phase request_id=1dd4973b-e64b-4fc5-9422-d1bdfe31282b phase=intent_local duration_ms=0
+voice_route request_id=1dd4973b-e64b-4fc5-9422-d1bdfe31282b path=shift_summary
+voice_phase request_id=b43fbc56-7503-494c-9fc5-16fd4d77e57d phase=intent_local duration_ms=0
+voice_route request_id=b43fbc56-7503-494c-9fc5-16fd4d77e57d path=shift_summary
+............voice_phase request_id=82f6d607-19f5-4cce-9a4d-8fef9fc3860d phase=intent_local duration_ms=0
+voice_route request_id=82f6d607-19f5-4cce-9a4d-8fef9fc3860d path=shift_summary
+.voice_phase request_id=c65bb5e9-c981-4788-aaf9-b97ef0161224 phase=intent_local duration_ms=0
+voice_route request_id=c65bb5e9-c981-4788-aaf9-b97ef0161224 path=earnings_configure
+voice_phase request_id=6df56e73-859c-483f-8a0b-f02706f6d6f9 phase=intent_local duration_ms=0
+voice_route request_id=6df56e73-859c-483f-8a0b-f02706f6d6f9 path=earnings_configure
+voice_phase request_id=b6e55214-b74f-4525-89da-195cb6bc4a2b phase=intent_local duration_ms=0
+voice_route request_id=b6e55214-b74f-4525-89da-195cb6bc4a2b path=shift_pause
+voice_phase request_id=82f64f99-7884-48a7-8526-6bfc8014f558 phase=intent_local duration_ms=0
+voice_route request_id=82f64f99-7884-48a7-8526-6bfc8014f558 path=shift_close
+.voice_phase request_id=db0d7c19-f4d9-44ca-89a6-5b4d7cd196a3 phase=intent_local duration_ms=0
+voice_route request_id=db0d7c19-f4d9-44ca-89a6-5b4d7cd196a3 path=shift_summary
+.voice_phase request_id=62c7e1a6-5777-4cc9-ac27-bcf68d515aa8 phase=intent_local duration_ms=0
+voice_route request_id=62c7e1a6-5777-4cc9-ac27-bcf68d515aa8 path=shift_close
+voice_phase request_id=4fc0c2a5-4091-4925-a50c-25717e3f1242 phase=intent_local duration_ms=0
+voice_route request_id=4fc0c2a5-4091-4925-a50c-25717e3f1242 path=shift_close
+...voice_stt recording_id=10f12ac4-49c2-42fa-b9ba-8281d20cf608 source=manual status=502
+voice_stt recording_id=10f12ac4-49c2-42fa-b9ba-8281d20cf608 source=manual status=409
+voice_stt recording_id=cd881352-d289-4266-8e47-36b8038942c0 source=manual status=502
+voice_stt recording_id=79ae27c2-fa23-434f-acf4-3b262b6b86a6 source=manual status=502
+voice_stt recording_id=9f9d87a1-e82b-496f-9901-90eacb1a121f source=manual status=502
+voice_stt recording_id=4ce6efe8-5040-4d38-b0c4-8aaad37f33c5 source=manual status=502
+voice_stt recording_id=0818b4e4-b1c0-4071-a4ef-ff9e96b02e33 source=manual status=429
+.voice_phase request_id=a6e9f147-742e-4fc0-bb8c-cf8e14ad8954 phase=intent_local duration_ms=0
+voice_route request_id=a6e9f147-742e-4fc0-bb8c-cf8e14ad8954 path=accept
+voice_phase request_id=25fe340b-d4e6-45cc-b104-2b003832f6e6 phase=intent_local duration_ms=0
+voice_route request_id=25fe340b-d4e6-45cc-b104-2b003832f6e6 path=accept
+voice_phase request_id=53d73dc4-98e9-4f94-b5b7-615a030d6d3c phase=intent_local duration_ms=0
+voice_route request_id=53d73dc4-98e9-4f94-b5b7-615a030d6d3c path=arrive
+.voice_phase request_id=66cfd662-4c8c-47bf-9e13-aa83e60370ab phase=intent_local duration_ms=0
+voice_route request_id=66cfd662-4c8c-47bf-9e13-aa83e60370ab path=openai
+voice_phase request_id=66cfd662-4c8c-47bf-9e13-aa83e60370ab phase=llm_turn duration_ms=0
+.voice_phase request_id=edf2511b-09d0-494f-bfb2-d3078908fddf phase=intent_local duration_ms=0
+voice_route request_id=edf2511b-09d0-494f-bfb2-d3078908fddf path=recommend
+voice_phase request_id=00b2d55c-419b-489a-b11d-ec6e05a4e253 phase=intent_local duration_ms=0
+voice_route request_id=00b2d55c-419b-489a-b11d-ec6e05a4e253 path=accept
+voice_phase request_id=60a5b363-beb9-4456-99e2-afdde61178b7 phase=intent_local duration_ms=0
+voice_route request_id=60a5b363-beb9-4456-99e2-afdde61178b7 path=draft_passenger
+voice_phase request_id=0d253c72-4ee7-40d3-97ac-a296770f9ab0 phase=intent_local duration_ms=0
+voice_route request_id=0d253c72-4ee7-40d3-97ac-a296770f9ab0 path=confirm
+voice_phase request_id=fe9f0db7-505f-4163-b5a5-814463a8faf1 phase=intent_local duration_ms=0
+voice_route request_id=fe9f0db7-505f-4163-b5a5-814463a8faf1 path=arrive
+voice_phase request_id=7f45858d-f6a1-45fc-ad43-c1b38c02cc14 phase=intent_local duration_ms=0
+voice_route request_id=7f45858d-f6a1-45fc-ad43-c1b38c02cc14 path=arrive
+voice_phase request_id=0b05bf1c-f7b7-4840-80aa-052ace9def9e phase=intent_local duration_ms=0
+voice_route request_id=0b05bf1c-f7b7-4840-80aa-052ace9def9e path=start
+voice_phase request_id=aa0031a9-63f8-4244-b134-379d3167f2e3 phase=intent_local duration_ms=0
+voice_route request_id=aa0031a9-63f8-4244-b134-379d3167f2e3 path=finish
+voice_phase request_id=b004e0bf-9ee9-4213-a989-1f9476c1ab14 phase=intent_local duration_ms=0
+voice_route request_id=b004e0bf-9ee9-4213-a989-1f9476c1ab14 path=rate
+voice_phase request_id=8b5396d3-7629-4252-8319-5aac6dd0c688 phase=intent_local duration_ms=0
+voice_route request_id=8b5396d3-7629-4252-8319-5aac6dd0c688 path=bid
+voice_phase request_id=a40556a0-5ac1-4ca7-9a02-a5d469562655 phase=intent_local duration_ms=0
+voice_route request_id=a40556a0-5ac1-4ca7-9a02-a5d469562655 path=arrive
+voice_phase request_id=aefff0ff-c45b-4aa0-81eb-6f5c7d2fb37b phase=intent_local duration_ms=0
+voice_route request_id=aefff0ff-c45b-4aa0-81eb-6f5c7d2fb37b path=start
+voice_phase request_id=6ed75821-9b45-4bda-bee5-322551dac3a1 phase=intent_local duration_ms=0
+voice_route request_id=6ed75821-9b45-4bda-bee5-322551dac3a1 path=finish
+voice_phase request_id=96f3c048-7637-4c81-85fa-290ad94f8f11 phase=intent_local duration_ms=0
+voice_route request_id=96f3c048-7637-4c81-85fa-290ad94f8f11 path=skip_rating
+.voice_phase request_id=b472026a-9468-4060-a8c6-f4c2211493ff phase=intent_local duration_ms=0
+voice_route request_id=b472026a-9468-4060-a8c6-f4c2211493ff path=openai
+voice_phase request_id=b472026a-9468-4060-a8c6-f4c2211493ff phase=llm_turn duration_ms=0
+voice_phase request_id=5affccff-2198-49c0-a501-6d3480a003a4 phase=intent_local duration_ms=0
+voice_route request_id=5affccff-2198-49c0-a501-6d3480a003a4 path=draft_passenger
+voice_phase request_id=cd0561eb-b6e3-48cd-a248-9082c1fb25ea phase=intent_local duration_ms=0
+voice_route request_id=cd0561eb-b6e3-48cd-a248-9082c1fb25ea path=confirm
+used=0 total=5 limits={} attempts={} closed=True
+......voice_phase request_id=fc18cf48-f025-4371-b02a-37369ac98c30 phase=intent_local duration_ms=0
+voice_route request_id=fc18cf48-f025-4371-b02a-37369ac98c30 path=bid
+voice_phase request_id=fc18cf48-f025-4371-b02a-37369ac98c30 phase=intent_local duration_ms=0
+voice_route request_id=fc18cf48-f025-4371-b02a-37369ac98c30 path=bid
+voice_commit request_id=fc18cf48-f025-4371-b02a-37369ac98c30 rules_ms=11 persistence_write_ms=1
+.............................
+----------------------------------------------------------------------
+Ran 168 tests in 17.450s
+
+OK
+Destroying test database for alias 'default'...
+wall_s= 20.6803480929957 rss_kib= 117792 cpu_user= 4.936818 cpu_system= 1.223733

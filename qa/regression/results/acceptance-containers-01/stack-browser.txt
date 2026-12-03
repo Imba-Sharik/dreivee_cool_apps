@@ -1,0 +1,4 @@
+drivee-qa-103-backend-1 85.13MiB / 7.622GiB 0.14%
+drivee-qa-103-postgres-1 103.4MiB / 7.622GiB 0.00%
+drivee-qa-103-redis-1 3.516MiB / 7.622GiB 0.44%
+drivee-qa-103-frontend-aligned-1 642.6MiB / 7.622GiB 0.00%

@@ -1,0 +1,1673 @@
+{
+  "branch": "codex/driveassist-baseline",
+  "head": "5621d77eba9d77040fc75b933ac2464c6122de69",
+  "master": "e4a77f17f73a88d59fc0be0c996e3623471ef712",
+  "changedFromMaster": [
+    "backend/config/settings.py",
+    "backend/config/urls.py",
+    "backend/voice/agenda.py",
+    "backend/voice/clip_phrases.json",
+    "backend/voice/demand.py",
+    "backend/voice/demo_api.py",
+    "backend/voice/demo_intent.py",
+    "backend/voice/demo_ride.py",
+    "backend/voice/driver_tools.py",
+    "backend/voice/earnings.py",
+    "backend/voice/final_replay.py",
+    "backend/voice/generate_clips.py",
+    "backend/voice/harness.py",
+    "backend/voice/history.py",
+    "backend/voice/llm_service.py",
+    "backend/voice/migrations/0004_final_replay.py",
+    "backend/voice/migrations/0005_demo_driver_preferences.py",
+    "backend/voice/models.py",
+    "backend/voice/order_scoring.py",
+    "backend/voice/prepared_speech.py",
+    "backend/voice/prompt_profiles.py",
+    "backend/voice/prompts/system.md",
+    "backend/voice/rag/embeddings.py",
+    "backend/voice/rag/repository.py",
+    "backend/voice/rag/service.py",
+    "backend/voice/rag/test_service.py",
+    "backend/voice/rag/test_storage.py",
+    "backend/voice/replay.py",
+    "backend/voice/shift_planning.csv",
+    "backend/voice/shift_planning.py",
+    "backend/voice/shift_samples/34176/feed_snapshots.csv",
+    "backend/voice/shift_samples/34176/orders.csv",
+    "backend/voice/shift_samples/34176/sample.json",
+    "backend/voice/shift_samples/34176/smart_notifications.csv",
+    "backend/voice/shift_samples/65266/feed_snapshots.csv",
+    "backend/voice/shift_samples/65266/orders.csv",
+    "backend/voice/shift_samples/65266/sample.json",
+    "backend/voice/shift_samples/65266/smart_notifications.csv",
+    "backend/voice/shift_samples/70736/feed_snapshots.csv",
+    "backend/voice/shift_samples/70736/orders.csv",
+    "backend/voice/shift_samples/70736/sample.json",
+    "backend/voice/shift_samples/70736/smart_notifications.csv",
+    "backend/voice/shift_summary.py",
+    "backend/voice/synthesis.py",
+    "backend/voice/test_demand.py",
+    "backend/voice/test_earnings.py",
+    "backend/voice/test_harness.py",
+    "backend/voice/test_replay.py",
+    "backend/voice/test_shift_summary.py",
+    "backend/voice/test_transcription.py",
+    "backend/voice/transcription.py",
+    "backend/voice/views.py",
+    "backend/voice/wake_token.py",
+    "backend/voice/work_area.py",
+    "backend/wake-word/.dockerignore",
+    "backend/wake-word/.env.example",
+    "backend/wake-word/BENCHMARK.md",
+    "backend/wake-word/Caddyfile",
+    "backend/wake-word/DEPLOY.md",
+    "backend/wake-word/Dockerfile",
+    "backend/wake-word/MODEL_INFO.md",
+    "backend/wake-word/TEST_REPORT.md",
+    "backend/wake-word/app/main.py",
+    "backend/wake-word/docker-compose.yml",
+    "backend/wake-word/requirements.in",
+    "backend/wake-word/requirements.lock",
+    "backend/wake-word/scripts/check_local.py",
+    "backend/wake-word/scripts/mint_local_token.py",
+    "backend/wake-word/scripts/smoke_ws.py",
+    "compose.production.yaml",
+    "compose.wake-demo.yaml",
+    "compose.yaml",
+    "data/feed_snapshots_reader.py",
+    "data/sql/shift_planning.sql",
+    "frontend/app/architecture/architecture.module.css",
+    "frontend/app/architecture/page.tsx",
+    "frontend/app/architecture/tool-groups.ts",
+    "frontend/app/assistant-avatar.tsx",
+    "frontend/app/demo-links.tsx",
+    "frontend/app/demo-log.ts",
+    "frontend/app/demo-order.tsx",
+    "frontend/app/drive-character.tsx",
+    "frontend/app/driver-chat.tsx",
+    "frontend/app/driver-income.tsx",
+    "frontend/app/early-transcription.ts",
+    "frontend/app/globals.css",
+    "frontend/app/home-demo-reset.tsx",
+    "frontend/app/logs/page.tsx",
+    "frontend/app/page.tsx",
+    "frontend/app/play-speech.ts",
+    "frontend/app/preference-profile.ts",
+    "frontend/app/replay/page.tsx",
+    "frontend/app/replay/replay-demo.tsx",
+    "frontend/app/ride-map.tsx",
+    "frontend/app/ride-routes.ts",
+    "frontend/app/scenarios/page.tsx",
+    "frontend/app/scenarios/scenarios.module.css",
+    "frontend/app/shift-insights.module.css",
+    "frontend/app/shift-maps.tsx",
+    "frontend/app/shift/data/earnings-history.json",
+    "frontend/app/shift/data/yakutsk-demo-routes.json",
+    "frontend/app/stream-answer.ts",
+    "frontend/app/use-mobile-assistant-intro.ts",
+    "frontend/app/use-reply-speech.ts",
+    "frontend/app/use-voice-input.ts",
+    "frontend/app/use-wake-phrase.ts",
+    "frontend/app/voice-recorder.tsx",
+    "frontend/app/voice-timing.ts",
+    "frontend/app/webm-duration.ts",
+    "frontend/openapi.yaml",
+    "frontend/package-lock.json",
+    "frontend/package.json",
+    "frontend/public/voice/3e942c6b65af77389cc0e969.mp3",
+    "frontend/public/voice/4a050f9475c6695dcff0d35d.mp3",
+    "frontend/public/voice/7c8bfe88d5dd56c1290f4a9d.mp3",
+    "frontend/public/voice/84664450645889fbd6ef4913.mp3",
+    "frontend/public/voice/974bd4318cba4bbc629f25ab.mp3",
+    "frontend/public/voice/9a8d13a208da65e081aeb799.mp3",
+    "frontend/public/voice/9e9063c138d392e378152ab4.mp3",
+    "frontend/public/voice/9f502910c12dab3d0fd58737.mp3",
+    "frontend/public/voice/a984c0f194810ff855a0987e.mp3",
+    "frontend/public/voice/b03890b7cbd00a083fcc0935.mp3",
+    "frontend/public/voice/b3cc20476ecbdc2377e39b76.mp3",
+    "frontend/public/voice/ce16b980bc659ce57cd4e0c3.mp3",
+    "frontend/public/voice/ce37da8eb87218281c8d9d28.mp3",
+    "frontend/public/voice/d1ade05ff49b4f9a2fcad57b.mp3",
+    "frontend/public/voice/fa5e050f54f7b341e9765e2f.mp3",
+    "frontend/public/voice/mode-replies.json",
+    "frontend/public/voice/preload.json",
+    "frontend/public/voice/wake-capture.js",
+    "frontend/tests/demo-log.test.mjs",
+    "frontend/tests/early-transcription.test.mjs",
+    "frontend/tests/voice-assets.test.mjs",
+    "frontend/tests/voice-retry.test.mjs",
+    "frontend/tests/voice-session.test.cjs",
+    "frontend/tests/webm-duration.test.mjs",
+    "infra/Caddyfile",
+    "infra/deploy.sh",
+    "infra/smoke.py"
+  ],
+  "untrackedProductFiles": [
+    "backend/voice/ai_budget.py",
+    "backend/voice/management/commands/ai_budget.py",
+    "backend/voice/migrations/0006_demoride_owner.py",
+    "backend/voice/migrations/0007_airequestbudget.py",
+    "backend/voice/session_access.py",
+    "backend/voice/test_ai_budget.py",
+    "backend/voice/test_business_rules.py",
+    "backend/voice/test_replay_leakage.py",
+    "backend/voice/test_session_access.py",
+    "frontend/tests/controlled-voice.test.mjs",
+    "frontend/tests/play-speech.test.mjs"
+  ],
+  "files": [
+    {
+      "path": "backend/config/__init__.py",
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    },
+    {
+      "path": "backend/config/asgi.py",
+      "sha256": "D2AAC2DEE9298899EA6B94C0080097D00608F2191E89012D4040962693BBC0B7"
+    },
+    {
+      "path": "backend/config/settings.py",
+      "sha256": "F49726D39FE172174881D2C41E94EFE8982A7301062877CFB35542D93C46B627"
+    },
+    {
+      "path": "backend/config/urls.py",
+      "sha256": "C1F2F47B6A05820404EBC2B7A7F5F6171DC55D73A361867201D8A7C8A85A7F24"
+    },
+    {
+      "path": "backend/Dockerfile",
+      "sha256": "1771F7A7A5239D40B1940E0817DA12E9E426A54A625B871AF17DEF2F83D97345"
+    },
+    {
+      "path": "backend/requirements.txt",
+      "sha256": "4FC7A36A8F927D4234F02E082FAC0F5AA3965CC713B28813A6BDCEF1E4EF2380"
+    },
+    {
+      "path": "backend/voice/__init__.py",
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    },
+    {
+      "path": "backend/voice/agenda.py",
+      "sha256": "D01C9CB188C71A8FBBD59BF83EF90E96F43761AE90ECF548C9F42BE22106ACA9"
+    },
+    {
+      "path": "backend/voice/ai_budget.py",
+      "sha256": "1C0F6E6647BEAD14570528A9D5252B8E74465649492A534FD609C4151C1B32C8"
+    },
+    {
+      "path": "backend/voice/apps.py",
+      "sha256": "D0325FFFBCC70CB43E602DDAA2CED98EBD63A93A2625DC4A8CE706B6B4303992"
+    },
+    {
+      "path": "backend/voice/clip_phrases.json",
+      "sha256": "293E92CA07CD1DC533A047F1F08EDAC0DCB77AEB2105D116D9DC0477F471D3F0"
+    },
+    {
+      "path": "backend/voice/demand.py",
+      "sha256": "5CCD697C0159607C690091A2F7CF75BAE6961EBBD26D9FD8454B12F3AE1470D5"
+    },
+    {
+      "path": "backend/voice/demo_api.py",
+      "sha256": "9DE84D2D83249BBEE37AEF88EB0864F25A2F104130AB0B7B0AD335D59693EFBF"
+    },
+    {
+      "path": "backend/voice/demo_intent.py",
+      "sha256": "AD87FF8C002866E5D7191014EDDEB3442E8E46058F5F7E2EC9FC032EE54452BB"
+    },
+    {
+      "path": "backend/voice/demo_ride.py",
+      "sha256": "942022107DA7DF0162EE2EE6773FA08BFE557891A99FB6542D78B2C396DA8C07"
+    },
+    {
+      "path": "backend/voice/driver_tools.py",
+      "sha256": "32715FDE1345906C503EECD0C7BE2E00163136ED4CA9994D4628590630C3C013"
+    },
+    {
+      "path": "backend/voice/earnings.py",
+      "sha256": "B3761B7CEFF69695D9DC639E037E7536EC070FCF71CC2ED22AFA2773F56C57A6"
+    },
+    {
+      "path": "backend/voice/final_replay.py",
+      "sha256": "58FB5DA5C821B3BE787890526C2D41E7E09D9475E7D5B8C1972C1F5113BC4F74"
+    },
+    {
+      "path": "backend/voice/generate_clips.py",
+      "sha256": "85A3EC366A08DED8EC2E615CCA0D45AD2E2EE978B24E6594949811F92BDB068E"
+    },
+    {
+      "path": "backend/voice/harness.py",
+      "sha256": "35715BAA2A64B6A2910F8118EB77B205958B32E6A4DF870BAF0C8AD549072CFC"
+    },
+    {
+      "path": "backend/voice/history_check.py",
+      "sha256": "E582F23DE2379BF253BC6564C79909EC8CF8729E39DDB1CB21B1A0FAAF9F4F83"
+    },
+    {
+      "path": "backend/voice/history.py",
+      "sha256": "891A98B77BACED90A563AB02F3E5FADD796F592A0034768B3038E3E2FFBCE774"
+    },
+    {
+      "path": "backend/voice/llm_service.py",
+      "sha256": "9B28E151FCC19CB13869CF7467D0E7FA1FBAE4108DCABFA3831B1D27489EF616"
+    },
+    {
+      "path": "backend/voice/management/__init__.py",
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    },
+    {
+      "path": "backend/voice/management/commands/__init__.py",
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    },
+    {
+      "path": "backend/voice/management/commands/ai_budget.py",
+      "sha256": "2D4B8CAD8A760391BC9880F30D29D60ECD8326696652208417A41DAE53D70C39"
+    },
+    {
+      "path": "backend/voice/management/commands/check_groq_stt.py",
+      "sha256": "C6B13F87ADBD3A1D7F59FF71BB88DB822A2D35353DD7E7A7A711D863E017C11F"
+    },
+    {
+      "path": "backend/voice/management/commands/import_events.py",
+      "sha256": "DEDCA83C6471EC88A7BB540A6C874DB91FCA78043C3CE51A5501DEA5F25CD3D4"
+    },
+    {
+      "path": "backend/voice/management/commands/import_rag_events.py",
+      "sha256": "5D2D2F66702F598735D481EC8E8FA639DDF662C58B13F6C10D31BC4FE81C23FD"
+    },
+    {
+      "path": "backend/voice/management/commands/index_rag.py",
+      "sha256": "60B956A7A929515D6767087D7327928D7EDBE76D5FEFD416DA46B8855C179453"
+    },
+    {
+      "path": "backend/voice/management/commands/refresh_rag_sources.py",
+      "sha256": "A123B2DC1109CEC0AD143FED0C06F689D3AB39A23EC74B7EF5F0C6CD3BDFDFFB"
+    },
+    {
+      "path": "backend/voice/management/commands/sync_rag_events.py",
+      "sha256": "53B9662E1191E4E1B510D577794002D6C5435525A7EAC107F812FABD6E2529F0"
+    },
+    {
+      "path": "backend/voice/migrations/__init__.py",
+      "sha256": "7EB70257593DA06F682A3DDDA54A9D260D4FC514F645237F5CA74B08F8DA61A6"
+    },
+    {
+      "path": "backend/voice/migrations/0001_demo_ride.py",
+      "sha256": "8A9098D80A6CBF5621CED629B2FB1350BD15141955B4DCED7C226DCD3A2E6D84"
+    },
+    {
+      "path": "backend/voice/migrations/0002_event.py",
+      "sha256": "EC0A9EA6DCFB4915BD84667C1029635080E3174D33A1FA098DC68D7082CB2C60"
+    },
+    {
+      "path": "backend/voice/migrations/0003_rag_storage.py",
+      "sha256": "FC160986682DC03425BB91421A7DAD1CF923C24F370FCDFB10BC5F4F31E8F8ED"
+    },
+    {
+      "path": "backend/voice/migrations/0004_final_replay.py",
+      "sha256": "E030856FFA8543612CC2AE39F7DEA8059CB81517E26ED44E175049EB123B5D72"
+    },
+    {
+      "path": "backend/voice/migrations/0005_demo_driver_preferences.py",
+      "sha256": "5492C47E24389845EDA0194457DA5895BD5C560610B6396F1FB69264F41F9014"
+    },
+    {
+      "path": "backend/voice/migrations/0006_demoride_owner.py",
+      "sha256": "0B5998FA2B359F2F79ABCEBD94EC60E604AA912067C223402BE597E6AD2CC5AF"
+    },
+    {
+      "path": "backend/voice/migrations/0007_airequestbudget.py",
+      "sha256": "51B2B047CB2A76D8D8259C96644493CF0275256D62EA52616DC5491E8862B350"
+    },
+    {
+      "path": "backend/voice/models.py",
+      "sha256": "7A3EA83917FF3497548094F9440E9EACB8C13A80719626F5534439F1DE21F940"
+    },
+    {
+      "path": "backend/voice/order_scoring.py",
+      "sha256": "942987DFC4F867F781BB596F595259E2E8C0A14DA5B0F5291B998343DF88724D"
+    },
+    {
+      "path": "backend/voice/prepared_speech.py",
+      "sha256": "B3837E05C7DF686F8DBDD7B5394FD051865B7F3BD867B9EFC41395E5C1EC62FB"
+    },
+    {
+      "path": "backend/voice/prompt_profiles.py",
+      "sha256": "B25244872061C17A466362841EE7ACBE8D81AA638A699D764D609CA2068FF562"
+    },
+    {
+      "path": "backend/voice/prompts/system.md",
+      "sha256": "F68A75B8E5F3C42DCBEA497C8418D7301B9DF72BABE836E8781D2E8B2F03B01F"
+    },
+    {
+      "path": "backend/voice/rag/__init__.py",
+      "sha256": "82A58402123135F97CAD3BDA1721A095A70A72FBC13CF9EE3D17E330B364F05D"
+    },
+    {
+      "path": "backend/voice/rag/benchmark.py",
+      "sha256": "84C70E1020023DD478762DE47DC0886AEF406F3D8838CC2652CCB4F646CE58E1"
+    },
+    {
+      "path": "backend/voice/rag/cache.py",
+      "sha256": "FF7B695CB7660BFE884C856C27CA1451D995C4E59E7A9CE92B92361C52A6C2D5"
+    },
+    {
+      "path": "backend/voice/rag/codec.py",
+      "sha256": "43EA4FFE0897873D539E4979A71E36B4474281027B664813B86137180510D941"
+    },
+    {
+      "path": "backend/voice/rag/context.py",
+      "sha256": "73C08A8ED2202ECFFCF254C9D2C7ABFC42E0F2C0E2CD3075CE5BCB1ED6B8B39F"
+    },
+    {
+      "path": "backend/voice/rag/core.py",
+      "sha256": "95C12059F526D50CACD1EE96798E0A241E8D45B9DDE5A2DC82EAAEAA75D581DC"
+    },
+    {
+      "path": "backend/voice/rag/embeddings.py",
+      "sha256": "034FB62813372B7FABAC5CD2E14926CBDEEE176D1ACA24A4C403958D3A2D4847"
+    },
+    {
+      "path": "backend/voice/rag/fixtures/winter_yakutia_2026_verified.json",
+      "sha256": "0CC5640793AE66BE0ED8906B611996C54C502601A6F7D5231090A3443D9A54E2"
+    },
+    {
+      "path": "backend/voice/rag/importer.py",
+      "sha256": "3D3D5D7EB6302A0243CEA303996C1CBC77F40AE24817F3D5F1A3F937AED2F31D"
+    },
+    {
+      "path": "backend/voice/rag/indexer.py",
+      "sha256": "FD6E851C282B7D9D70C2053AD6EC28F4BD3F4BD966666424CA7EB11BD779EC95"
+    },
+    {
+      "path": "backend/voice/rag/models.py",
+      "sha256": "BD6DA75BA83561DB762EDC9770D6F16544BE51917E5C377F69AADD6AEB2619F2"
+    },
+    {
+      "path": "backend/voice/rag/repository.py",
+      "sha256": "D58D380ABD4DF1F97C0DFA21CDA1C9494FD81D16460640EB39C084A8AA83D8CB"
+    },
+    {
+      "path": "backend/voice/rag/sakha_theatre.py",
+      "sha256": "33FD7F68FFE1267C30C58D4585F3A67F0D766D339E934ABBBB0B46860C6D4BF3"
+    },
+    {
+      "path": "backend/voice/rag/service.py",
+      "sha256": "D79BF6C3796F3EBC52A94A505A69AB38B61A21CF3BD4C78333981E8DEE006B50"
+    },
+    {
+      "path": "backend/voice/rag/sources.py",
+      "sha256": "7E2B30BC9A6A5E084657B90A0CEDA01CFCCF8DE7720607351EC23AA9AD272447"
+    },
+    {
+      "path": "backend/voice/rag/test_rag.py",
+      "sha256": "B8DAFF861E1F51B8C356413C605ED07995712477EE33C4A902941795DDF9FC4D"
+    },
+    {
+      "path": "backend/voice/rag/test_service.py",
+      "sha256": "F72C88154C947CAAEB6AAA052CCCE27E152BB171AF6BC479A509A749B3D76AF6"
+    },
+    {
+      "path": "backend/voice/rag/test_storage.py",
+      "sha256": "BF87A37EBAB2EF54AA26012E88C05FDB0EBB0535C77A6E1C3371F88225063B41"
+    },
+    {
+      "path": "backend/voice/rag/ysia_winter.py",
+      "sha256": "891CA072B7746DC1D5339F74A652831FDCB8817720CDB3135872C0002A1237E5"
+    },
+    {
+      "path": "backend/voice/replay.py",
+      "sha256": "72A42DB4C75DFF3C045EB2C64E8FAAEF4178E567BD4C366BF09CC01B4EFCB502"
+    },
+    {
+      "path": "backend/voice/session_access.py",
+      "sha256": "F6097AAF13EE535BFA52F5CEDC07B2216BEA24AFBBD2D2E282D4C42CE1F9F42B"
+    },
+    {
+      "path": "backend/voice/shift_planning.csv",
+      "sha256": "1BA176F81B8C3862FC67CFE2C869D16951015C05D141850336B831000833C13A"
+    },
+    {
+      "path": "backend/voice/shift_planning.py",
+      "sha256": "1DE0954BC7687E6C7448508B6CFDB7F4B863C6125EC9F5A77C97E762E9226F8F"
+    },
+    {
+      "path": "backend/voice/shift_samples/34176/feed_snapshots.csv",
+      "sha256": "7403C8AF8378D92D2CFCE67C7069A0B9997A4DE9B51AD6B577F7FC1BCA8CE5E5"
+    },
+    {
+      "path": "backend/voice/shift_samples/34176/orders.csv",
+      "sha256": "6B14217B257E5B51967011BC56E648F851722555F5A34C6D36E4C6ED9ED6CC59"
+    },
+    {
+      "path": "backend/voice/shift_samples/34176/sample.json",
+      "sha256": "8CE6C1B9DECACD2275C3CCEE87701B18E44AAC55208692415C311864D80AF2CF"
+    },
+    {
+      "path": "backend/voice/shift_samples/34176/smart_notifications.csv",
+      "sha256": "D0A6D4DC4A5AC8607EF571FE76F905D954841D65F699D085D26A6CD66758ECCD"
+    },
+    {
+      "path": "backend/voice/shift_samples/65266/feed_snapshots.csv",
+      "sha256": "B78069E272BE2DC43A0401C0DFD534AEC291B3F47ABF0E3C5E1BB9041AD8B660"
+    },
+    {
+      "path": "backend/voice/shift_samples/65266/orders.csv",
+      "sha256": "9F45C180B9215561C2733ADE23ED1EB2AB0C7A027A417AA75110D963F72692D1"
+    },
+    {
+      "path": "backend/voice/shift_samples/65266/sample.json",
+      "sha256": "F9AEEC3E211DDF792EDF87E0BC2BC23166C221F9A9F1064E75FB2ABCE51550EE"
+    },
+    {
+      "path": "backend/voice/shift_samples/65266/smart_notifications.csv",
+      "sha256": "6AE12462E2D21FE35889A677982F3618588FED26174C04BA8DA52EB8C2425845"
+    },
+    {
+      "path": "backend/voice/shift_samples/70736/feed_snapshots.csv",
+      "sha256": "62B0A75A144B3808D7204F481B07F7014AF80853E88C7E51D0ACA145BC8C1664"
+    },
+    {
+      "path": "backend/voice/shift_samples/70736/orders.csv",
+      "sha256": "41F1CCF0ADA5C71C0E30134F134F616C2E854D27D2EB4D56A18D4B0ABF548F45"
+    },
+    {
+      "path": "backend/voice/shift_samples/70736/sample.json",
+      "sha256": "9D69906DB7AE56456BDD78F068CA9DD954B6310535E52BBFFEC4F05E20F08C93"
+    },
+    {
+      "path": "backend/voice/shift_samples/70736/smart_notifications.csv",
+      "sha256": "EB33339CFAB9DDB639908654126FB93FF2E8B9F80BCA6175C1615E3E5B19528D"
+    },
+    {
+      "path": "backend/voice/shift_summary.py",
+      "sha256": "74633AFD867D38B153DF250EBE872772289EBBCA79361A6B493994985D68DDBC"
+    },
+    {
+      "path": "backend/voice/synthesis.py",
+      "sha256": "2E587E93CFE96A3A04E4FC9F880F0EE4607B0967BF4C151391C03B8B86057E45"
+    },
+    {
+      "path": "backend/voice/test_ai_budget.py",
+      "sha256": "203F35A25FE511963698B461210C273EF6FD8B661CE2A508E633359D71273399"
+    },
+    {
+      "path": "backend/voice/test_bid_retry.py",
+      "sha256": "9BD7ECDF56AF280A885A910FE24DC19B03F9153DE9E49E6A9DE82782F0785FCF"
+    },
+    {
+      "path": "backend/voice/test_business_rules.py",
+      "sha256": "6230C1D02B8AE8E1C5D2E459E9EE6D3FEA57FC1CBDF8467985BA88B74D79401A"
+    },
+    {
+      "path": "backend/voice/test_demand.py",
+      "sha256": "12A37FEDA2ACE2AD2800E00103B407E397A6BD3DEAFA3CCD44A383A1EDE411DD"
+    },
+    {
+      "path": "backend/voice/test_earnings.py",
+      "sha256": "D3BAF11C86194D2FEB3DE8591421F345E1FD85742019D1B3E5C1F444CECB5C15"
+    },
+    {
+      "path": "backend/voice/test_harness.py",
+      "sha256": "BD62F92D8BBFB931D9B696D07D579B53DBA061FE3A4721D0D2219777AD9FC163"
+    },
+    {
+      "path": "backend/voice/test_history.py",
+      "sha256": "7061BF262F676C4A5A30790CD04049B2315BA36A08FDD9C57AB0D97E82E46D6E"
+    },
+    {
+      "path": "backend/voice/test_prepared_speech.py",
+      "sha256": "382BF5BD01511E32ACCF0EDC59B3AFCD1F613F121BB13562F6974778288E9EC5"
+    },
+    {
+      "path": "backend/voice/test_replay_leakage.py",
+      "sha256": "858FE1EFFC85E15BEC30C5B3F4DB40C1E94E2F4755272D10EA52313F2D900366"
+    },
+    {
+      "path": "backend/voice/test_replay.py",
+      "sha256": "F6463FF3C87728E57FFCF4824CE4C4E391CEEC2732E2352423DE71CFF53A9A25"
+    },
+    {
+      "path": "backend/voice/test_session_access.py",
+      "sha256": "B070EC0D1C5C5529791E78E6ADF8310774431FD1B24E46D9DF21D2177920712D"
+    },
+    {
+      "path": "backend/voice/test_shift_summary.py",
+      "sha256": "D1E208788FDFF1EEDBA410D1108BEBE370196C9E4BB75E655F2E91C26409AF9B"
+    },
+    {
+      "path": "backend/voice/test_synthesis.py",
+      "sha256": "F753CF234C2BDB366C92C888D70A3D292E30552ABB839D92C805B618ECC1CCA8"
+    },
+    {
+      "path": "backend/voice/test_transcription.py",
+      "sha256": "0AECA453921C31074953F92DD75B379ABA7A5F29EAAF246D82CB178CAF595324"
+    },
+    {
+      "path": "backend/voice/tests.py",
+      "sha256": "E28494771CC1E6E48CC6512C7350C199FF64C981CE94B31D0D560E2146212D62"
+    },
+    {
+      "path": "backend/voice/transcription.py",
+      "sha256": "76911301143D836AAF7C439E98A817D7390CBA990D0203CF1D058B64CD7FE9FE"
+    },
+    {
+      "path": "backend/voice/views.py",
+      "sha256": "4E9E0A06F708F29F7B2C5EC48423EDC64304D56281B03204B3A2EC840E43AA8E"
+    },
+    {
+      "path": "backend/voice/wake_token.py",
+      "sha256": "FF92BC8A1DFEEA088DC7A5C7853508B33308CEBC3522CB5800D0A36C0F118283"
+    },
+    {
+      "path": "backend/voice/work_area.py",
+      "sha256": "937DCDF65C718F52737A586CD41D39BBA20A63D10702A2B28847971ADDDF27F9"
+    },
+    {
+      "path": "backend/wake-word/.dockerignore",
+      "sha256": "15F4807B6F3F620AA6B8EA17C6294D6919B0D4C49FC8401D25FC1055487E73DB"
+    },
+    {
+      "path": "backend/wake-word/app/main.py",
+      "sha256": "72622B6DD473C9DC5C83DA09CB53EEE9361206D72DD2816090263408078BE36C"
+    },
+    {
+      "path": "backend/wake-word/BENCHMARK.md",
+      "sha256": "FC8627878C163A55DDF681B61622BCDB7450092D5DD7179836D5A4BD1DDD3564"
+    },
+    {
+      "path": "backend/wake-word/Caddyfile",
+      "sha256": "EE2BC8BEB24D36BAE6291F43B019615D9E93543D235DD968BA586FE9F0863896"
+    },
+    {
+      "path": "backend/wake-word/DEPLOY.md",
+      "sha256": "3AF5B276B0F4F773FBD5B3B8659568BB1CD5EE501BA5041C3466EB7A098DB1C2"
+    },
+    {
+      "path": "backend/wake-word/docker-compose.yml",
+      "sha256": "20C5B239EF8FAAE709A20081555BC787410B3356DE60D5461EBA88C941CF3522"
+    },
+    {
+      "path": "backend/wake-word/Dockerfile",
+      "sha256": "13EE33D55AC4ED5EBA5AE31856E228CEA8FECC80CD8716B19655A4DA44F417B6"
+    },
+    {
+      "path": "backend/wake-word/MODEL_INFO.md",
+      "sha256": "80283CC61BB13B81795068155526A9691D4FC0E3596F3D41B0DCB59AF65CE1B6"
+    },
+    {
+      "path": "backend/wake-word/requirements.in",
+      "sha256": "BE64B3DB404575ED8D046C39AAEC60D65E4033E1B629C3BE0A50286BE9413768"
+    },
+    {
+      "path": "backend/wake-word/requirements.lock",
+      "sha256": "8DE2969297A3385D864FCF5B3DA9AAD33A09AAD7599DFEDA04DB6B0AB6F45ABA"
+    },
+    {
+      "path": "backend/wake-word/scripts/check_local.py",
+      "sha256": "ECD3FE6258490A7F4975BF3ED2C7F11F5ABBB96A120AFE9F717488E9548855B6"
+    },
+    {
+      "path": "backend/wake-word/scripts/mint_local_token.py",
+      "sha256": "DAA81D95A48C70839AA449EDF2DA074A8A1FDC1E6529EEEA4E099BCE7849FA90"
+    },
+    {
+      "path": "backend/wake-word/scripts/smoke_ws.py",
+      "sha256": "3889CC57A6A26DDEECD2B087E7641B055EE63D649C23EDF1AA92298A973BB441"
+    },
+    {
+      "path": "backend/wake-word/TEST_REPORT.md",
+      "sha256": "509317CDF596557C0085A37BB1331E2B5D04E70786FA0B6A5E9CA6E3D90D61A5"
+    },
+    {
+      "path": "data/.dockerignore",
+      "sha256": "0CFA43F6D51D52792F118452550E9061D60F3CD4C2F6A590A646DA0F49D8E201"
+    },
+    {
+      "path": "data/feed_snapshots_reader.py",
+      "sha256": "331404985753DD7E7DAC5017B922E0AF73D4551F1A36E302C9878992619F8364"
+    },
+    {
+      "path": "data/README.md",
+      "sha256": "89D0FEC29CF5601D7A0A73189690214306080D4377B1903FDB188FE9BD4146D6"
+    },
+    {
+      "path": "data/requirements.txt",
+      "sha256": "8EDE53B47B10B58E7A3CFE9691CCFC84FD74B175FB4E80572583E52D1E050E5A"
+    },
+    {
+      "path": "data/scripts/profile_csv.py",
+      "sha256": "3652DC74C03E6547A1FF98B18883B5BF4CDF9E1F70740409E3EFF3AEED97429E"
+    },
+    {
+      "path": "data/sql/00_session_settings.sql",
+      "sha256": "A8EFBE268B194369F23BBCC47B9F2577F8B6A4AA2633D1ADA80CA10AE24E186F"
+    },
+    {
+      "path": "data/sql/01_create_schema.sql",
+      "sha256": "A47C4D00FCEF9EC50852F9641A01857779C5C37A0D66E2567CE0282B51667D4D"
+    },
+    {
+      "path": "data/sql/02_create_tables.sql",
+      "sha256": "3712337BB053246EB69A673B4A7C0B9009B3B6B52C8AB56896241832DDC1C777"
+    },
+    {
+      "path": "data/sql/03_create_constraints.sql",
+      "sha256": "9CACFFFB2AAA425A2B5A9B09B5AEEF029DDA231BA4E60F55B5FBE0E9341C7B91"
+    },
+    {
+      "path": "data/sql/04_create_indexes.sql",
+      "sha256": "E09847AF5AA2F19FB47661BA114F1488A190007AE6BF2D656AB705CFD9766883"
+    },
+    {
+      "path": "data/sql/05_analyze.sql",
+      "sha256": "DCED2C5120382CE0E322EB696C48783D190D22A30FAE99A36D2BAE813A42DE05"
+    },
+    {
+      "path": "data/sql/06_validate.sql",
+      "sha256": "5F488C125C0600C36D4F25552EDABF5D198C342A78A42445DF895EAA4BFBC951"
+    },
+    {
+      "path": "data/sql/07_copy.sql",
+      "sha256": "E0B5D96CE59A1E94CC14A68F2846B778701FF00C271B2E87C369C3BB34A49967"
+    },
+    {
+      "path": "data/sql/08_benchmarks.sql",
+      "sha256": "25950BC8AE3084A75EA4C1A10656178B5B82DA94A9A7EB73BAFBBA66B4015054"
+    },
+    {
+      "path": "data/sql/90_experimental_indexes.sql",
+      "sha256": "6F12D2825B4E350537DB9F145A8BEB1BDB3E4AD53C173F12577DE85FAD08C2EA"
+    },
+    {
+      "path": "data/sql/shift_planning.sql",
+      "sha256": "6C2F67FC8995DD8069AB5643C1631B8BA919D3C97FBBD3581CBAF710A5929CC1"
+    },
+    {
+      "path": "frontend/.dockerignore",
+      "sha256": "B94126497021DFC44D7B11F41E2A5FC54369E09BBF65BEBE092053049331E558"
+    },
+    {
+      "path": "frontend/app/architecture/architecture.module.css",
+      "sha256": "BF55E3622FDC9E78B118BF50079B4840CF4903F04F93C123E392FEBB3051FD9B"
+    },
+    {
+      "path": "frontend/app/architecture/page.tsx",
+      "sha256": "559CC58479AE3498172DC31864BCB4621A9B70E5037BDAC0877D8B2AD4A47C0A"
+    },
+    {
+      "path": "frontend/app/architecture/tool-groups.ts",
+      "sha256": "041533D2E346114CEEE763133DD45C7EFD8F8C7C929A08E8C7B8D673E57E4694"
+    },
+    {
+      "path": "frontend/app/assistant-avatar.tsx",
+      "sha256": "024D73DDE7BB852FE745D6B3DD5172CDBCFA1C7E119A2CDC69C873214745EDE0"
+    },
+    {
+      "path": "frontend/app/backend-status.tsx",
+      "sha256": "87BCCC431C76153F6B06BD66876E7E56869EE57C125DE9B977018A4FF0EA03CB"
+    },
+    {
+      "path": "frontend/app/banner-avatar.tsx",
+      "sha256": "87A57632901F6730396733B325368CF27DD204D59245925B689FEB699BC1B7CC"
+    },
+    {
+      "path": "frontend/app/city-map-background.tsx",
+      "sha256": "6B49F03BC50392A4882DE07767DE065A1DFA7FE4627817480E3055E039023DA7"
+    },
+    {
+      "path": "frontend/app/conversation-end.ts",
+      "sha256": "471B1CE14BFAD41A674CC397715112693CBAA66B7369C3121FE8F48CA0CCA4EF"
+    },
+    {
+      "path": "frontend/app/demand-hotspots.tsx",
+      "sha256": "DC8B1A8BCA797A403B16BDFF78A83E2266A643A169C3901FCBEF811706CB275F"
+    },
+    {
+      "path": "frontend/app/demo-links.tsx",
+      "sha256": "A8899158DFC1E6B65B83FD86991139CD3ED8D8D6C3843674A6F35E66BAA32C14"
+    },
+    {
+      "path": "frontend/app/demo-log.ts",
+      "sha256": "1F65AB0976C7EC73B244A60D0E8AF64BF3BC55B7880AF06B50177E9027CDDB72"
+    },
+    {
+      "path": "frontend/app/demo-order.tsx",
+      "sha256": "1C7A66431E0835C89B056221DB6D8738C37ECF8CDD4187B3595460A42C1F94A9"
+    },
+    {
+      "path": "frontend/app/district-navigation.ts",
+      "sha256": "9D2FA4306CA6807B165E67D6ED785E8E28C0AF52043442E808DDCA4A3FFFD918"
+    },
+    {
+      "path": "frontend/app/drive-character.tsx",
+      "sha256": "1B95FAC5D79B326551991E5CC8BFA854F614E581D917712116DB73BB3F104A85"
+    },
+    {
+      "path": "frontend/app/driver-chat.tsx",
+      "sha256": "F3BD15C051DE81706DF56A15640FB1F58D76D3CC7F4965D76E330B8955E76DAF"
+    },
+    {
+      "path": "frontend/app/driver-income.tsx",
+      "sha256": "9EBC71E6E2AFF9F34B4B06C90A7CDFEB609B5174049952B7A3C12E9199D34ABC"
+    },
+    {
+      "path": "frontend/app/early-transcription.ts",
+      "sha256": "54941E45DF42A2313B8E0A2E4E1DA6D401398FB130D47C45CBDF6CA0787F9F6A"
+    },
+    {
+      "path": "frontend/app/fonts/Inter-LICENSE.txt",
+      "sha256": "B3195AF0FB14368D1B3B10FB9D3FE503B7163EA083859D2EE553BC74DA07C320"
+    },
+    {
+      "path": "frontend/app/fonts/InterVariable.woff2",
+      "sha256": "693B77D4F32EE9B8BFC995589B5FAD5E99ADF2832738661F5402F9978429A8E3"
+    },
+    {
+      "path": "frontend/app/globals.css",
+      "sha256": "EC30A464C40B7ED23A27D5C8BE01844298D6FE774B529BC03ADAF9E6E23B1EB9"
+    },
+    {
+      "path": "frontend/app/home-demo-reset.tsx",
+      "sha256": "C9494B644E7A8891794DD56D86280BABD68F4B9132EC43A79C4B4DA2C3CFB3BE"
+    },
+    {
+      "path": "frontend/app/icon.svg",
+      "sha256": "3DAEF6A1F6C62B4C1968BFDDC14BD53E4AE6A20025761E7853EA6BBB11C27C2D"
+    },
+    {
+      "path": "frontend/app/layout.tsx",
+      "sha256": "CF30E541470EC1E94651A7E9FAE6F62E48DD7659B7777A0AC3FC8B6677E49C75"
+    },
+    {
+      "path": "frontend/app/logs/logs.module.css",
+      "sha256": "2F1006BAC783D7E2C418FCECD97F37DE768C2989FA2C5FE26D200572B9F43D54"
+    },
+    {
+      "path": "frontend/app/logs/page.tsx",
+      "sha256": "85933393CAC92EF6F19F7B946C818DF7768DC08A32DAAA38C96D8E90107C4CEE"
+    },
+    {
+      "path": "frontend/app/map-credits.tsx",
+      "sha256": "70E6A38D3785ABB6B494043E6C702DE2C40BAA3CAE17F9360F26838498525576"
+    },
+    {
+      "path": "frontend/app/map-fallback.tsx",
+      "sha256": "61D66F5040634DDAD9347EE58CF8A9358DD42CA34C9354873DA03E5FBADB50F5"
+    },
+    {
+      "path": "frontend/app/map-sheet.tsx",
+      "sha256": "3146268AA273BF273A943B27810E303949A516E2C6354F8C72D6434FC450B9D0"
+    },
+    {
+      "path": "frontend/app/page.tsx",
+      "sha256": "FC7D7F7FE61483C3A90D6E9839CCD2998B763031ED6FBE2E410923B275C335C8"
+    },
+    {
+      "path": "frontend/app/play-speech.ts",
+      "sha256": "5697F65FCA4973AB4E775128A579A71CAEC2A84F73A609A79B2EE1D7D8AB0312"
+    },
+    {
+      "path": "frontend/app/portraits/driver.jpg",
+      "sha256": "E10DAA67E4971AB9E1EC2891251F5923AD98E26D786A5C84141D5617EE97D2E8"
+    },
+    {
+      "path": "frontend/app/portraits/market-passenger.jpg",
+      "sha256": "2AF9D4BDC1E265482E78DD95D22F54730805FCC25CE2A20E041CFDB5C3BF963E"
+    },
+    {
+      "path": "frontend/app/portraits/support-1.jpg",
+      "sha256": "B6C395D4C1C2E60665F2721D1B8214771272674EA2A85D4FF64A98744F578939"
+    },
+    {
+      "path": "frontend/app/portraits/support-2.jpg",
+      "sha256": "4DA0B803790CA8D52CFA89DE7A03D9B8E613C35D5BC30D8E5BF89116DBA0E1B1"
+    },
+    {
+      "path": "frontend/app/portraits/theatre-passenger.jpg",
+      "sha256": "43E5324C871812AA7CC198F44185ED7C0995EAAB836BAB820A1AA68DFF677453"
+    },
+    {
+      "path": "frontend/app/preference-profile.ts",
+      "sha256": "2D6369B432ED651F95EF37E8B09A05C902D3EFF2FBC8C605D1A3CEEE4A344CCD"
+    },
+    {
+      "path": "frontend/app/query-provider.tsx",
+      "sha256": "9340CD955E1F5BBDE28702EE7211740D569232E03E257A98518AA49124963901"
+    },
+    {
+      "path": "frontend/app/replay/page.tsx",
+      "sha256": "98761918062618D5D3453620CF8075E988A452BE8DF57BD7E62710C38A43405D"
+    },
+    {
+      "path": "frontend/app/replay/replay-demo.tsx",
+      "sha256": "6A39D3042E9DFEC7B54123B3CA2C705B20D5576CC25B9B17480CF8C248C7FC05"
+    },
+    {
+      "path": "frontend/app/ride-map.tsx",
+      "sha256": "618C5D48D78FF701A17C17DC69EB814984F9FD4498733EA79E71FB816D180903"
+    },
+    {
+      "path": "frontend/app/ride-routes.ts",
+      "sha256": "5301A8BED917340EA3DC11634EBC7541FB02EFE4B793977C78BE4A661BD6D279"
+    },
+    {
+      "path": "frontend/app/scenarios/page.tsx",
+      "sha256": "FE35A712D9FE3300A089DA31B3023D5F49F451625FDD45B1FB869E159AB03FC3"
+    },
+    {
+      "path": "frontend/app/scenarios/scenarios.module.css",
+      "sha256": "DDC2FF586B17DFC958EC2303E06FA87EFF20789CBA32031CC82CEA03E20B8CEC"
+    },
+    {
+      "path": "frontend/app/shift-insights.module.css",
+      "sha256": "13A026944FB2553CC65D6A23F486655CE3270C37D853AC961C3BAB75905DE3F9"
+    },
+    {
+      "path": "frontend/app/shift-maps.tsx",
+      "sha256": "2073F137D2E88D08FFFD21EB1BC0ACC4DFE214B4CF097A43D85F0D43AB1653CA"
+    },
+    {
+      "path": "frontend/app/shift/basketball.jpg",
+      "sha256": "C0E21D947396417E4F9474AADFFA513FCFCD37399964711BF7134FD3123D7089"
+    },
+    {
+      "path": "frontend/app/shift/concert.jpg",
+      "sha256": "0875D150CE5EADEDBB76EAA39E7E090F231A45DF7227B889138BC3C990A65071"
+    },
+    {
+      "path": "frontend/app/shift/data/earnings-history.json",
+      "sha256": "1FB255BF5BFA44B69E3E822C3677033BD636711DA13A5B6D59BEB381409EF123"
+    },
+    {
+      "path": "frontend/app/shift/data/events.json",
+      "sha256": "E9695FD7C47F6E2466267DAFB7F2C1ECD5ECDEE58BA69F653E6F81C5C1D85C7F"
+    },
+    {
+      "path": "frontend/app/shift/data/yakutsk-demo-routes.json",
+      "sha256": "9155B987EA5922BB1906EF0A66C04EAF434995019D3CF238F70791CA848297F9"
+    },
+    {
+      "path": "frontend/app/shift/data/yakutsk-districts.json",
+      "sha256": "28377D8B461C57FBA332CE9403D3E8DFF51A1D157B08FD9DEB00163C48120D4B"
+    },
+    {
+      "path": "frontend/app/shift/demo-events.ts",
+      "sha256": "327F154D70FB3DDCE5C22EAEEB5027C2FF22085B45F1A94B89C20026D3766BEB"
+    },
+    {
+      "path": "frontend/app/shift/driver-screens.ts",
+      "sha256": "04CD1947BFBEA8B1223B0527ED3D5DB35ABF065144ECFD1285E59AADCEA1BBA4"
+    },
+    {
+      "path": "frontend/app/stream-answer.ts",
+      "sha256": "884900DA027935C11CF59A702BCAC9E92FC04E24DF9A09EADA6E0E4C4EFB1D99"
+    },
+    {
+      "path": "frontend/app/use-mobile-assistant-intro.ts",
+      "sha256": "79AF30B9E8E94D5D5784EE3798CC1052339EE4BAA0A8F62E97D020E4A30ECAD2"
+    },
+    {
+      "path": "frontend/app/use-reply-speech.ts",
+      "sha256": "E12C974472AC30B429C33E8BB525DE5CB15C816F56A266B0DC3D3D7C1562D54A"
+    },
+    {
+      "path": "frontend/app/use-voice-input.ts",
+      "sha256": "BC126206E3C729AC4166210D40C4EE1BA852AAE4A7E8F7FCD362117FD2F6BB4B"
+    },
+    {
+      "path": "frontend/app/use-wake-phrase.ts",
+      "sha256": "592215B6AEEB27729EA8990066FED5F6F2CD119E84470C75475BCE1C8D55CFAA"
+    },
+    {
+      "path": "frontend/app/voice-recorder.tsx",
+      "sha256": "906A8D5B7AA50208221E1C9D077D6183D9618B7FE0F05694932F804FEDC35CB9"
+    },
+    {
+      "path": "frontend/app/voice-timing.ts",
+      "sha256": "8FC8B83DAAFC2C4F45178E3A8CFE19D2757CA8E94B5473831AAED816BA3C0856"
+    },
+    {
+      "path": "frontend/app/wait-cue.ts",
+      "sha256": "C603AB7A2DDFEDAC052B51464DA280564BDC237CD9A0A7BD72260999445837CC"
+    },
+    {
+      "path": "frontend/app/webm-duration.ts",
+      "sha256": "AF92B40095B686593DC11EDE4FB73601C9084FE3193C9EAEB854502E173AAA86"
+    },
+    {
+      "path": "frontend/app/yakutsk-map.tsx",
+      "sha256": "34797DE328E0A848862A89431C3A70FB55B656ADD9AE4BE972CAB14EF9039E7C"
+    },
+    {
+      "path": "frontend/components.json",
+      "sha256": "2375AD6DAF7246C1908E3B2273BF2EFE1C684038406F3448E3560721C319EDAF"
+    },
+    {
+      "path": "frontend/Dockerfile",
+      "sha256": "05EE64F0582DE1960E01FA0C9FA526FC2F0F8CA55D57C2F00E0D9178F4019E17"
+    },
+    {
+      "path": "frontend/kubb.config.ts",
+      "sha256": "E1B831328990538F2B6C2C59EB615FEF58B0CB6B1AF6B07114529B29495E44D2"
+    },
+    {
+      "path": "frontend/next.config.mjs",
+      "sha256": "2FD011BE77271FA459CA6BDFF685E05067ABF6831140DD7B7891D634046EDA82"
+    },
+    {
+      "path": "frontend/openapi.yaml",
+      "sha256": "D30AF60118DD449E82B09C7E2274F12CBA7859B9AA7FF162FDD09734C2D6C8CE"
+    },
+    {
+      "path": "frontend/package-lock.json",
+      "sha256": "E400B1E7A4D833445BE4E3BEB9A146743B9A1649940F1A19915C7B37D791CE5E"
+    },
+    {
+      "path": "frontend/package.json",
+      "sha256": "452AB875D9BBDCD0AFAE0A478CD146B114232EF9219F1AFCA30BD05D16D8CC40"
+    },
+    {
+      "path": "frontend/postcss.config.mjs",
+      "sha256": "E509558D3BDF129BC28908FC2954692855AF95799CF253C0FC3CC038F5B364A9"
+    },
+    {
+      "path": "frontend/public/shortcuts/drivee.shortcut",
+      "sha256": "85D4761C58A48A2897DBD34888A5B3B462D607334DB2E3E6018E4F8ADD5E105F"
+    },
+    {
+      "path": "frontend/public/voice/006c839cb1aefe74cc9acf29.mp3",
+      "sha256": "0650A92DDC46B6E59B7551A896E612F2B97F6B38BF26C07802F6843B5345025A"
+    },
+    {
+      "path": "frontend/public/voice/00a71b79a8a6cb55f14efc02.mp3",
+      "sha256": "B606C0E1BFC4F8537E991CA24C02174EC805A09C68664360F65C7CA4CBE820AF"
+    },
+    {
+      "path": "frontend/public/voice/0155f400fcf2b5ddc4e010d2.mp3",
+      "sha256": "7A77691BBB0F8F09929BDF2BAB6D9BFA441FF8F90807C4B2B1873BFD15DBCB50"
+    },
+    {
+      "path": "frontend/public/voice/0692dc6d3780d9c7692d8a27.mp3",
+      "sha256": "98698051B02508E148568DDE3CB62F14269B57205AD9E035FA10CD0F6B965995"
+    },
+    {
+      "path": "frontend/public/voice/085a9a320e837409bbc489e1.mp3",
+      "sha256": "70F83565B7F78545979ADDD4C4181564304551D57ACE1D21F25F8FFAAA02EF1F"
+    },
+    {
+      "path": "frontend/public/voice/0e9cd164930eeef3933dad41.mp3",
+      "sha256": "5D2F5EF556103619C8EFBD32D3715A3928F0EC599E794B1326A41F562188ACF7"
+    },
+    {
+      "path": "frontend/public/voice/0e9d1a150873421114307f2e.mp3",
+      "sha256": "7B5B0559911D5C1D394990EAC954B0B1D03C0269FFD3EDD890010B006C9319DD"
+    },
+    {
+      "path": "frontend/public/voice/0f00b91ac1638a055e4bf919.mp3",
+      "sha256": "41D07D4D03FD265A1CCE9317FC324204201B6F005843737A5F7DB97AC813703B"
+    },
+    {
+      "path": "frontend/public/voice/11ad355397f76dc2de0949f5.mp3",
+      "sha256": "8EF68B176C7AAC073427DAA7A7D9C0ADEDBC03BFF27C7AFBECA7F4E816839980"
+    },
+    {
+      "path": "frontend/public/voice/11cd63213228501758637945.mp3",
+      "sha256": "D958FD689A3FE0599DD68C1BC4AEDBBFA8AA6B4BAE60E09CEE60A56F5BF54D6F"
+    },
+    {
+      "path": "frontend/public/voice/1483a73411177d6243676e43.mp3",
+      "sha256": "253F33EF76C4C0E11CC9C2EECE7E73330DF4FEB68CA68F47DA6EF989190568E2"
+    },
+    {
+      "path": "frontend/public/voice/14d4c52eeb7857b6a8520481.mp3",
+      "sha256": "705478D9B60A83ED19025DEBE714C1C7D074BB796A2AF818571BA8A46020957D"
+    },
+    {
+      "path": "frontend/public/voice/18779f506e31e64b67c825e8.mp3",
+      "sha256": "9734E9A5E4D980DCB5FDE1C82C8901128926553BD3B8A45BAA5A641A27587ADB"
+    },
+    {
+      "path": "frontend/public/voice/1dcf9527ddffd86309e97418.mp3",
+      "sha256": "5253CE598E1978E6E38BFE2B4816AFEFA0F949A3DC5D846C6265BD40FB0A3978"
+    },
+    {
+      "path": "frontend/public/voice/1f552fa7d5068df30ce3a8fa.mp3",
+      "sha256": "41420AF5755CCA83F08996A71502B2BF0EC6D9D142BA20BC25A4A2DCDD001901"
+    },
+    {
+      "path": "frontend/public/voice/1f9c38f9d84a8cf25024b7aa.mp3",
+      "sha256": "E39EE0135853AA6CFED8AB984EEC04F9D41FD28C1B2C73E5EEB960EC4373E758"
+    },
+    {
+      "path": "frontend/public/voice/20826cfa4cf06be54c9b9e79.mp3",
+      "sha256": "6793DAF2E54E42D825221C6BAB1E0361DC8F21A5C22DF7B84F46AE48AFFB8B65"
+    },
+    {
+      "path": "frontend/public/voice/23fd9ae7565d426309e5497b.mp3",
+      "sha256": "B411779D5C6516D2E4AACD8A9E0F60988E767CB5D59565E2FE0258A2AA80303A"
+    },
+    {
+      "path": "frontend/public/voice/325d69e9e0dea8e04fb3f64f.mp3",
+      "sha256": "BE0DECF9EC9600F7DB40ED67691904F55F145E99B3339560701515E65C43CD1F"
+    },
+    {
+      "path": "frontend/public/voice/35ddefe66f7059b66b5fd0c0.mp3",
+      "sha256": "8D68D2241CFA22364DC213E76FE4F3015E1675DE2CEE6821CF29347C7CBB480D"
+    },
+    {
+      "path": "frontend/public/voice/3ad60735fe4f40faa39a8cd5.mp3",
+      "sha256": "758103B3114F9978EABE9BB6EAB165AD01444B9C556829F886E1A15F3EC0816A"
+    },
+    {
+      "path": "frontend/public/voice/3b7267f58077863d6d32c7c9.mp3",
+      "sha256": "16BC4B19B8FCF50EB128F883D279D1F75D770C96BEAF3243DF04B51DC917D0B7"
+    },
+    {
+      "path": "frontend/public/voice/3c0460bda99f3dca3ea7d75e.mp3",
+      "sha256": "698BB80EEA4126CD1C7D5681E6DAD5AA08F033DFAFDB0A5F3435DD43699B0BE4"
+    },
+    {
+      "path": "frontend/public/voice/3c1d3821a19bbf1b807c498b.mp3",
+      "sha256": "FCDC1D900DA8F7842A00E78CA9C6DC1E4FC1D7B96926BB7D2157E97A68D8B6D5"
+    },
+    {
+      "path": "frontend/public/voice/3e942c6b65af77389cc0e969.mp3",
+      "sha256": "62179C3A2F89ACD9159B7A1D81D11005A0CDEEA409ED88F268329D910601D248"
+    },
+    {
+      "path": "frontend/public/voice/44122eda4133380c73e58d62.mp3",
+      "sha256": "AC7352B720E9480064217EDF7BEE27D028354DC9C878974910B13D963193501A"
+    },
+    {
+      "path": "frontend/public/voice/4a050f9475c6695dcff0d35d.mp3",
+      "sha256": "CCAE0A7B9CC3EA130BD8877AE19295D76C850C78BD6677ED3C8E6BFA706B9AE1"
+    },
+    {
+      "path": "frontend/public/voice/4b450c587c882823bcbde7e5.mp3",
+      "sha256": "F30AE7F493CEDC9952CDA5CD4FB902F2956DB0ED2651318E7127F2CC3E029FC1"
+    },
+    {
+      "path": "frontend/public/voice/4ca2e2f5929067ac54cda1df.mp3",
+      "sha256": "2029642CEA96FA2136E723A82E08A82813337344D582F2FA9D3DBB8A5D781ECC"
+    },
+    {
+      "path": "frontend/public/voice/4e1398f710eb1ca1d398d6ec.mp3",
+      "sha256": "6E2E21A6C3FB38C13922EF70390DAE2D885AD66570F7210A3B149CAB0D19EBC6"
+    },
+    {
+      "path": "frontend/public/voice/4e77658155eae0c82630eab9.mp3",
+      "sha256": "CBF5A22CE0C11F564E2FCD7DF53498DF4806DAD2DF717A08FA19BC8F9EA8A8E0"
+    },
+    {
+      "path": "frontend/public/voice/4f0ee717b4d821ecdd61b237.mp3",
+      "sha256": "F9C00CD8F491667F3EBC3C585D3D64D91018B74C8D6AB2F5AB980B68F8FDD7F3"
+    },
+    {
+      "path": "frontend/public/voice/4f222c8648a6a799b43ea73d.mp3",
+      "sha256": "F1A89E14412CCCF132DE55A35830F6C79F879324D24A572C69056F006DF20725"
+    },
+    {
+      "path": "frontend/public/voice/508db3f95021167a3c4fd6bd.mp3",
+      "sha256": "8C1D481495C7334FB6082E2B16077C453D068950B23554EE235471799D669ADD"
+    },
+    {
+      "path": "frontend/public/voice/51061059d8487c86c427a3f5.mp3",
+      "sha256": "EDBED8510CD4495B616600A4A26A63FAD821F4279A6F059EE177401B8D316628"
+    },
+    {
+      "path": "frontend/public/voice/514224319cfa660424609d35.mp3",
+      "sha256": "3656E762764B578A17F2D84A2EEB32ADEA409DF7D3A79F01D23C54160F604238"
+    },
+    {
+      "path": "frontend/public/voice/5361407b4d541baa59a1dd16.mp3",
+      "sha256": "92CFEB6D59934B58C195262D56EEF05A74E9E3AC5D17DF9B1E263B7718A1C685"
+    },
+    {
+      "path": "frontend/public/voice/54a8275e064e0b73f1cdaf61.mp3",
+      "sha256": "7F4F4A3BAEC3CE72C11A09929FFDED6B82D46863430C650C9397FABDE3261FD8"
+    },
+    {
+      "path": "frontend/public/voice/580e66bb5a04735883979bfe.mp3",
+      "sha256": "ABB1EE0D0D26D334F169771119A600CB8CD86F5DCAFFAB36D635DE78978BF37C"
+    },
+    {
+      "path": "frontend/public/voice/5a9f653a9d7c01c3f4610435.mp3",
+      "sha256": "DB981E3726BC23B3C52F55EBCB413A01B5F6CF079C3F806290544527E221DBA3"
+    },
+    {
+      "path": "frontend/public/voice/5b51d4b5d797b0aa8ce1f90d.mp3",
+      "sha256": "7F2A5726498C978DEF36B043309C5892A8EC5EA97FA35DC8CDA6E5AD8A200294"
+    },
+    {
+      "path": "frontend/public/voice/5f3802f1147b76f710a02174.mp3",
+      "sha256": "A01E59A65AC53F5379A75E7E4744D5CC303F457D45AE8DB2C2D4A1C1553EE0D8"
+    },
+    {
+      "path": "frontend/public/voice/61d0108e25cc611b1f922ae8.mp3",
+      "sha256": "3CAB441CA2A21BDC0227BDB111B815A9EDE9C6B180F268736A6D50BCF73FFE22"
+    },
+    {
+      "path": "frontend/public/voice/624159c28e89084961ae3629.mp3",
+      "sha256": "2A472BC5CADC2F321D49403121DBD18EBC06CF53C453561DE4F8343FABA81F89"
+    },
+    {
+      "path": "frontend/public/voice/63eeca65312bd248dcef5ed4.mp3",
+      "sha256": "626A7368D0F6263644C7506F9E370201E95CF6C7880A7B7485D8DF4A9D5BA479"
+    },
+    {
+      "path": "frontend/public/voice/6583bf151761b46021b25d3e.mp3",
+      "sha256": "2F13657BFBAB0BA2CC1255409B81471E1729E17C30EA92B465647D1B8265F5B6"
+    },
+    {
+      "path": "frontend/public/voice/66455d615d53287af08dcd06.mp3",
+      "sha256": "38D3F994B5228CA297060B0E873CCE4D21800B647607D80762107A7AF76F22FB"
+    },
+    {
+      "path": "frontend/public/voice/66e4505dc2c42686230b4c91.mp3",
+      "sha256": "2C595E8B87DB04F54EB9A23BE6E1468BD6AF32052B8554267ACDDD5FF3D1137E"
+    },
+    {
+      "path": "frontend/public/voice/685f82f92dcfd3faa6be4ced.mp3",
+      "sha256": "5A1ABCAEDC4BC7CF153A44D68275A0317E3DA549C797A9F79260143D6F7C11B0"
+    },
+    {
+      "path": "frontend/public/voice/6a9d3408b23ce519916d4cdf.mp3",
+      "sha256": "34CEE99049F6C74E5EBA4D2AE56CF81C03D69C7886D3A7C9A1D70E7B5BDFEE73"
+    },
+    {
+      "path": "frontend/public/voice/703260493cc1884bd0884029.mp3",
+      "sha256": "5D9DECB857FF91D1B76146BCCE912B8EC8E7190F1250401DB0C45747DC612855"
+    },
+    {
+      "path": "frontend/public/voice/7518e35ef931aea003a6fc9f.mp3",
+      "sha256": "AB54FA905449463F074C2B0B415C479867BEA82A278309732E1093FFFF340867"
+    },
+    {
+      "path": "frontend/public/voice/7b857886864886a8509aec19.mp3",
+      "sha256": "480D64DD2CF34CAD162DD82584F4ADBC57E8875C997C90EA41C25169E59D1963"
+    },
+    {
+      "path": "frontend/public/voice/7c8bfe88d5dd56c1290f4a9d.mp3",
+      "sha256": "643EF272A982D30E4DCE92DC1EBC7A60632043E64AC7924F4D6913E6E2EC55E4"
+    },
+    {
+      "path": "frontend/public/voice/7d58d4cf833d7ab3380f1c89.mp3",
+      "sha256": "57BD3DA9A0009A9AEC8B26169A30FCDF365A1225A0A03A2BC637210031178D78"
+    },
+    {
+      "path": "frontend/public/voice/7e4f8223e1d5592e08069dd4.mp3",
+      "sha256": "34300CDAC2336FB6999673A7E45C18C25DD191C4DCD77421E8FDE977585B6819"
+    },
+    {
+      "path": "frontend/public/voice/7f1923e1d30a7fa45a6b363d.mp3",
+      "sha256": "2F21B67B018B68516C0448997C7FDDB5C08385A54D975E0DBC1EAF9880333A18"
+    },
+    {
+      "path": "frontend/public/voice/805dbeb51113f6a31b47f708.mp3",
+      "sha256": "E4E809CF3DE1FC9526A0569B7EE258D8AC09C718DBCF2D4D8D2FF3FF5879ACA6"
+    },
+    {
+      "path": "frontend/public/voice/809f660fb9d12167e4de420c.mp3",
+      "sha256": "25C93E8324B5CC3A5AC247F4E7DACF583BC906CD9D936CD7A7EF35A8E5C56B05"
+    },
+    {
+      "path": "frontend/public/voice/84664450645889fbd6ef4913.mp3",
+      "sha256": "2CC7E62FB24026599EBBD8FACFF58F42A1A9D00CB9CEE3C43396C0B7379D5E28"
+    },
+    {
+      "path": "frontend/public/voice/881240ce0548686d1bd211f0.mp3",
+      "sha256": "EB8B01C042D9FC4A88D69363FC61588A73FA4A73C5CAA4E70D235CC8EBA81371"
+    },
+    {
+      "path": "frontend/public/voice/8bffa088140f650071f069e8.mp3",
+      "sha256": "C828D18179C735859F63EA8F6392A537323FA8EB413DC60E2216D48E381FCBFD"
+    },
+    {
+      "path": "frontend/public/voice/8c13bb1292bc290e20ff38e9.mp3",
+      "sha256": "733F7288AF5A1C738472A753541FCBA96914B8B9D1A58A1D6816C54D36705918"
+    },
+    {
+      "path": "frontend/public/voice/8c280ff31c914ac50c01d3f2.mp3",
+      "sha256": "FFF3070ED82010C532E12AE8FF73E7DD6E395CF2AB16B1A6F5C269631B687286"
+    },
+    {
+      "path": "frontend/public/voice/8d399fdc832ed53ccd84cd28.mp3",
+      "sha256": "9D99657C0FD723992391264427DBE4349CAEAF1F391EBCAA7C0E783E134B3539"
+    },
+    {
+      "path": "frontend/public/voice/8dd9110d9b8ff95c917901f2.mp3",
+      "sha256": "F994F9AF7116D1D4E1200F7016B6F08D27746E39349161F3D7A0DA2128532ED2"
+    },
+    {
+      "path": "frontend/public/voice/90f730795c4bb9fa48c4f175.mp3",
+      "sha256": "943375CB304E517CD291BF7D203C060FC87C36F7EA999060DE3CF8544A4F48C7"
+    },
+    {
+      "path": "frontend/public/voice/96cf49d71ac9da645a79c4f2.mp3",
+      "sha256": "E443272B1C3FD361906F9DF79ABD584E3637B8D6DCAE421CD02BE119BAF70544"
+    },
+    {
+      "path": "frontend/public/voice/96d2151c1e8513e9397277dd.mp3",
+      "sha256": "88B3028E21AD503485F6EF9EB911075F96735AF62AF6F6F0B843FFEB540C7FCB"
+    },
+    {
+      "path": "frontend/public/voice/96dada5d06f128e9aeed454c.mp3",
+      "sha256": "82E5A3F9A38545E30B0AF5AF579D71ABF6343A0BC6D52F827595E405B9B4B98D"
+    },
+    {
+      "path": "frontend/public/voice/974bd4318cba4bbc629f25ab.mp3",
+      "sha256": "3CBA52CDEBA17A068C5916849100DF14FD992D574302F37D1FDD759D6E67729A"
+    },
+    {
+      "path": "frontend/public/voice/98850fd61b6a93d6847546d6.mp3",
+      "sha256": "ECBD3B070785852EF3F4A1D065FE76C2FEC5BD2BD4C2871A6C663090A53787AE"
+    },
+    {
+      "path": "frontend/public/voice/9a8d13a208da65e081aeb799.mp3",
+      "sha256": "479FEF15527812AC019D9CB877C120DB8A534EAFCE8D69B4BCEF74EE809BA224"
+    },
+    {
+      "path": "frontend/public/voice/9bff2b72b81e87cd02d853cd.mp3",
+      "sha256": "900ADEAABBDCECABCC6FC9EBCD37CB834D446D0EBDAA4FB8A96AEEA1107A1F38"
+    },
+    {
+      "path": "frontend/public/voice/9e9063c138d392e378152ab4.mp3",
+      "sha256": "A20FA8FC7C26D99E13FD08DDC3453B3394FA6B5F5A5DA7D171EE072D8BC8E043"
+    },
+    {
+      "path": "frontend/public/voice/9f502910c12dab3d0fd58737.mp3",
+      "sha256": "500B90E3782CD522102332A50647DAEBFE40A33DC102135FC244D975632855D0"
+    },
+    {
+      "path": "frontend/public/voice/a552c9677aadf74fe3017ca6.mp3",
+      "sha256": "4994622F884ABA8D3A5BA213EE3F30F9F908FCCB9F1577DB3A282612BCDA31A4"
+    },
+    {
+      "path": "frontend/public/voice/a602052bb66e2d56cd288155.mp3",
+      "sha256": "B7613F0E542F9467F726158ECB812086A7FDD60553AA57087EA0BA6D5A5F3A9F"
+    },
+    {
+      "path": "frontend/public/voice/a7a57b356233c82bdb81a906.mp3",
+      "sha256": "4E47BBC494B40666580FC821784E88B8E22619D4E0B61AD77475FF56B752B7AB"
+    },
+    {
+      "path": "frontend/public/voice/a7b3b99907bd176c83d644c5.mp3",
+      "sha256": "59A352779213A032DC91AE4B0F76DEF368905E5F568C48A8D32F6848712A8DA4"
+    },
+    {
+      "path": "frontend/public/voice/a96c5803a292fe1566be3c6f.mp3",
+      "sha256": "9842658F8D4539B6E6FD0C0DF073399946781F7046AA4A2EE96E4481E4B99E32"
+    },
+    {
+      "path": "frontend/public/voice/a984c0f194810ff855a0987e.mp3",
+      "sha256": "5C7F18646058AACFE5510A9DA7E961DE6F7B2B1332B765B5B3EBFC9906E69B4B"
+    },
+    {
+      "path": "frontend/public/voice/aa15a567d64d86a14643bc1f.mp3",
+      "sha256": "71681CB5481449DA26B3ECA95DA86581CFA1C5FDA73ACA7AEF70F0890B471881"
+    },
+    {
+      "path": "frontend/public/voice/ac926d57a8920e690f3819de.mp3",
+      "sha256": "BCB9472CE48462FE0A52E8119675427F907ED984377F87F73C657B1E8804BC06"
+    },
+    {
+      "path": "frontend/public/voice/af8558060c81b32be5416e9f.mp3",
+      "sha256": "1CBE205CD69F71DB451B82E78C59E3EC59B0B69983CB9999162F6FB6120D4FC3"
+    },
+    {
+      "path": "frontend/public/voice/af8837530d61c9b03547d897.mp3",
+      "sha256": "8A217B9B0ECD6C1C13203DCDD79C6E86D901D4A224E81DC5AE3CCBA011F7215D"
+    },
+    {
+      "path": "frontend/public/voice/b03890b7cbd00a083fcc0935.mp3",
+      "sha256": "CD0523D08872C7B595738391C3876F4B6B4C240298B7C245E7E0ECD1442AB43C"
+    },
+    {
+      "path": "frontend/public/voice/b1193834f45ad5677b9c3cf2.mp3",
+      "sha256": "B49E492DD09D7B12D417D0889D48DA9B098378A0FB5E7C54EE0EF49FB5DF2D7F"
+    },
+    {
+      "path": "frontend/public/voice/b123ee96fbbabaa464528430.mp3",
+      "sha256": "F1DBCEDDE11BF5D0A3F722CB5DD2BCA8BFA2714B9951140F0DF338395785F82C"
+    },
+    {
+      "path": "frontend/public/voice/b3cc20476ecbdc2377e39b76.mp3",
+      "sha256": "8540D99E05A949682B60B6B8DE67B585AA7E46A51D23BF0A54DF208A633A0932"
+    },
+    {
+      "path": "frontend/public/voice/b74bfff428e918e26ca7485b.mp3",
+      "sha256": "10BBCD3443D823914736291801B7855B54223402F0466805391D14F8221576BB"
+    },
+    {
+      "path": "frontend/public/voice/b784734eaa126703ce61f11a.mp3",
+      "sha256": "6171150244627039538523C5DEAEA5B70EBAF7C1628D8C62208EB68483188D63"
+    },
+    {
+      "path": "frontend/public/voice/bb6f900c33aec4b662427ba7.mp3",
+      "sha256": "95CD3E203220D986055BC2B4848F85F26ABFD7DEEB93B01D7099616403AB2427"
+    },
+    {
+      "path": "frontend/public/voice/bff67991adca72734695946d.mp3",
+      "sha256": "FD47A03F80A31E8E9B77D9078F9F4CCF641BC6D95A876087BC367159A3F99AEA"
+    },
+    {
+      "path": "frontend/public/voice/c1aa49d203b8140dbda6ad5b.mp3",
+      "sha256": "2060C217DD1E25482E5B4FC6A0642D69FD9A640287D45733031FEF09B9CC94CD"
+    },
+    {
+      "path": "frontend/public/voice/c418379afbfea0939688743f.mp3",
+      "sha256": "E1A9D161DCDA2080E6F1F4E8EBA44071CFFCDDCEB265A3AAE1E847BE3DD05287"
+    },
+    {
+      "path": "frontend/public/voice/c4d53304941ccd5052c89584.mp3",
+      "sha256": "CA442BF622228C4FF234138B1B8AB0F3344E697ED94F1BC9B48EFD049CA0F902"
+    },
+    {
+      "path": "frontend/public/voice/c79bd71c84ae445b05af6ba8.mp3",
+      "sha256": "20B3C5EEF30F6EDC8858CD6C0132636535E556FA9D9454031943DED4AA5BBB94"
+    },
+    {
+      "path": "frontend/public/voice/c8e37b108eee6b94d954d344.mp3",
+      "sha256": "F1A1D039E5511BFD4FE2C8562CAEB5B3B9852BA4AC863338567316CAD59C212F"
+    },
+    {
+      "path": "frontend/public/voice/cc7bf8e11992c8a2de56c1df.mp3",
+      "sha256": "C08F847E5527BAAC78BB3228F772DA219C1626BF91CA282011D678E28038BA59"
+    },
+    {
+      "path": "frontend/public/voice/ce16b980bc659ce57cd4e0c3.mp3",
+      "sha256": "25B463C33A5C22527EF43964045AA90C597B2F9B56F2C3606F6C8422C9A060D8"
+    },
+    {
+      "path": "frontend/public/voice/ce37da8eb87218281c8d9d28.mp3",
+      "sha256": "ECB40392473427034EFCC0B832AA6E0EC83AD45C4A8E47A617785A04E5B9B018"
+    },
+    {
+      "path": "frontend/public/voice/cfd19540c57b99b2f003309f.mp3",
+      "sha256": "9803768935F5FE413B7D846439E901DB0008E9800309E0718A0CB8A8983495E1"
+    },
+    {
+      "path": "frontend/public/voice/d12bea33dc4b322d7742f1b3.mp3",
+      "sha256": "268E97DE819AF7C29D5B80C782A288CC7FB3C408DDDC1D0BCEEFD821CCD2BA6E"
+    },
+    {
+      "path": "frontend/public/voice/d1ade05ff49b4f9a2fcad57b.mp3",
+      "sha256": "5CE49F1D7D705D2187BA6BD0DB42FFBBD66787D51EFCC945D8DC745B84874C04"
+    },
+    {
+      "path": "frontend/public/voice/d5095e913292b5729f9b7374.mp3",
+      "sha256": "F468B893200B8E4AD746B90F2B0218AE374BC2CE74414AE6DC4E6B07336446A9"
+    },
+    {
+      "path": "frontend/public/voice/d562b264017dad04c3f57e10.mp3",
+      "sha256": "DF496AA59B204973A1F0E4CBE5EBCB283EC15DCACAAA19FB063A87C3B856B967"
+    },
+    {
+      "path": "frontend/public/voice/d778d3c7ca08f275fa9a3848.mp3",
+      "sha256": "3A679143C11E3FDD016275064EB3F73CF17D5952AC7FBD2C0A49648BC5F89CBD"
+    },
+    {
+      "path": "frontend/public/voice/da3ee82f6d3f7157d5b46221.mp3",
+      "sha256": "AE78E873532521357BF9AACC5AFBA9530D66212AA17452EBA3DE1EE6B8D92CD2"
+    },
+    {
+      "path": "frontend/public/voice/ddf58adc5c5c72b106b6dd4a.mp3",
+      "sha256": "B0CE1B34B80F3EFEC314892D864A9CF86534F77B97020750FD007CE3E5120E0F"
+    },
+    {
+      "path": "frontend/public/voice/df184ec3df9e7162fa7373f9.mp3",
+      "sha256": "189AD9748A41614F883272F716A665B7744FAE3D679B33D1B4AC04E24916BCBF"
+    },
+    {
+      "path": "frontend/public/voice/dfa0eb0b78ffd04a35ff9f13.mp3",
+      "sha256": "4F667C66D11AB9E99C66C4BD2F6372004CCF13A8D95A0BC743BB9FC2A4BDFBF6"
+    },
+    {
+      "path": "frontend/public/voice/e4f43562d8b18585ff39687d.mp3",
+      "sha256": "B092BD62CBD46CD7B103BEFA99D5A4AD2ACC508BE5CAC5D4A7CE192C1FB67ACB"
+    },
+    {
+      "path": "frontend/public/voice/e75eabbcc2670783ff8b388d.mp3",
+      "sha256": "0D35E8ACFC335B060061FEC2FA7B6CB96B19F211E8F39FF76A3A11C65229CD3E"
+    },
+    {
+      "path": "frontend/public/voice/eb85737a9f22078c0abd9f05.mp3",
+      "sha256": "E1F14C595A32A96BFB79E90135330C4AB7D39BBA314DC2F8C8949B989EC8097D"
+    },
+    {
+      "path": "frontend/public/voice/ebfe6644029cf4c20f52499b.mp3",
+      "sha256": "CCA239AD2A037BCF080345D9521241B31BEB0046512D243F061335124D4887B3"
+    },
+    {
+      "path": "frontend/public/voice/f08730396752dc81ff785941.mp3",
+      "sha256": "701DD5E8D15A1B21C681013BF6789C00E608457CD0E9F220851287CCA48DBFD8"
+    },
+    {
+      "path": "frontend/public/voice/f15e5c8124b6f790432b082e.mp3",
+      "sha256": "C03102DB9AAFAAFDCD26505B317D0DB8A2C1314B8BE011F3B06DD42C023301F5"
+    },
+    {
+      "path": "frontend/public/voice/f3f6a4139432e6b7189c39c0.mp3",
+      "sha256": "23AF28AF25A540251826F07D7F9FC4C17A9EFA9576BDB6B3F1692550CA7315CE"
+    },
+    {
+      "path": "frontend/public/voice/f65b5ddfb11663039bc18ed4.mp3",
+      "sha256": "BBE30A641749316F7022B358D0001E550E6EAB0A216907B179118B307B28F7F7"
+    },
+    {
+      "path": "frontend/public/voice/f7393562e1e63a69e9dff5bd.mp3",
+      "sha256": "80A6D1520AE915CDB45BAD947C3392CD7B72B644356D9DADF91B8D70AC2DCA50"
+    },
+    {
+      "path": "frontend/public/voice/fa5e050f54f7b341e9765e2f.mp3",
+      "sha256": "EC8951AD118D8D4279627A183C47D7859AEF7EFB6E237E613427ADC94AAB7B6A"
+    },
+    {
+      "path": "frontend/public/voice/fad9d549950db179a478dfbf.mp3",
+      "sha256": "764B33104B570658138558D4CEE570F93323C02FF25D4367CBBFFD75E24CA70A"
+    },
+    {
+      "path": "frontend/public/voice/faf36260ae48305f59e505b6.mp3",
+      "sha256": "3DA4ED76AC8105CDD9B2B1130890F7E529B9365E43560BFD263352D0B33A2F1D"
+    },
+    {
+      "path": "frontend/public/voice/fd27bdab64f4691df3f2f9d3.mp3",
+      "sha256": "A0BD0A778D0AB401D781224CFABB3606935AEE7C3CE9639E04CC26A5205120FE"
+    },
+    {
+      "path": "frontend/public/voice/greetings.json",
+      "sha256": "B3CDC71580378E2ED689D64EDF0481F168C6CFA9A7C6C56A07B25745889948D9"
+    },
+    {
+      "path": "frontend/public/voice/mode-replies.json",
+      "sha256": "4F8C51939BCD222E8DF71935499D565412CB2EB320F4AA616BDBDF7F6586A976"
+    },
+    {
+      "path": "frontend/public/voice/preload.json",
+      "sha256": "4EE13E512FC4E7C9B89008371C735025782C7ED6DDA86FB0BCAAA9BA8A7F292B"
+    },
+    {
+      "path": "frontend/public/voice/wake-capture.js",
+      "sha256": "118AE16FC66111C851D1EEA66D2023CBE59DB6DE1B8E6C90FD54A3677AA0D564"
+    },
+    {
+      "path": "frontend/src/shared/lib/utils.ts",
+      "sha256": "C0ADF27EFBFA148D5ABCF99E860F8E3E6C8FC77A1F99E023C08EF4F12E6ECE29"
+    },
+    {
+      "path": "frontend/src/shared/ui/badge.tsx",
+      "sha256": "CF5FDA62651F1D18D6204EB016D19B4024DB52AB5D46D855671005E0A4423D84"
+    },
+    {
+      "path": "frontend/src/shared/ui/button.tsx",
+      "sha256": "4747DAAB34C67A618AABB3336BA87F174C25EFBF89F948E638D42761BF536D22"
+    },
+    {
+      "path": "frontend/src/shared/ui/card.tsx",
+      "sha256": "F1D8163EB55B6022450E80F8B2A5758DF353593AB735585C6BB0622024C240E8"
+    },
+    {
+      "path": "frontend/src/shared/ui/dialog.tsx",
+      "sha256": "EE0E37A5912C6402EDD4FDD02683B19752EB1FE1ACD6FBE16387C33DF496FBC4"
+    },
+    {
+      "path": "frontend/src/shared/ui/input.tsx",
+      "sha256": "C94ACD82CA334C588F1B4B2D6231FC72DABE64482E8998C0446FBFBCE725695E"
+    },
+    {
+      "path": "frontend/src/shared/ui/label.tsx",
+      "sha256": "679E0AE28BF79D9B8552FEE3D2BD39BAB1B2A8DDC0C0289F49911BD4FEB795FF"
+    },
+    {
+      "path": "frontend/src/shared/ui/map.tsx",
+      "sha256": "5BFDC72BCD590DCD961E8EB75B69DB208EA241F1A2564E699C92BD23968D3B06"
+    },
+    {
+      "path": "frontend/src/shared/ui/popover.tsx",
+      "sha256": "EE6F6915DE3DBB03151AD6F6CAA94B8A1E9D24F66DA613AEF35AA4E1C961F032"
+    },
+    {
+      "path": "frontend/src/shared/ui/select.tsx",
+      "sha256": "402E5B999C8E80D9EAE3064AFA0F20A9AB09BC25DA461A205260F7F5ADE01D5E"
+    },
+    {
+      "path": "frontend/src/shared/ui/separator.tsx",
+      "sha256": "8805DADC286B4F7924A8A018E591E97F064F0F81B6DFEDDAE3956295E11E4174"
+    },
+    {
+      "path": "frontend/src/shared/ui/sheet.tsx",
+      "sha256": "FBDC88D6747EAE6D200A47F40C7872C466FF3E7A022ED357B10F293451C62926"
+    },
+    {
+      "path": "frontend/src/shared/ui/skeleton.tsx",
+      "sha256": "12B90306501AEA2D4BAA38F860A8DFE5BF171B14B9E26B27621A152C682CDE61"
+    },
+    {
+      "path": "frontend/src/shared/ui/switch.tsx",
+      "sha256": "4432DB1D4C05FF37A83C16103620BFBC540995DEAD129BCC8B95ECE34451CACA"
+    },
+    {
+      "path": "frontend/src/shared/ui/tooltip.tsx",
+      "sha256": "1DC05AAEEDA8C1E44B06441ADD0B8495FEA6622C35C2C0E89881603055C403EE"
+    },
+    {
+      "path": "frontend/tests/controlled-voice.test.mjs",
+      "sha256": "9E59FB8607D2FF63CB940DF6243F503DCBA8B29C94CE7AB12FCF78219902A1FF"
+    },
+    {
+      "path": "frontend/tests/conversation-end.test.mjs",
+      "sha256": "EABECFA2107A0E0EA21D5BE1DBAE4B643E8680060F8D80847E6B205DD5E3B03A"
+    },
+    {
+      "path": "frontend/tests/demo-log.test.mjs",
+      "sha256": "1D5E8B70DFDCE7512727034F60A8272D6B4CB4240BB5CE12FEDF2305F239CA25"
+    },
+    {
+      "path": "frontend/tests/early-transcription.test.mjs",
+      "sha256": "E32553D1CCB75238B0BF6C736BFCC0715E15C35670C8AAC92A91CDB0D1C2EA33"
+    },
+    {
+      "path": "frontend/tests/play-speech.test.mjs",
+      "sha256": "5BD80A6A73CF37C2025270C4CBB497485393CDAE0FA03B2BFBE807696313ABFA"
+    },
+    {
+      "path": "frontend/tests/prepared-speech.test.mjs",
+      "sha256": "71690628BC4D8E38E7E2CEA62DA0E1B35628CD0E4A2E93934227D5CA337E7915"
+    },
+    {
+      "path": "frontend/tests/replay-routes.test.mjs",
+      "sha256": "7692A03ACAE7D299AF69ADC192F74AC92945A817731056B179399CF09587EB29"
+    },
+    {
+      "path": "frontend/tests/voice-assets.test.mjs",
+      "sha256": "C41F0314FFA807099E81389A720FD9B9E7F538976D5DAD3DBBF362F924E40EA2"
+    },
+    {
+      "path": "frontend/tests/voice-retry.test.mjs",
+      "sha256": "0601C532E744A0345D3AE41AD149612C951CC508CEBBDF73E725936F58151EBA"
+    },
+    {
+      "path": "frontend/tests/voice-session.test.cjs",
+      "sha256": "CE73C57EB9104CCF5691517BB42FBECE09601603C602F209D18FFD9C87561C0F"
+    },
+    {
+      "path": "frontend/tests/wait-cue.test.mjs",
+      "sha256": "3C1E93A1A624932ABF3808E16181F615B7E086A038939C3D5D2E35FC4B969BAF"
+    },
+    {
+      "path": "frontend/tests/webm-duration.test.mjs",
+      "sha256": "615C711BF81BB6A323E3635C1A5F33F8A531A65571513B8485BF3A17C4369B10"
+    },
+    {
+      "path": "frontend/tsconfig.json",
+      "sha256": "F70D5739FB96BD527CEE288E61373ADE3909DF9BD92125D9F12D1947F213534D"
+    },
+    {
+      "path": "qa/acceptance/compose.yaml",
+      "sha256": "388F062877168153B7DF7D46ED0A858790F56EB7E5E16565D3862188BDE7226B"
+    },
+    {
+      "path": "qa/environment-guard.mjs",
+      "sha256": "C40CC16764838A4B8DA7ACA643E5620565904A5558C59B6E747975DEFC1537AB"
+    },
+    {
+      "path": "qa/environment-policy.json",
+      "sha256": "EF00C7C769E3262E57E3F3071790D1F850410E4EEB2A755BC1C4B6816D669ACF"
+    },
+    {
+      "path": "compose.production.yaml",
+      "sha256": "BC19208A99FAA971BF7C2DFB79498871F275708D4BA21836B7D98D9641CA38D3"
+    },
+    {
+      "path": "compose.wake-demo.yaml",
+      "sha256": "50E2614CA78CA277D1228BF1ED4436C9AC419DA512CAE4CBB9FD9BEDB83ABE57"
+    },
+    {
+      "path": "compose.yaml",
+      "sha256": "A69B6565727F9BBB684984BA3FDA2517091A6BA3942579F1B62D55A7199FCF7D"
+    },
+    {
+      "path": "infra/Caddyfile",
+      "sha256": "DE8850BA0EDE036014A9E256F6A7CD6BD7807D03DF04EF873C20B84B3FE2E355"
+    },
+    {
+      "path": "infra/Caddyfile.local",
+      "sha256": "9DDFB60938BD65942B56DFC91415D75564F6FBFB005554FE929EDC919ED956B8"
+    },
+    {
+      "path": "infra/caddy-tls/automatic.caddy",
+      "sha256": "471FB455883548C879154200253450DC753A99384022381B5E992A6E24367970"
+    },
+    {
+      "path": "infra/caddy-tls/origin-ca.caddy",
+      "sha256": "B1154ACAAE5E0BEAF52F87EB9D2C1899F96A4AC3E8405004670DD1CD1E9CEB02"
+    },
+    {
+      "path": "infra/deploy.sh",
+      "sha256": "354477F872F5FE26D366F105D1ED1271EEA0B951FC1DBEF4BDB740D14548CC01"
+    },
+    {
+      "path": "infra/smoke.py",
+      "sha256": "916391ABA9A0B2161F9CB147EBD187E6EAA90619AD2361185F1F6061BD452E81"
+    },
+    {
+      "path": "infra/write-voice-env.sh",
+      "sha256": "B32BEF3808FDFEF659D646D989ED1DE81E57290BFE01C8493D71180423A0EE1C"
+    }
+  ],
+  "impl09201ChangedFiles": [
+    "backend/voice/test_transcription.py",
+    "backend/voice/views.py",
+    "frontend/app/demo-order.tsx",
+    "frontend/app/driver-chat.tsx",
+    "frontend/app/use-voice-input.ts",
+    "frontend/tests/voice-session.test.cjs"
+  ],
+  "impl09202ChangedFiles": [
+    "frontend/tests/voice-session.test.cjs"
+  ],
+  "impl09204ChangedFiles": [
+    "backend/voice/management/commands/ai_budget.py",
+    "backend/voice/test_transcription.py",
+    "backend/voice/views.py"
+  ]
+}

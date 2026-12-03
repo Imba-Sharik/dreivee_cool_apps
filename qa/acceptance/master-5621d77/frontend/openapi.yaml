@@ -1,0 +1,1031 @@
+openapi: 3.0.3
+info:
+  title: Drivee Copilot API
+  version: 0.1.0
+paths:
+  /api/demo/command/:
+    post:
+      operationId: applyDemoCommand
+      tags:
+      - demo
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemoCommandRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DemoCommandRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DemoCommandRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DemoReply'
+          description: ''
+  /api/health/:
+    get:
+      operationId: getHealth
+      description: Check connectivity from Django to PostgreSQL and Redis.
+      tags:
+      - health
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthOk'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthUnavailable'
+          description: ''
+  /api/voice/answer/:
+    post:
+      operationId: answerVoiceTranscript
+      description: With demo context, include text/event-stream alongside application/json
+        in Accept to receive an optional speech event followed by the committed answer.
+      tags:
+      - voice
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoiceAnswerRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceAnswerResponse'
+            text/event-stream:
+              schema:
+                type: string
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+  /api/voice/assistant/:
+    post:
+      operationId: askVoiceAssistant
+      description: Transcribe audio with Groq and generate a text answer with OpenAI.
+      tags:
+      - voice
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VoiceUploadRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceAssistantResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '413':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+  /api/voice/assistant/stream/:
+    post:
+      operationId: streamVoiceAssistant
+      description: Emit transcript and answer as two consecutive SSE events.
+      tags:
+      - voice
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VoiceUploadRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            text/event-stream:
+              schema:
+                type: string
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '413':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+  /api/voice/synthesize/:
+    post:
+      operationId: synthesizeVoice
+      description: Generate an MP3 from the assistant's answer using Fish Audio.
+      tags:
+      - voice
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoiceSynthesisRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            audio/mpeg:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+  /api/voice/transcribe/:
+    post:
+      operationId: transcribeVoice
+      description: Transcribe one Russian audio recording, up to 10 MiB.
+      tags:
+      - voice
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VoiceUploadRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceTranscript'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '413':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceError'
+          description: ''
+components:
+  schemas:
+    CompletedTrip:
+      type: object
+      properties:
+        pickup:
+          type: string
+        destination:
+          type: string
+        completed_at:
+          type: integer
+      required:
+      - completed_at
+      - destination
+      - pickup
+    DemandDistrictEnum:
+      enum:
+      - Центр
+      - Аэропорт
+      - Строительный
+      - Сайсары
+      - Автодорожный
+      - Октябрьский
+      - Губинский
+      - Промышленный
+      type: string
+      description: |-
+        * `Центр` - Центр
+        * `Аэропорт` - Аэропорт
+        * `Строительный` - Строительный
+        * `Сайсары` - Сайсары
+        * `Автодорожный` - Автодорожный
+        * `Октябрьский` - Октябрьский
+        * `Губинский` - Губинский
+        * `Промышленный` - Промышленный
+    DemandEventEnum:
+      enum:
+      - concert
+      - basketball
+      type: string
+      description: |-
+        * `concert` - concert
+        * `basketball` - basketball
+    DemandPeriodEnum:
+      enum:
+      - 0
+      - 30
+      type: integer
+      description: |-
+        * `0` - 0
+        * `30` - 30
+    DemandSelection:
+      type: object
+      properties:
+        plan_text:
+          type: string
+        sequence:
+          type: integer
+        action:
+          $ref: '#/components/schemas/DemandSelectionActionEnum'
+        event_id:
+          $ref: '#/components/schemas/DemandEventEnum'
+        district:
+          type: string
+        period:
+          type: integer
+        weekday:
+          type: integer
+          maximum: 6
+          minimum: 0
+        hour:
+          type: integer
+          maximum: 23
+          minimum: 0
+      required:
+      - action
+      - district
+      - period
+      - sequence
+    DemandSelectionActionEnum:
+      enum:
+      - demand_forecast
+      - demand_plan
+      - demand_events
+      - demand_show
+      - demand_depart
+      - demand_cancel_route
+      type: string
+      description: |-
+        * `demand_forecast` - demand_forecast
+        * `demand_plan` - demand_plan
+        * `demand_events` - demand_events
+        * `demand_show` - demand_show
+        * `demand_depart` - demand_depart
+        * `demand_cancel_route` - demand_cancel_route
+    DemoCommandRequestActionEnum:
+      enum:
+      - recommend
+      - accept
+      - decline
+      - bid
+      - arrive
+      - start
+      - finish
+      - rate
+      - skip_rating
+      - meeting
+      - destination
+      - draft_passenger
+      - draft_support
+      - confirm
+      - cancel
+      - demand_events
+      - demand_plan
+      - demand_forecast
+      - demand_show
+      - demand_depart
+      - demand_cancel_route
+      - restore
+      - send_passenger
+      - resume
+      - earnings_step
+      - earnings_stop
+      - smart_enable
+      - smart_disable
+      type: string
+      description: |-
+        * `recommend` - recommend
+        * `accept` - accept
+        * `decline` - decline
+        * `bid` - bid
+        * `arrive` - arrive
+        * `start` - start
+        * `finish` - finish
+        * `rate` - rate
+        * `skip_rating` - skip_rating
+        * `meeting` - meeting
+        * `destination` - destination
+        * `draft_passenger` - draft_passenger
+        * `draft_support` - draft_support
+        * `confirm` - confirm
+        * `cancel` - cancel
+        * `demand_events` - demand_events
+        * `demand_plan` - demand_plan
+        * `demand_forecast` - demand_forecast
+        * `demand_show` - demand_show
+        * `demand_depart` - demand_depart
+        * `demand_cancel_route` - demand_cancel_route
+        * `restore` - restore
+        * `send_passenger` - send_passenger
+        * `resume` - resume
+        * `earnings_step` - earnings_step
+        * `earnings_stop` - earnings_stop
+        * `smart_enable` - smart_enable
+        * `smart_disable` - smart_disable
+    DemoCommandRequestRequest:
+      type: object
+      properties:
+        destination_zone:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        driver_position:
+          type: array
+          items:
+            type: number
+            format: double
+            maximum: 180
+            minimum: -180
+          maxItems: 2
+          minItems: 2
+        session:
+          type: string
+          format: uuid
+        request_id:
+          type: string
+          format: uuid
+        advice_claim:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 0
+        map_district:
+          $ref: '#/components/schemas/DemandDistrictEnum'
+        map_event_id:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/DemandEventEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        map_period:
+          $ref: '#/components/schemas/DemandPeriodEnum'
+        district_drive:
+          type: boolean
+        feed_order_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 24
+            pattern: ^(?:market|theatre|[0-9]+)$
+          maxItems: 2
+        enroute_order:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: ^(?:market|theatre|[0-9]+)$
+        smart_enabled:
+          type: boolean
+        shown_notice:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: ^(?:market|theatre|[0-9]+)$
+        shown_notice_deadline:
+          type: integer
+          minimum: 1
+        driver_id:
+          type: integer
+          maximum: 32767
+          minimum: 1
+          nullable: true
+        action:
+          $ref: '#/components/schemas/DemoCommandRequestActionEnum'
+        order:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: ^(?:market|theatre|[0-9]+)$
+        value:
+          type: integer
+        expected_fare:
+          type: integer
+          minimum: 1
+        notification_expires_at_ms:
+          type: integer
+          minimum: 1
+        text:
+          type: string
+          minLength: 1
+          maxLength: 500
+        district:
+          $ref: '#/components/schemas/DemandDistrictEnum'
+        period:
+          $ref: '#/components/schemas/DemandPeriodEnum'
+        weekday:
+          type: integer
+          maximum: 6
+          minimum: 0
+        hour:
+          type: integer
+          maximum: 23
+          minimum: 0
+      required:
+      - action
+      - request_id
+      - revision
+      - session
+    DemoContextRequest:
+      type: object
+      properties:
+        destination_zone:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        driver_position:
+          type: array
+          items:
+            type: number
+            format: double
+            maximum: 180
+            minimum: -180
+          maxItems: 2
+          minItems: 2
+        session:
+          type: string
+          format: uuid
+        request_id:
+          type: string
+          format: uuid
+        advice_claim:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 0
+        map_district:
+          $ref: '#/components/schemas/DemandDistrictEnum'
+        map_event_id:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/DemandEventEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        map_period:
+          $ref: '#/components/schemas/DemandPeriodEnum'
+        district_drive:
+          type: boolean
+        feed_order_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 24
+            pattern: ^(?:market|theatre|[0-9]+)$
+          maxItems: 2
+        enroute_order:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: ^(?:market|theatre|[0-9]+)$
+        smart_enabled:
+          type: boolean
+        shown_notice:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: ^(?:market|theatre|[0-9]+)$
+        shown_notice_deadline:
+          type: integer
+          minimum: 1
+        driver_id:
+          type: integer
+          maximum: 32767
+          minimum: 1
+          nullable: true
+      required:
+      - request_id
+      - revision
+      - session
+    DemoDraft:
+      type: object
+      properties:
+        recipient:
+          $ref: '#/components/schemas/RecipientEnum'
+        text:
+          type: string
+      required:
+      - recipient
+      - text
+    DemoLogDetails:
+      type: object
+      properties:
+        action:
+          $ref: '#/components/schemas/DemoLogDetailsActionEnum'
+        order_id:
+          type: string
+        bid:
+          type: integer
+      required:
+      - action
+    DemoLogDetailsActionEnum:
+      enum:
+      - announce
+      - recommend
+      - info
+      type: string
+      description: |-
+        * `announce` - announce
+        * `recommend` - recommend
+        * `info` - info
+    DemoMessage:
+      type: object
+      properties:
+        text:
+          type: string
+        time:
+          type: integer
+      required:
+      - text
+      - time
+    DemoReply:
+      type: object
+      properties:
+        answer:
+          type: string
+        tts_text:
+          type: string
+        audio_url:
+          type: string
+        log_details:
+          $ref: '#/components/schemas/DemoLogDetails'
+        state:
+          $ref: '#/components/schemas/DemoSnapshot'
+        smart_enabled:
+          type: boolean
+      required:
+      - answer
+      - state
+    DemoSnapshot:
+      type: object
+      properties:
+        revision:
+          type: integer
+        stage:
+          $ref: '#/components/schemas/StageEnum'
+        visible:
+          type: array
+          items:
+            type: string
+        order:
+          type: string
+          nullable: true
+        price:
+          type: integer
+        ratings:
+          type: object
+          additionalProperties:
+            type: integer
+        completed_fares:
+          type: object
+          additionalProperties:
+            type: integer
+        completed_trips:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/CompletedTrip'
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/DemoMessage'
+        draft:
+          allOf:
+          - $ref: '#/components/schemas/DemoDraft'
+          nullable: true
+        earnings:
+          $ref: '#/components/schemas/EarningsMode'
+        demand:
+          $ref: '#/components/schemas/DemandSelection'
+        orders:
+          type: object
+          additionalProperties: {}
+        notification_ids:
+          type: array
+          items:
+            type: string
+        smart_order_ids:
+          type: array
+          items:
+            type: string
+        feed_ids:
+          type: array
+          items:
+            type: string
+        replay:
+          $ref: '#/components/schemas/ReplayShift'
+        replay_ended:
+          type: boolean
+        work_state:
+          $ref: '#/components/schemas/WorkStateEnum'
+      required:
+      - draft
+      - messages
+      - order
+      - price
+      - ratings
+      - revision
+      - stage
+      - visible
+    EarningsMode:
+      type: object
+      properties:
+        city_only:
+          type: boolean
+        work_area:
+          type: string
+          nullable: true
+        home_direction:
+          type: string
+          nullable: true
+        enabled:
+          type: boolean
+        configuring:
+          type: boolean
+        suggested_fare:
+          type: integer
+          nullable: true
+        min_fare:
+          type: integer
+          nullable: true
+        max_pickup:
+          type: integer
+          nullable: true
+        max_pickup_m:
+          type: integer
+          nullable: true
+        offer:
+          allOf:
+          - $ref: '#/components/schemas/SubmittedOffer'
+          nullable: true
+      required:
+      - configuring
+      - enabled
+      - max_pickup
+      - min_fare
+      - offer
+    HealthOk:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/HealthOkStatusEnum'
+      required:
+      - status
+    HealthOkStatusEnum:
+      enum:
+      - ok
+      type: string
+      description: '* `ok` - ok'
+    HealthUnavailable:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/HealthUnavailableStatusEnum'
+      required:
+      - status
+    HealthUnavailableStatusEnum:
+      enum:
+      - unavailable
+      type: string
+      description: '* `unavailable` - unavailable'
+    HistoryMessageRequest:
+      type: object
+      properties:
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+      required:
+      - content
+      - role
+    NullEnum:
+      enum:
+      - null
+    RecipientEnum:
+      enum:
+      - passenger
+      - support
+      type: string
+      description: |-
+        * `passenger` - passenger
+        * `support` - support
+    ReplayShift:
+      type: object
+      properties:
+        shift_id:
+          type: integer
+        start:
+          type: string
+        end:
+          type: string
+        started_at:
+          type: number
+          format: double
+        earnings:
+          type: integer
+        manual_feed_at:
+          type: number
+          format: double
+      required:
+      - end
+      - shift_id
+      - start
+      - started_at
+    RoleEnum:
+      enum:
+      - user
+      - assistant
+      type: string
+      description: |-
+        * `user` - user
+        * `assistant` - assistant
+    StageEnum:
+      enum:
+      - offer
+      - pickup
+      - waiting
+      - trip
+      - completed
+      type: string
+      description: |-
+        * `offer` - offer
+        * `pickup` - pickup
+        * `waiting` - waiting
+        * `trip` - trip
+        * `completed` - completed
+    SubmittedOffer:
+      type: object
+      properties:
+        order:
+          type: string
+        price:
+          type: integer
+      required:
+      - order
+      - price
+    VoiceAnswerRequestRequest:
+      type: object
+      properties:
+        transcript:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        demo:
+          $ref: '#/components/schemas/DemoContextRequest'
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/HistoryMessageRequest'
+      required:
+      - transcript
+    VoiceAnswerResponse:
+      type: object
+      properties:
+        state:
+          $ref: '#/components/schemas/DemoSnapshot'
+        answer:
+          type: string
+        tts_text:
+          type: string
+        audio_url:
+          type: string
+        end_conversation:
+          type: boolean
+        smart_enabled:
+          type: boolean
+        log_details:
+          $ref: '#/components/schemas/DemoLogDetails'
+        status:
+          $ref: '#/components/schemas/VoiceAssistantResponseStatusEnum'
+      required:
+      - answer
+      - status
+    VoiceAssistantResponse:
+      type: object
+      properties:
+        model:
+          type: string
+        transcript:
+          type: string
+        stt_latency_ms:
+          type: number
+          format: double
+        fast_end:
+          type: boolean
+        answer:
+          type: string
+        tts_text:
+          type: string
+        status:
+          $ref: '#/components/schemas/VoiceAssistantResponseStatusEnum'
+      required:
+      - answer
+      - model
+      - status
+      - stt_latency_ms
+      - transcript
+    VoiceAssistantResponseStatusEnum:
+      enum:
+      - ok
+      - partial
+      type: string
+      description: |-
+        * `ok` - ok
+        * `partial` - partial
+    VoiceError:
+      type: object
+      properties:
+        detail:
+          type: string
+      required:
+      - detail
+    VoiceSynthesisRequestRequest:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required:
+      - text
+    VoiceTranscript:
+      type: object
+      properties:
+        model:
+          type: string
+        transcript:
+          type: string
+        stt_latency_ms:
+          type: number
+          format: double
+        fast_end:
+          type: boolean
+      required:
+      - model
+      - stt_latency_ms
+      - transcript
+    VoiceUploadRequest:
+      type: object
+      properties:
+        audio:
+          type: string
+          format: binary
+      required:
+      - audio
+    WorkStateEnum:
+      enum:
+      - paused
+      - ended
+      type: string
+      description: |-
+        * `paused` - paused
+        * `ended` - ended

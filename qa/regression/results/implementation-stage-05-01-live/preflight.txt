@@ -1,0 +1,3 @@
+PASS: exact empty open budget; no QA credentials; warmup disabled; zero replay sessions
+PASS: relay reachable, forbidden host and port rejected, no direct IPv4 route
+PASS: STT/TTS runtime hooks; LLM/embeddings client wiring verified and covered by backend tests

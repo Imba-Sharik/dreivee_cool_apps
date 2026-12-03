@@ -1,0 +1,2 @@
+{'topic': 'earnings', 'period': '2025-12-01/2025-12-21', 'historical': True, 'current_orders': False, 'access': 'demo', 'queries': 1, 'context_bytes': 105, 'data': {'shifts': 1, 'rides': 2, 'earnings': 1234, 'shifts_without_rides': 0, 'found': True, 'driver_id': 32001}}
+{'topic': 'earnings', 'period': '2025-12-01/2025-12-21', 'historical': True, 'current_orders': False, 'access': 'demo', 'queries': 0, 'context_bytes': 44, 'data': {'found': False, 'reason': 'invalid_driver'}}

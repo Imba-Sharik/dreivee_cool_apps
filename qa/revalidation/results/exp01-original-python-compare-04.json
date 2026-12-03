@@ -1,0 +1,49 @@
+{
+  "run_id": "exp01-original-python-compare-04",
+  "js_run_id": "run-20261202-exp01-revalidation-02",
+  "algorithm_commit": "f685f85de6590d63fa95720a8f6fd52aa9e89f9f",
+  "original_implementation": "backend/voice/order_scoring.py:ranked_offers",
+  "js_implementation": "qa/backtesting/runner.mjs:currentPolicy (strategy D)",
+  "decision_count": 541,
+  "matched_top_order": 541,
+  "mismatched_top_order": 0,
+  "full_ranking_matches": 541,
+  "eligible_candidate_count_matches": 541,
+  "compared_rank_positions": 7839,
+  "status": "PASS",
+  "shift_results": [
+    {
+      "shift_id": "34176",
+      "original_rows": 260,
+      "js_decisions": 260,
+      "matched_top_order": 260,
+      "full_ranking_matches": 260
+    },
+    {
+      "shift_id": "65266",
+      "original_rows": 167,
+      "js_decisions": 167,
+      "matched_top_order": 167,
+      "full_ranking_matches": 167
+    },
+    {
+      "shift_id": "70736",
+      "original_rows": 114,
+      "js_decisions": 114,
+      "matched_top_order": 114,
+      "full_ranking_matches": 114
+    }
+  ],
+  "preprocessing_issues": {
+    "raw_frames": 541
+  },
+  "mismatch_examples": [],
+  "elapsed_ms": 437.086,
+  "cpu_user_ms": 62.5,
+  "cpu_system_ms": 0.0,
+  "working_set_bytes": 28319744,
+  "peak_working_set_bytes": 28839936,
+  "peak_working_set_mib": 27.504,
+  "external_requests": 0,
+  "note": "The original Python scorer made the ranking decisions. No outcomes, final prices, status, or labels were read."
+}

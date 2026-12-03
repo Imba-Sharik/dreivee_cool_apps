@@ -1,0 +1,3 @@
+participant_id,condition,period,mental_demand,physical_demand,temporal_demand,performance,effort,frustration
+S01,B,1,0,0,0,0,0,0
+S01,A,2,100,100,100,100,100,100

@@ -1,0 +1,129 @@
+
+> api:generate
+> kubb generate
+
+Configuration started
+ℹ Config loaded kubb.config.ts
+✓ Config loaded successfully kubb.config.ts
+Configuration completed
+Kubb CLI 🧩
+Generation started
+ℹ Setup generation ./openapi.yaml
+ℹ Build generation ./openapi.yaml
+Generating plugin-oas
+plugin-oas completed in 147ms
+Generating plugin-ts
+plugin-ts completed in 141ms
+Generating plugin-client
+plugin-client completed in 58ms
+Generating plugin-react-query
+plugin-react-query completed in 75ms
+Writing 99 files
+Writing src/shared/api/generated/index.ts
+Writing src/shared/api/generated/types/index.ts
+Writing src/shared/api/generated/hooks/index.ts
+Writing src/shared/api/generated/.kubb/config.ts
+Writing src/shared/api/generated/clients/index.ts
+Writing src/shared/api/generated/types/NullEnum.ts
+Writing src/shared/api/generated/types/HealthOk.ts
+Writing src/shared/api/generated/types/RoleEnum.ts
+Writing src/shared/api/generated/types/DemoDraft.ts
+Writing src/shared/api/generated/types/StageEnum.ts
+Writing src/shared/api/generated/types/DemoReply.ts
+Writing src/shared/api/generated/types/GetHealth.ts
+Writing src/shared/api/generated/types/VoiceError.ts
+Writing src/shared/api/generated/types/DemoMessage.ts
+Writing src/shared/api/generated/types/ReplayShift.ts
+Writing src/shared/api/generated/clients/getHealth.ts
+Writing src/shared/api/generated/schemas/healthOk.json
+Writing src/shared/api/generated/schemas/nullEnum.json
+Writing src/shared/api/generated/schemas/roleEnum.json
+Writing src/shared/api/generated/types/EarningsMode.ts
+Writing src/shared/api/generated/types/DemoSnapshot.ts
+Writing src/shared/api/generated/hooks/useGetHealth.ts
+Writing src/shared/api/generated/schemas/demoDraft.json
+Writing src/shared/api/generated/schemas/demoReply.json
+Writing src/shared/api/generated/schemas/stageEnum.json
+Writing src/shared/api/generated/types/CompletedTrip.ts
+Writing src/shared/api/generated/types/RecipientEnum.ts
+Writing src/shared/api/generated/types/WorkStateEnum.ts
+Writing src/shared/api/generated/schemas/voiceError.json
+Writing src/shared/api/generated/types/DemoLogDetails.ts
+Writing src/shared/api/generated/types/SubmittedOffer.ts
+Writing src/shared/api/generated/schemas/demoMessage.json
+Writing src/shared/api/generated/schemas/replayShift.json
+Writing src/shared/api/generated/types/DemandEventEnum.ts
+Writing src/shared/api/generated/types/DemandSelection.ts
+Writing src/shared/api/generated/types/VoiceTranscript.ts
+Writing src/shared/api/generated/types/SynthesizeVoice.ts
+Writing src/shared/api/generated/types/TranscribeVoice.ts
+Writing src/shared/api/generated/schemas/demoSnapshot.json
+Writing src/shared/api/generated/schemas/earningsMode.json
+Writing src/shared/api/generated/types/DemandPeriodEnum.ts
+Writing src/shared/api/generated/types/ApplyDemoCommand.ts
+Writing src/shared/api/generated/schemas/completedTrip.json
+Writing src/shared/api/generated/schemas/recipientEnum.json
+Writing src/shared/api/generated/schemas/workStateEnum.json
+Writing src/shared/api/generated/types/HealthUnavailable.ts
+Writing src/shared/api/generated/types/AskVoiceAssistant.ts
+Writing src/shared/api/generated/clients/synthesizeVoice.ts
+Writing src/shared/api/generated/clients/transcribeVoice.ts
+Writing src/shared/api/generated/schemas/demoLogDetails.json
+Writing src/shared/api/generated/schemas/submittedOffer.json
+Writing src/shared/api/generated/types/DemandDistrictEnum.ts
+Writing src/shared/api/generated/types/DemoContextRequest.ts
+Writing src/shared/api/generated/types/HealthOkStatusEnum.ts
+Writing src/shared/api/generated/types/VoiceUploadRequest.ts
+Writing src/shared/api/generated/clients/applyDemoCommand.ts
+Writing src/shared/api/generated/hooks/useSynthesizeVoice.ts
+Writing src/shared/api/generated/hooks/useTranscribeVoice.ts
+Writing src/shared/api/generated/schemas/demandEventEnum.json
+Writing src/shared/api/generated/schemas/demandSelection.json
+Writing src/shared/api/generated/schemas/voiceTranscript.json
+Writing src/shared/api/generated/types/VoiceAnswerResponse.ts
+Writing src/shared/api/generated/clients/askVoiceAssistant.ts
+Writing src/shared/api/generated/hooks/useApplyDemoCommand.ts
+Writing src/shared/api/generated/schemas/demandPeriodEnum.json
+Writing src/shared/api/generated/types/StreamVoiceAssistant.ts
+Writing src/shared/api/generated/hooks/useGetHealthSuspense.ts
+Writing src/shared/api/generated/hooks/useAskVoiceAssistant.ts
+Writing src/shared/api/generated/schemas/healthUnavailable.json
+Writing src/shared/api/generated/types/HistoryMessageRequest.ts
+Writing src/shared/api/generated/types/AnswerVoiceTranscript.ts
+Writing src/shared/api/generated/schemas/demandDistrictEnum.json
+Writing src/shared/api/generated/schemas/demoContextRequest.json
+Writing src/shared/api/generated/schemas/healthOkStatusEnum.json
+Writing src/shared/api/generated/schemas/voiceUploadRequest.json
+Writing src/shared/api/generated/types/VoiceAssistantResponse.ts
+Writing src/shared/api/generated/clients/streamVoiceAssistant.ts
+Writing src/shared/api/generated/schemas/voiceAnswerResponse.json
+Writing src/shared/api/generated/clients/answerVoiceTranscript.ts
+Writing src/shared/api/generated/hooks/useStreamVoiceAssistant.ts
+Writing src/shared/api/generated/types/DemoLogDetailsActionEnum.ts
+Writing src/shared/api/generated/hooks/useAnswerVoiceTranscript.ts
+Writing src/shared/api/generated/schemas/historyMessageRequest.json
+Writing src/shared/api/generated/types/DemandSelectionActionEnum.ts
+Writing src/shared/api/generated/types/DemoCommandRequestRequest.ts
+Writing src/shared/api/generated/types/VoiceAnswerRequestRequest.ts
+Writing src/shared/api/generated/schemas/voiceAssistantResponse.json
+Writing src/shared/api/generated/types/HealthUnavailableStatusEnum.ts
+Writing src/shared/api/generated/schemas/demoLogDetailsActionEnum.json
+Writing src/shared/api/generated/types/DemoCommandRequestActionEnum.ts
+Writing src/shared/api/generated/types/VoiceSynthesisRequestRequest.ts
+Writing src/shared/api/generated/schemas/demandSelectionActionEnum.json
+Writing src/shared/api/generated/schemas/demoCommandRequestRequest.json
+Writing src/shared/api/generated/schemas/voiceAnswerRequestRequest.json
+Writing src/shared/api/generated/schemas/healthUnavailableStatusEnum.json
+Writing src/shared/api/generated/schemas/demoCommandRequestActionEnum.json
+Writing src/shared/api/generated/schemas/voiceSynthesisRequestRequest.json
+Writing src/shared/api/generated/types/VoiceAssistantResponseStatusEnum.ts
+Writing src/shared/api/generated/schemas/voiceAssistantResponseStatusEnum.json
+Files written successfully
+ℹ Load summary 
+✓ Generation successfully ./openapi.yaml
+Generation completed
+───────────────────────────
+Plugins:          4 successful, 4 total
+Generated:        99 files in 622ms
+Output:           /app/src/shared/api/generated
+───────────────────────────

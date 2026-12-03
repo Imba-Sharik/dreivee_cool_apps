@@ -1,0 +1,30 @@
+{
+  "counts": {
+    "parameter-impact": 66,
+    "personalization": 25,
+    "boundary-results": 19,
+    "sensitivity-matrix": 25,
+    "ranking-stability": 6540,
+    "stability-summary": 24,
+    "hypothetical-thresholds": 6,
+    "historical-personalization": 7
+  },
+  "sha": "9bd4b6b02d64137d3b0f3cceda182a58cf397dc6",
+  "workers": 1,
+  "provider_requests": 0,
+  "historical_frames": 541,
+  "historical_positions": 9185,
+  "source_files": {
+    "backend/voice/order_scoring.py": "90759421c673b22103dc299b58d505babdba75dd0a20fb3530cc90179b4f3444",
+    "backend/voice/work_area.py": "ad44dc29199692bda7d0818435e1ed0088cc24aaeda2e783cf7467bc07f38edc",
+    "backend/voice/demand.py": "41084a1d522696c42760be26b9fd6cea478efd067e093c397c8efc6a7b6f07e0",
+    "backend/voice/shift_planning.py": "c1fab7d0d558c374923a5c5f1f767ebd3f02266c54c064bf437127ff9685fa46",
+    "backend/voice/replay.py": "35526180702d195306426780762040aef3eed2b1f64823fd74bbf31475009af4",
+    "backend/voice/final_replay.py": "f7e19a2f24ca9ee5b295cd6483fa3733add9d18761fbd5444f4c046313b62d87",
+    "backend/voice/demo_api.py": "3643a4b20129f99a8608a77f4fee976a28b2271120563095d61192f749c5921c",
+    "frontend/app/shift/data/yakutsk-districts.json": "1c8a3971362062a652e5a4dd1938fec6b64b8be8a0d928ef2dbd213d9a136eed",
+    "frontend/app/shift/data/earnings-history.json": "ae9772cdd8a1c7453e7d771c3990d8d045a3a9a8d33efcf8c9667d8f123e089f",
+    "frontend/app/shift/data/events.json": "d69a89863600fad7d2aa01496197bae3a9e1d1f59f55610d68b4115b5c059ff3"
+  },
+  "historical_input_bytes": 166460
+}

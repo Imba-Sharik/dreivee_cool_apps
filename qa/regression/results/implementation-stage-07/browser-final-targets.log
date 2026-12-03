@@ -1,0 +1,33 @@
+TAP version 13
+# Subtest: final Replay imports once, restores after reload and keeps manual bidding available
+ok 1 - final Replay imports once, restores after reload and keeps manual bidding available
+  ---
+  duration_ms: 5547.1047
+  type: 'test'
+  ...
+# Subtest: final CSV Replay exports correlated recommendation, bid and failed STT evidence
+not ok 2 - final CSV Replay exports correlated recommendation, bid and failed STT evidence
+  ---
+  duration_ms: 12500.0606
+  type: 'test'
+  location: 'C:\\Users\\admin\\Desktop\\проекты\\dreivee_cool_apps\\frontend\\tests\\voice-session.test.cjs:781:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 6000ms exceeded.
+    Call log:
+    [2m  - waiting for getByText('Речь не распознана. Микрофон выключен. Управляйте поездкой вручную.', { exact: true }) to be visible[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (C:\Users\admin\Desktop\проекты\dreivee_cool_apps\frontend\tests\voice-session.test.cjs:813:112)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 18515.3182

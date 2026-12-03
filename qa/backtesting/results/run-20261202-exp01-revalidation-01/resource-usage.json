@@ -1,0 +1,21 @@
+{
+  "run_id": "run-20261202-exp01-revalidation-01",
+  "runtime": "Node.js v20.19.2",
+  "process_arch": "x64",
+  "cpu_count_visible": 12,
+  "workers": 1,
+  "elapsed_ms": 244.235,
+  "cpu_user_ms": 218,
+  "cpu_system_ms": 109,
+  "peak_sampled_rss_bytes": 81604608,
+  "peak_sampled_rss_mib": 77.824,
+  "rss_sampling_interval_ms": 10,
+  "raw_snapshot_rows": 541,
+  "candidate_positions": 9185,
+  "valid_decision_snapshots": 541,
+  "input_csv_bytes": 166460,
+  "input_mib": 0.1587,
+  "snapshots_per_second": 2215.08,
+  "generated_file_bytes_before_resource_json": 230393,
+  "note": "Peak RSS sampled inside Node process; includes V8 runtime. This is a tiny sample experiment, not a full-archive benchmark."
+}

@@ -1,0 +1,7 @@
+compose_exit=0 startup_wall_ms=22809
+NAME                               IMAGE                     COMMAND                  SERVICE            CREATED          STATUS                    PORTS
+drivee-qa-103-backend-1            drivee-copilot-backend    "sh -ec 'python -B -…"   backend            22 seconds ago   Up 17 seconds (healthy)   
+drivee-qa-103-frontend-aligned-1   drivee-copilot-frontend   "docker-entrypoint.s…"   frontend-aligned   22 seconds ago   Up 10 seconds (healthy)   127.0.0.1:30103->3000/tcp
+drivee-qa-103-postgres-1           postgres:17-alpine        "docker-entrypoint.s…"   postgres           58 minutes ago   Up 21 seconds (healthy)   
+drivee-qa-103-redis-1              redis:7.4-alpine          "docker-entrypoint.s…"   redis              58 minutes ago   Up 21 seconds             
+{"status":"ok"}

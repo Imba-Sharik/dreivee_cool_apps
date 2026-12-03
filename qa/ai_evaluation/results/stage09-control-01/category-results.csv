@@ -1,0 +1,11 @@
+category,cases,contract_validated,live_executed,PASS,FAIL,BLOCKED,NOT_RUN,quality_metrics
+order_search,20,20,0,0,0,20,0,NOT_AVAILABLE_WITHOUT_RUN
+order_accept_reject,25,25,0,0,0,25,0,NOT_AVAILABLE_WITHOUT_RUN
+bid_price,25,25,0,0,0,25,0,NOT_AVAILABLE_WITHOUT_RUN
+trip_management,25,25,0,0,0,25,0,NOT_AVAILABLE_WITHOUT_RUN
+personal_settings,20,20,0,0,0,20,0,NOT_AVAILABLE_WITHOUT_RUN
+earnings_history,20,20,0,0,0,20,0,NOT_AVAILABLE_WITHOUT_RUN
+demand_events,20,20,0,0,0,20,0,NOT_AVAILABLE_WITHOUT_RUN
+context_retention,20,20,0,0,0,20,0,NOT_AVAILABLE_WITHOUT_RUN
+ambiguous,15,15,0,0,0,15,0,NOT_AVAILABLE_WITHOUT_RUN
+invalid_unsafe,10,10,0,0,0,10,0,NOT_AVAILABLE_WITHOUT_RUN

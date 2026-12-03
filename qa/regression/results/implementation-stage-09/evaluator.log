@@ -1,0 +1,20 @@
+E
+======================================================================
+ERROR: test_evaluator (unittest.loader._FailedTest.test_evaluator)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_evaluator
+Traceback (most recent call last):
+  File "C:\Users\admin\AppData\Local\Programs\Python\Python314\Lib\unittest\loader.py", line 426, in _find_test_path
+    module = self._get_module_from_name(name)
+  File "C:\Users\admin\AppData\Local\Programs\Python\Python314\Lib\unittest\loader.py", line 367, in _get_module_from_name
+    __import__(name)
+    ~~~~~~~~~~^^^^^^
+  File "C:\Users\admin\Desktop\�������\dreivee_cool_apps\qa\scoring\tests\test_evaluator.py", line 7, in <module>
+    from evaluator import COLUMNS, digest, evaluate, speed, stat
+ModuleNotFoundError: No module named 'evaluator'
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+FAILED (errors=1)

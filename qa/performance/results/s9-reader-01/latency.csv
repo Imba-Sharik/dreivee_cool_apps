@@ -1,0 +1,2 @@
+series,operations,errors,error_details,stop,wall_ns,cpu_user_s,cpu_system_s,ws_before,ws_after,peak_ws,p50_ns,p95_ns,p99_ns,min_ns,max_ns,mean_ns,rows,decoded_bytes,groups,candidate_groups,files_touched,decisions,picks,gate
+first_10min,1,0,[],,13592600,0.0,0.015625,47071232,51077120,55414784,13363200,13363200,13363200,13363200,13363200,13363200,26,1638,1,2,1,0,0,working_set_growth

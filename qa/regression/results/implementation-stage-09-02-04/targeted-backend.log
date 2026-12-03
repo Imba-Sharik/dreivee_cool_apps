@@ -1,0 +1,37 @@
+Found 22 test(s).
+Creating test database for alias 'default'...
+System check identified no issues (0 silenced).
+.voice_stt recording_id=80683c4d-e5b8-46de-b54d-078490d884ec source=manual status=409
+voice_stt recording_id=80683c4d-e5b8-46de-b54d-078490d884ec source=manual status=502
+voice_stt recording_id=80683c4d-e5b8-46de-b54d-078490d884ec source=manual status=409
+voice_stt recording_id=84468fca-3c56-40de-adb0-f0734689d8dd source=manual status=409
+voice_stt recording_id=91f8243e-fa23-4242-b36e-a133986e6349 source=manual status=502
+voice_stt recording_id=91f8243e-fa23-4242-b36e-a133986e6349 source=manual status=409
+voice_stt recording_id=87dafbdd-2631-49b8-9ce6-b983d8609b00 source=manual status=409
+voice_stt recording_id=ae07698c-1a23-426e-82d0-df030726df1f source=manual status=502
+voice_stt recording_id=ae07698c-1a23-426e-82d0-df030726df1f source=manual status=409
+voice_stt recording_id=02fa3406-80f0-4367-8340-1782b9e03a0a source=manual status=409
+voice_stt recording_id=54ead089-4aba-4765-9d4e-b909be75c333 source=manual status=502
+voice_stt recording_id=54ead089-4aba-4765-9d4e-b909be75c333 source=manual status=409
+voice_stt recording_id=b8732409-3b8c-49e5-82f3-6f66f3160546 source=manual status=409
+voice_stt recording_id=b0d2e1dc-724f-43a5-bc79-4e7e5392b14f source=manual status=502
+voice_stt recording_id=b0d2e1dc-724f-43a5-bc79-4e7e5392b14f source=manual status=409
+voice_stt recording_id=b64ceeee-1950-40e3-98d2-67002b685dc7 source=manual status=429
+used=0 total=5 limits={} attempts={} closed=True
+...........F.........
+======================================================================
+FAIL: test_invalid_wav_is_refused_before_stt (voice.test_transcription.VoiceWarmupTests.test_invalid_wav_is_refused_before_stt)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1396, in patched
+    return func(*newargs, **newkeywargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/voice/test_transcription.py", line 42, in test_invalid_wav_is_refused_before_stt
+    self.assertEqual(response.status_code, 400)
+AssertionError: 429 != 400
+
+----------------------------------------------------------------------
+Ran 22 tests in 2.194s
+
+FAILED (failures=1)
+Destroying test database for alias 'default'...

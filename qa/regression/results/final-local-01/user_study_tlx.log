@@ -1,0 +1,13 @@
+test_allocation_and_period (test_analyzer.Pilot.test_allocation_and_period) ... ok
+test_duplicate_participant (test_analyzer.Pilot.test_duplicate_participant) ... ok
+test_duplicate_task_and_negative_time (test_analyzer.Pilot.test_duplicate_task_and_negative_time) ... ok
+test_empty_and_origin (test_analyzer.Pilot.test_empty_and_origin) ... ok
+test_missing_condition (test_analyzer.Pilot.test_missing_condition) ... ok
+test_summary_grouping_reproducibility (test_analyzer.Pilot.test_summary_grouping_reproducibility) ... ok
+test_tlx_limits_and_performance (test_analyzer.Pilot.test_tlx_limits_and_performance) ... ok
+test_unfinished_and_technical (test_analyzer.Pilot.test_unfinished_and_technical) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.257s
+
+OK

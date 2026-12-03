@@ -1,0 +1,12 @@
+[    1968ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:30103/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[    2029ms] [LOG] [HMR] connected @ http://localhost:30103/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[    3208ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:30103/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[    3669ms] [LOG] [Fast Refresh] done in 564ms @ http://localhost:30103/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[    3892ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:30103/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[    3905ms] [LOG] [HMR] connected @ http://localhost:30103/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[    4517ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:30103/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[    4537ms] [LOG] [HMR] connected @ http://localhost:30103/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[ 4786599ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:30103/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[ 4786637ms] [LOG] [HMR] connected @ http://localhost:30103/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[ 4796210ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:30103/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[ 4797172ms] [LOG] [Fast Refresh] done in 1065ms @ http://localhost:30103/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761

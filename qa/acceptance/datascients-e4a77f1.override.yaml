@@ -1,0 +1,13 @@
+services:
+  backend:
+    environment:
+      DRIVEE_REPLAY_DIR: /qa-replay
+    volumes:
+      - ./datascients-e4a77f1/backend/voice:/app/voice:ro
+      - ./datascients-e4a77f1/backend/config:/app/config:ro
+      - ./datascients-e4a77f1/frontend/app/shift/data:/frontend/app/shift/data:ro
+      - ./replay-synthetic:/qa-replay:ro
+  frontend-aligned:
+    volumes:
+      - ./datascients-e4a77f1/frontend:/source:ro
+      - ./datascients-e4a77f1/backend:/backend:ro

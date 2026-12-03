@@ -1,0 +1,22 @@
+Writing src/shared/api/generated/schemas/voiceSynthesisRequestRequest.json
+Writing src/shared/api/generated/types/VoiceAssistantResponseStatusEnum.ts
+Writing src/shared/api/generated/schemas/voiceAssistantResponseStatusEnum.json
+Files written successfully
+ℹ Load summary 
+✓ Generation successfully ./openapi.yaml
+Generation completed
+───────────────────────────
+Plugins:          4 successful, 4 total
+Generated:        91 files in 533ms
+Output:           /app/src/shared/api/generated
+───────────────────────────
+
+> dev
+> next dev --hostname 0.0.0.0
+
+▲ Next.js 16.4.6 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://0.0.0.0:3000
+✓ Ready in 326ms
+✓ Running next.config.mjs took 22ms
+

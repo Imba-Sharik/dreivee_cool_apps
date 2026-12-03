@@ -1,0 +1,8 @@
+backend exited
+frontend exited
+frontend-aligned exited
+frontend-browser exited
+frontend-ready exited
+postgres exited
+redis exited
+voice-egress exited

@@ -1,0 +1,22 @@
+TAP version 13
+# Subtest: manual STT sends only on click and records a failed attempt without dispatching a command
+ok 1 - manual STT sends only on click and records a failed attempt without dispatching a command
+  ---
+  duration_ms: 6980.607
+  type: 'test'
+  ...
+# Subtest: five controlled voice turns use distinct one-shot recordings on the final Replay
+ok 2 - five controlled voice turns use distinct one-shot recordings on the final Replay
+  ---
+  duration_ms: 6888.4678
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 17264.0168

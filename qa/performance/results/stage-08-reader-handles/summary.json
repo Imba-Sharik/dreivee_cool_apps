@@ -1,0 +1,65 @@
+{
+  "experiment": "reader",
+  "gate": "within_budget",
+  "operations": 142,
+  "errors": 0,
+  "final_minus_warm_ws": 1024000,
+  "pyarrow": "26.0.1",
+  "cache": 1,
+  "release_unused": true,
+  "long_reader_checkpoints": {
+    "long_reader_10": {
+      "arrow_bytes": 0,
+      "open_files": 1
+    },
+    "long_reader_100": {
+      "arrow_bytes": 0,
+      "open_files": 1
+    }
+  },
+  "parquet_open_before_close": 1,
+  "parquet_open_after_close": 0,
+  "failure_probes": {
+    "missing": {
+      "expected": true,
+      "exception": "FileNotFoundError",
+      "opened_reader": true,
+      "handles_delta": 0,
+      "parquet_open_after_close": 0
+    },
+    "corrupt": {
+      "expected": true,
+      "exception": "ArrowInvalid",
+      "opened_reader": true,
+      "handles_delta": 1,
+      "parquet_open_after_close": 0
+    },
+    "invalid_cache": {
+      "expected": true,
+      "exception": "ValueError",
+      "opened_reader": false,
+      "handles_delta": 0,
+      "parquet_open_after_close": null
+    },
+    "recovery": {
+      "rows": 26
+    },
+    "corrupt_repeats": {
+      "handles": [
+        150,
+        150,
+        150,
+        150,
+        150,
+        150
+      ],
+      "parquet_open_after_close": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}

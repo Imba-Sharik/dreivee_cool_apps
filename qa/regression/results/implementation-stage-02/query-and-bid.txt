@@ -1,0 +1,2 @@
+snapshot SQL total 5 executions 5 average_ms 2.68
+TC-F10 PASS offered order=401 price=500 unchanged revision= 1

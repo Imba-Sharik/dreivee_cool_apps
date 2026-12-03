@@ -1,0 +1,7 @@
+requestfailed /api/demo/replay/ { errorText: 'net::ERR_ABORTED' }
+POST /api/demo/replay/final/ 201
+page.waitForResponse: Timeout 15000ms exceeded while waiting for event "response"
+    at C:\Users\admin\Desktop\проекты\dreivee_cool_apps\qa\regression\results\implementation-stage-09\replay-new-package.cjs:36:12 {
+  log: [],
+  name: 'TimeoutError'
+}

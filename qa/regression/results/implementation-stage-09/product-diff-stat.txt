@@ -1,0 +1,140 @@
+ backend/config/settings.py                         |    8 +
+ backend/config/urls.py                             |   10 +-
+ backend/voice/agenda.py                            |   21 +-
+ backend/voice/clip_phrases.json                    |   21 +-
+ backend/voice/demand.py                            |   72 +-
+ backend/voice/demo_api.py                          |  714 ++-
+ backend/voice/demo_intent.py                       |  138 +-
+ backend/voice/demo_ride.py                         |  108 +-
+ backend/voice/driver_tools.py                      |   16 +-
+ backend/voice/earnings.py                          |  121 +-
+ backend/voice/final_replay.py                      |  108 +
+ backend/voice/generate_clips.py                    |   12 +-
+ backend/voice/harness.py                           |    7 +
+ backend/voice/history.py                           |   23 +-
+ backend/voice/llm_service.py                       |    3 +-
+ backend/voice/migrations/0004_final_replay.py      |   19 +
+ .../migrations/0005_demo_driver_preferences.py     |   15 +
+ backend/voice/models.py                            |   20 +
+ backend/voice/order_scoring.py                     |   63 +
+ backend/voice/prepared_speech.py                   |    1 +
+ backend/voice/prompt_profiles.py                   |    2 +-
+ backend/voice/prompts/system.md                    |    2 +-
+ backend/voice/rag/embeddings.py                    |    8 +-
+ backend/voice/rag/repository.py                    |   22 +-
+ backend/voice/rag/service.py                       |   63 +-
+ backend/voice/rag/test_service.py                  |    9 +-
+ backend/voice/rag/test_storage.py                  |   29 +-
+ backend/voice/replay.py                            |  329 +-
+ backend/voice/shift_planning.csv                   | 4684 ++++++++++++++++++++
+ backend/voice/shift_planning.py                    |   82 +
+ .../voice/shift_samples/34176/feed_snapshots.csv   |  261 ++
+ backend/voice/shift_samples/34176/orders.csv       |  320 ++
+ backend/voice/shift_samples/34176/sample.json      |    5 +
+ .../shift_samples/34176/smart_notifications.csv    |    7 +
+ .../voice/shift_samples/65266/feed_snapshots.csv   |  168 +
+ backend/voice/shift_samples/65266/orders.csv       |  223 +
+ backend/voice/shift_samples/65266/sample.json      |    5 +
+ .../shift_samples/65266/smart_notifications.csv    |    1 +
+ .../voice/shift_samples/70736/feed_snapshots.csv   |  115 +
+ backend/voice/shift_samples/70736/orders.csv       |  361 ++
+ backend/voice/shift_samples/70736/sample.json      |    5 +
+ .../shift_samples/70736/smart_notifications.csv    |   13 +
+ backend/voice/shift_summary.py                     |  105 +
+ backend/voice/synthesis.py                         |    3 +-
+ backend/voice/test_demand.py                       |   27 +
+ backend/voice/test_earnings.py                     |   89 +-
+ backend/voice/test_harness.py                      |   41 +-
+ backend/voice/test_replay.py                       |  618 ++-
+ backend/voice/test_shift_summary.py                |  129 +
+ backend/voice/test_transcription.py                |   72 +-
+ backend/voice/transcription.py                     |   18 +-
+ backend/voice/views.py                             |   98 +-
+ backend/voice/wake_token.py                        |  144 +
+ backend/voice/work_area.py                         |   15 +-
+ backend/wake-word/.dockerignore                    |    7 +
+ backend/wake-word/.env.example                     |    2 +
+ backend/wake-word/BENCHMARK.md                     |    8 +
+ backend/wake-word/Caddyfile                        |    9 +
+ backend/wake-word/DEPLOY.md                        |   50 +
+ backend/wake-word/Dockerfile                       |   10 +
+ backend/wake-word/MODEL_INFO.md                    |    9 +
+ backend/wake-word/TEST_REPORT.md                   |   18 +
+ backend/wake-word/app/main.py                      |  204 +
+ backend/wake-word/docker-compose.yml               |   23 +
+ backend/wake-word/requirements.in                  |    5 +
+ backend/wake-word/requirements.lock                |  680 +++
+ backend/wake-word/scripts/check_local.py           |  147 +
+ backend/wake-word/scripts/mint_local_token.py      |   13 +
+ backend/wake-word/scripts/smoke_ws.py              |   40 +
+ compose.production.yaml                            |    6 +-
+ compose.wake-demo.yaml                             |   25 +
+ compose.yaml                                       |    2 +
+ data/feed_snapshots_reader.py                      |   27 +
+ data/sql/shift_planning.sql                        |   26 +
+ frontend/app/architecture/architecture.module.css  |   47 +
+ frontend/app/architecture/page.tsx                 |  168 +
+ frontend/app/architecture/tool-groups.ts           |   44 +
+ frontend/app/assistant-avatar.tsx                  |   29 +-
+ frontend/app/demo-links.tsx                        |   12 +
+ frontend/app/demo-log.ts                           |   90 +-
+ frontend/app/demo-order.tsx                        |  811 +++-
+ frontend/app/drive-character.tsx                   |   44 +-
+ frontend/app/driver-chat.tsx                       |   32 +-
+ frontend/app/driver-income.tsx                     |   44 +
+ frontend/app/early-transcription.ts                |    9 +-
+ frontend/app/globals.css                           |  684 ++-
+ frontend/app/home-demo-reset.tsx                   |   20 +
+ frontend/app/logs/page.tsx                         |   36 +-
+ frontend/app/page.tsx                              |   16 +-
+ frontend/app/play-speech.ts                        |   38 +-
+ frontend/app/preference-profile.ts                 |   19 +
+ frontend/app/replay/page.tsx                       |    5 +-
+ frontend/app/replay/replay-demo.tsx                |  248 +-
+ frontend/app/ride-map.tsx                          |   61 +-
+ frontend/app/ride-routes.ts                        |   62 +-
+ frontend/app/scenarios/page.tsx                    |  227 +
+ frontend/app/scenarios/scenarios.module.css        |  162 +
+ frontend/app/shift-insights.module.css             |    1 +
+ frontend/app/shift-maps.tsx                        |   41 +-
+ frontend/app/shift/data/earnings-history.json      |   16 +-
+ frontend/app/shift/data/yakutsk-demo-routes.json   |   42 +
+ frontend/app/stream-answer.ts                      |   16 +-
+ frontend/app/use-mobile-assistant-intro.ts         |   21 +-
+ frontend/app/use-reply-speech.ts                   |  111 +-
+ frontend/app/use-voice-input.ts                    |   95 +-
+ frontend/app/use-wake-phrase.ts                    |  216 +
+ frontend/app/voice-recorder.tsx                    |  570 ++-
+ frontend/app/voice-timing.ts                       |   15 +-
+ frontend/app/webm-duration.ts                      |   27 +-
+ frontend/openapi.yaml                              |  198 +-
+ frontend/package-lock.json                         |   12 +-
+ frontend/package.json                              |    5 +
+ frontend/public/voice/3e942c6b65af77389cc0e969.mp3 |  Bin 0 -> 71052 bytes
+ frontend/public/voice/4a050f9475c6695dcff0d35d.mp3 |  Bin 0 -> 36779 bytes
+ frontend/public/voice/7c8bfe88d5dd56c1290f4a9d.mp3 |  Bin 0 -> 71052 bytes
+ frontend/public/voice/84664450645889fbd6ef4913.mp3 |  Bin 0 -> 40541 bytes
+ frontend/public/voice/974bd4318cba4bbc629f25ab.mp3 |  Bin 0 -> 58095 bytes
+ frontend/public/voice/9a8d13a208da65e081aeb799.mp3 |  Bin 0 -> 35107 bytes
+ frontend/public/voice/9e9063c138d392e378152ab4.mp3 |  Bin 0 -> 30092 bytes
+ frontend/public/voice/9f502910c12dab3d0fd58737.mp3 |  Bin 0 -> 76067 bytes
+ frontend/public/voice/a984c0f194810ff855a0987e.mp3 |  Bin 0 -> 58095 bytes
+ frontend/public/voice/b03890b7cbd00a083fcc0935.mp3 |  Bin 0 -> 58931 bytes
+ frontend/public/voice/b3cc20476ecbdc2377e39b76.mp3 |  Bin 0 -> 33017 bytes
+ frontend/public/voice/ce16b980bc659ce57cd4e0c3.mp3 |  Bin 0 -> 54333 bytes
+ frontend/public/voice/ce37da8eb87218281c8d9d28.mp3 |  Bin 0 -> 101145 bytes
+ frontend/public/voice/d1ade05ff49b4f9a2fcad57b.mp3 |  Bin 0 -> 76067 bytes
+ frontend/public/voice/fa5e050f54f7b341e9765e2f.mp3 |  Bin 0 -> 60603 bytes
+ frontend/public/voice/mode-replies.json            |   34 +
+ frontend/public/voice/preload.json                 |   10 +-
+ frontend/public/voice/wake-capture.js              |   23 +
+ frontend/tests/demo-log.test.mjs                   |   30 +-
+ frontend/tests/early-transcription.test.mjs        |   26 +-
+ frontend/tests/voice-assets.test.mjs               |    7 +-
+ frontend/tests/voice-retry.test.mjs                |   11 +
+ frontend/tests/voice-session.test.cjs              |  678 ++-
+ frontend/tests/webm-duration.test.mjs              |   14 +
+ infra/Caddyfile                                    |   17 +-
+ infra/deploy.sh                                    |   18 +-
+ infra/smoke.py                                     |   37 +
+ 139 files changed, 15218 insertions(+), 865 deletions(-)

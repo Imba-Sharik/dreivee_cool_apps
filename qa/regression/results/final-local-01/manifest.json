@@ -1,0 +1,7 @@
+{
+  "local_sha": "f685f85de6590d63fa95720a8f6fd52aa9e89f9f",
+  "scorer_snapshot": "9bd4b6b02d64137d3b0f3cceda182a58cf397dc6",
+  "environment": "local",
+  "timeout_s": 45,
+  "workers": 1
+}
