@@ -1,20 +1,11 @@
-import { driverStart, rideRoutes, type RidePoint } from "./ride-routes";
+import { rideRoutes, type RidePoint } from "./ride-routes";
 import type { YakutskDistrict } from "./yakutsk-map";
+import { createRoadRouter, roadDistance, roadPath } from "./road-network";
+import districts from "./shift/data/yakutsk-districts.json";
 import schedule from "./shift/data/events.json";
+import history from "./shift/data/earnings-history.json";
 
 export type EventId = keyof typeof schedule.events;
-
-// Locally stored demo routes. The centre route follows the approach to Lenin Square.
-const routes: Record<YakutskDistrict, RidePoint[]> = {
-  Центр: [...rideRoutes.market.pickup, ...rideRoutes.market.trip.slice(1)],
-  Губинский: [driverStart, [129.7430, 62.0332], [129.7533, 62.0377], [129.7564, 62.0337]],
-  Аэропорт: [driverStart, [129.7491, 62.0417], [129.7368, 62.0579], [129.7451, 62.077], [129.7539, 62.0891]],
-  Строительный: [driverStart, [129.724, 62.043], [129.713, 62.051], [129.7097, 62.0637]],
-  Сайсары: [driverStart, [129.722, 62.024], [129.703, 62.021], [129.6805, 62.0239]],
-  Автодорожный: [driverStart, [129.727, 62.024], [129.711, 62.014], [129.6997, 62.0038]],
-  Октябрьский: [driverStart, [129.722, 62.038], [129.6976, 62.0446]],
-  Промышленный: [driverStart, [129.752, 62.042], [129.770, 62.056], [129.7909, 62.0731]],
-};
 
 export const travelDuration = 45_000;
 export type DistrictDrive = {
@@ -27,25 +18,50 @@ export type DistrictDrive = {
 };
 
 export function isDistrict(value: string | null): value is YakutskDistrict {
-  return value !== null && Object.hasOwn(routes, value);
+  return value !== null && Object.hasOwn(districts, value);
 }
 
-// Scale longitude for the latitude of Yakutsk.
-const distance = (a: RidePoint, b: RidePoint) => Math.hypot((a[0] - b[0]) * 0.469, a[1] - b[1]);
+export const routeFrom = createRoadRouter(Object.values(rideRoutes).flatMap(legs => [legs.pickup, legs.trip]));
 
-export function routeFrom(position: RidePoint, route: RidePoint[]): RidePoint[] {
-  if (position[0] === route[0][0] && position[1] === route[0][1]) return route;
-  const nearest = route.reduce((best, p, i) => distance(p, position) < distance(route[best], position) ? i : best, 0);
-  return [position, ...route.slice(nearest)];
+export const districtWaitMinutes = [[10, 15], [5, 9], [2, 4]] as const;
+export type RelocationAdvice = { district?: YakutskDistrict; zone?: number; title: string; detail: string; speech: string };
+
+export function afterDropoff(position: RidePoint, current: YakutskDistrict, pickups: readonly unknown[], allowedDistrict?: string | null): RelocationAdvice {
+  // Within the map's wait band, use the upper end with no visible pickups,
+  // the middle with one pickup, and the lower end with two or more.
+  const wait = (district: YakutskDistrict) => {
+    const [low, high] = districtWaitMinutes[history.districts[district].demand[0]];
+    const count = pickups.filter(area => area === district).length;
+    return count === 0 ? high : count === 1 ? Math.round((low + high) / 2) : low;
+  };
+  const local = wait(current);
+  let bestTime = local;
+  let advice: RelocationAdvice = { title: "Лучше остаться здесь",
+    detail: `Район «${current}». До следующего заказа примерно ${local} мин. Переезд займёт сэкономленное время.`,
+    speech: "Лучше остаться здесь. С учётом дороги заказ ожидается быстрее на месте." };
+  for (const name of Object.keys(history.districts)) {
+    if (!isDistrict(name) || name === current || (allowedDistrict && name !== allowedDistrict)) continue;
+    const nearby = wait(name);
+    if (nearby >= bestTime) continue;
+    const path = routeFrom(position, roadPath("start", name));
+    // roadDistance returns degrees scaled to local latitude. Demo speed is 30 km/h.
+    const km = path.slice(1).reduce((sum, point, index) => sum + roadDistance(path[index], point) * 111.2, 0);
+    const minutes = Math.max(1, Math.ceil(km * 60 / 30));
+    const total = minutes + nearby;
+    if (total >= bestTime) continue;
+    bestTime = total;
+    const unit = new Intl.PluralRules("ru").select(minutes);
+    const duration = `${minutes} ${unit === "one" ? "минута" : unit === "few" ? "минуты" : "минут"}`;
+    advice = { district: name, title: `Лучше в район «${name}»`,
+      detail: `Дорога — ${minutes} мин, ожидание — около ${nearby} мин. Если остаться, ждать примерно ${local} мин.`,
+      speech: `Выше спрос в районе «${name}». Дорога — ${duration}. Скажи «Поехали туда».` };
+  }
+  return advice;
 }
 
 export function driveTo(district: YakutskDistrict, position: RidePoint, now: number, orderId?: DistrictDrive["orderId"], eventId?: EventId): DistrictDrive {
   const event = eventId && schedule.events[eventId];
-  let route = routes[district];
-  if (event) {
-    const approach = [...event.approach, event.exitCoordinates].map(([lng, lat]): RidePoint => [lng, lat]);
-    route = [driverStart, ...approach];
-  }
+  const route = roadPath("start", eventId ?? district);
   return { district, exitName: event?.exitName, coordinates: routeFrom(position, route), startedAt: now, orderId, phase: "driving" };
 }
 
@@ -56,7 +72,7 @@ export function drivePosition(drive: DistrictDrive, now: number): RidePoint {
 export function positionAlong(points: RidePoint[], progress: number): RidePoint {
   const fraction = Math.min(1, Math.max(0, progress));
   if (fraction === 1) return points[points.length - 1];
-  const lengths = points.slice(1).map((p, i) => distance(points[i], p));
+  const lengths = points.slice(1).map((p, i) => roadDistance(points[i], p));
   let remaining = lengths.reduce((sum, length) => sum + length, 0) * fraction;
   for (const [i, length] of lengths.entries()) {
     if (length > 0 && remaining <= length) {

@@ -12,6 +12,7 @@ from rest_framework.response import Response
 from voice.views import answer_voice_transcript, stream_voice_assistant, synthesize_voice, transcribe_voice, voice_assistant, voice_readiness, voice_timing, warm_voice
 from voice.demo_api import demo_command, open_demo_feed, proactive_recommendation, replay_snapshot, start_replay, upload_final_replay
 from voice.wake_token import wake_token
+from voice.speaker import driver_voice
 
 
 @extend_schema(
@@ -51,6 +52,7 @@ urlpatterns = [
     path("api/health/", health),
     path("api/voice/transcribe/", transcribe_voice),
     path("api/voice/readiness/", voice_readiness),
+    path("api/voice/driver/", driver_voice),
     path("api/voice/wake-token/", wake_token),
     path("api/voice/warmup/", warm_voice),
     path("api/voice/timing/", voice_timing),

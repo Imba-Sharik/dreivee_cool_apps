@@ -160,7 +160,7 @@ class FeedSnapshots:
         yield from self._by_id("shift_group", "shift_id", int(shift_id), None, columns)
 
     def shift_window(self, shift_id: int, start: datetime, end: datetime):
-        columns = ("shift_id", "ts", "order_ids", "pickup_m")
+        columns = ("shift_id", "ts", "order_ids", "pickup_m", "driver_zone")
         days = self._days_covering(start, end)
         if not days:
             return

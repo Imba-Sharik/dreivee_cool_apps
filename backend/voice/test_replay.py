@@ -38,6 +38,48 @@ def write_replay_files(folder):
 
 
 class ReplayTests(TestCase):
+    def test_smart_offer_during_trip_waits_for_current_passenger_rating(self):
+        with TemporaryDirectory() as folder:
+            write_replay_files(folder)
+            with (patch.dict("os.environ", {"DRIVEE_REPLAY_DIR": folder}),
+                  patch("voice.demo_api.time.time", return_value=10000) as clock):
+                session = self.client.post("/api/demo/replay/", {"manual_feed": False}, content_type="application/json").json()
+                state = session["state"]
+
+                def step(action, **fields):
+                    nonlocal state
+                    data = dict(session=session["session"], revision=state["revision"], request_id=str(uuid4()),
+                                action=action, **fields)
+                    response = self.client.post("/api/demo/command/", data, content_type="application/json")
+                    self.assertEqual(response.status_code, 200)
+                    state = response.json()["state"]
+
+                step("accept", order="101")
+                step("earnings_step")
+                self.assertEqual(state["stage_started_at_ms"], 10000000)
+                clock.return_value = 10003
+                step("arrive", order="101")
+                self.assertEqual(state["stage_started_at_ms"], 10003000)
+                step("start", order="101")
+                deadline = state["orders"]["102"]["notification_expires_at_ms"]
+                step("bid", order="102", value=550, notification_expires_at_ms=deadline - 1)
+                self.assertIsNone(state["earnings"]["offer"])
+                response = self.client.post("/api/voice/answer/", {"transcript": "Бери",
+                    "demo": dict(session=session["session"], revision=state["revision"], request_id=str(uuid4()),
+                                 shown_notice="102", shown_notice_deadline=deadline)}, content_type="application/json")
+                state = response.json()["state"]
+                self.assertEqual(state["earnings"]["offer"], {"order": "102", "price": 525})
+                self.assertEqual((state["stage"], state["order"]), ("trip", "101"))
+                clock.return_value = 10045
+                step("finish", order="101")
+                step("rate", order="101", value=5)
+                step("earnings_step")
+                self.assertEqual((state["stage"], state["order"]), ("pickup", "102"))
+                self.assertEqual(state["ratings"], {"101": 5})
+                step("cancel_trip", order="102")
+                self.assertEqual(state["stage"], "offer")
+                self.assertNotIn("102", state["completed_fares"])
+
     def test_spoken_advice_needs_confirmation_for_the_claimed_order(self):
         with TemporaryDirectory() as folder:
             write_replay_files(folder)
@@ -553,6 +595,53 @@ class ReplayVoiceCommandsTests(TestCase):
         self.turn("Возьми первый", feed_order_ids=["102"])
         self.assertEqual(self.state["earnings"]["offer"]["order"], "102")
 
+    def test_shared_microphone_requires_new_turn_before_offer_or_acceptance(self):
+        self.client.defaults["REMOTE_ADDR"] = "192.0.2.31"
+        notice = {"shown_notice": "102", "shown_notice_deadline": 10015000}
+        revision = self.state["revision"]
+        for phrase in ("Ставь 550", "Погода сегодня хорошая. Бери.", "Прими заказ"):
+            with self.subTest(phrase=phrase):
+                self.assertIn("Повторите команду", self.turn(phrase, speech_overlap=True, **notice))
+                self.assertIsNone(self.state["earnings"]["offer"])
+                self.assertEqual(self.state["revision"], revision)
+        self.turn("Ставь 550", **notice)
+        self.assertEqual(self.state["earnings"]["offer"], {"order": "102", "price": 550})
+
+    def test_shared_microphone_guards_resolved_action_and_cancel_reason(self):
+        self.client.defaults["REMOTE_ADDR"] = "192.0.2.32"
+        # A number alone completes a pending bid without an explicit order verb.
+        self.turn("Предложи 500", smart_enabled=False)
+        self.assertIn("Повторите команду", self.turn("Вторую заявку", speech_overlap=True, feed_order_ids=["101", "102"]))
+        self.assertIsNone(self.state["earnings"]["offer"])
+        self.turn("Возьми первый", feed_order_ids=["101"])
+        self.turn()
+        self.assertIn("Повторите команду", self.turn("Отмени поездку", speech_overlap=True))
+        self.assertNotIn("trip_prompt", self.state)
+        self.turn("Отмени поездку")
+        self.assertIn("Повторите команду", self.turn("Сломалась машина", speech_overlap=True))
+        self.assertEqual(self.state["trip_prompt"], "cancel")
+        self.turn("Сломалась машина")
+        self.assertEqual(self.state["stage"], "offer")
+
+    def test_quick_trip_commands_explain_what_the_driver_is_waiting_for(self):
+        self.turn("Возьми первый", feed_order_ids=["101"])
+        self.assertIn("Ждём подтверждения", self.turn("Я на месте"))
+        self.assertEqual(self.state["stage"], "offer")
+        self.turn()
+        self.assertIn("Когда подъедешь", self.turn("Начни поездку"))
+        self.assertEqual(self.state["stage"], "pickup")
+        self.turn("Я на месте")
+        self.assertIn("Прибытие уже отмечено", self.turn("Я на месте"))
+        self.turn("Начни поездку")
+        self.assertEqual(self.state["stage"], "trip")
+
+    def test_district_notice_takes_precedence_over_old_feed_focus_while_busy(self):
+        self.turn("Первый", feed_order_ids=["101"])
+        district = dict(district_drive=True, enroute_order="102", shown_notice="102",
+                        shown_notice_deadline=10015000, smart_enabled=False)
+        self.assertIn("отправлен", self.turn("Бери", **district))
+        self.assertEqual(self.state["earnings"]["offer"]["order"], "102")
+
     def test_position_in_bid_clarification(self):
         self.assertIn("номер", self.turn("Предложи 500", smart_enabled=False))
         self.turn("Вторую заявку", feed_order_ids=["101", "102"])
@@ -598,6 +687,14 @@ class ReplayVoiceCommandsTests(TestCase):
         self.assertIn("истекло", self.turn("Ставь 550", **notice))
         self.assertIsNone(self.state["earnings"]["offer"])
 
+    def test_expired_recommended_notice_never_redirects_a_bare_bid(self):
+        self.client.defaults["REMOTE_ADDR"] = "192.0.2.46"
+        notice = {"shown_notice": "102", "shown_notice_deadline": 10015000}
+        self.assertIn("102", self.turn("Какой заказ лучше?", **notice))
+        with patch("voice.replay.time.time", return_value=10015.5):
+            self.assertIn("истекло", self.turn("Ставь 450"))
+        self.assertIsNone(self.state["earnings"]["offer"])
+
     def test_only_enroute_card_counts_on_district_route(self):
         route = {"district_drive": True, "enroute_order": "101"}
         self.assertIn("нет", self.turn("Возьми вторую заявку", **route))
@@ -621,6 +718,8 @@ class ReplayVoiceCommandsTests(TestCase):
         self.assertIn(" 0 ₽", self.turn("Какой мой заработок за смену?"))
         self.turn("Заверши поездку")
         self.turn("Заверши поездку")
+        self.assertIn(" 0 ₽", self.turn("Сколько я заработал?"))
+        self.turn("Да")
         self.assertIn(" 550 ₽", self.turn("Сколько я заработала?"))
         self.turn("Пять звёзд")
         self.turn("Возьми первый")
@@ -628,6 +727,7 @@ class ReplayVoiceCommandsTests(TestCase):
         self.turn("Я на месте")
         self.turn("Поехали")
         self.turn("Заверши поездку")
+        self.turn("Да")
         self.turn("Пропусти оценку")
         self.assertIn(" 1000 ₽", self.turn("Сколько я заработал за смену?"))
 

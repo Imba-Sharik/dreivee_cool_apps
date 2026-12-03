@@ -12,3 +12,7 @@ requests>=2.32,<3
 httpx>=0.27,<1
 openai>=2,<4
 pyarrow==26.0.1
+sherpa-onnx==2.0.3
+numpy>=1.26,<3
+onnxruntime>=1.20,<2
+av>=14,<19

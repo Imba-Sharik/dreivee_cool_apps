@@ -27,6 +27,7 @@ from .demo_intent import can_confirm_early
 from .llm_service import AssistantUnavailable, generate_answer, generate_answer_async
 from .models import DemoRide
 from .session_access import browser_owner
+from .overlap import upload_needs_caution
 from .synthesis import SpeechSynthesisError, SpeechSynthesisUnavailable, synthesize, warm_synthesis
 from .transcription import TranscriptionError, TranscriptionUnavailable, transcribe, transcribe_async, transcription_configured, warm_transcription
 
@@ -116,6 +117,7 @@ class VoiceTranscript(serializers.Serializer):
     transcript = serializers.CharField()
     stt_latency_ms = serializers.FloatField()
     fast_end = serializers.BooleanField(required=False)
+    speech_overlap = serializers.BooleanField(required=False)
 
 
 class VoiceError(serializers.Serializer):
@@ -270,8 +272,11 @@ async def transcribe_prepared_upload(prepared):
     if audio is None:
         return prepared
     try:
+        caution = await sync_to_async(upload_needs_caution, thread_sensitive=False)(audio)
         result = await transcribe_async(audio, audio.name)
-        if can_confirm_early(result["transcript"]):
+        if caution:
+            result["speech_overlap"] = True
+        elif can_confirm_early(result["transcript"]):
             result["fast_end"] = True
         return result
     except TranscriptionUnavailable:

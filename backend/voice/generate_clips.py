@@ -6,10 +6,10 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from .prepared_speech import CATALOG, CLIPS, clip_url, voice_matches
-from .synthesis import synthesize
+from .synthesis import audio_cache_key, cache_audio, synthesis_config, synthesize
 
 
-def generate(directory):
+def generate(directory, seed_cache=False):
     if not voice_matches():
         raise ValueError("Set the catalog model and reference_id to the voice used for this build.")
     directory.mkdir(parents=True, exist_ok=True)
@@ -46,7 +46,14 @@ def generate(directory):
     preload = [clip_url(text) for text in [*CATALOG["preload"], *CATALOG["mode_replies"].values()]]
     (directory / "preload.json").write_text(json.dumps(preload, indent=2) + "\n", encoding="utf-8")
     print(f"{len(CLIPS)} replies, {len(texts)} clips", flush=True)
+    if seed_cache:
+        config = synthesis_config()
+        cached = sum(cache_audio(audio_cache_key(text, config), (directory / Path(clip_url(text)).name).read_bytes())
+                     for text in texts)
+        if cached != len(texts):
+            raise RuntimeError(f"Redis cached {cached} of {len(texts)} clips.")
+        print(f"Redis cached {cached} clips", flush=True)
 
 
 if __name__ == "__main__":
-    generate(Path(sys.argv[1]))
+    generate(Path(sys.argv[1]), seed_cache="--seed-cache" in sys.argv[2:])

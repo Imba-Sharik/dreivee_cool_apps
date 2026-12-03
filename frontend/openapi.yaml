@@ -207,6 +207,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/VoiceError'
           description: ''
+  /api/voice/driver/:
+    post:
+      operationId: checkDriverVoice
+      tags:
+      - voice
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SpeakerRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpeakerResult'
+          description: ''
   /api/voice/synthesize/:
     post:
       operationId: synthesizeVoice
@@ -331,6 +351,20 @@ components:
       - completed_at
       - destination
       - pickup
+    DecisionEnum:
+      enum:
+      - enrolled
+      - short
+      - uncertain
+      - invalid_profile
+      - matched
+      type: string
+      description: |-
+        * `enrolled` - enrolled
+        * `short` - short
+        * `uncertain` - uncertain
+        * `invalid_profile` - invalid_profile
+        * `matched` - matched
     DemandDistrictEnum:
       enum:
       - Центр
@@ -420,6 +454,7 @@ components:
       - arrive
       - start
       - finish
+      - request_cancel
       - rate
       - skip_rating
       - meeting
@@ -441,6 +476,11 @@ components:
       - earnings_stop
       - smart_enable
       - smart_disable
+      - cancel_trip
+      - request_finish
+      - dismiss_trip_prompt
+      - shift_pause
+      - break_later
       type: string
       description: |-
         * `recommend` - recommend
@@ -450,6 +490,7 @@ components:
         * `arrive` - arrive
         * `start` - start
         * `finish` - finish
+        * `request_cancel` - request_cancel
         * `rate` - rate
         * `skip_rating` - skip_rating
         * `meeting` - meeting
@@ -471,13 +512,26 @@ components:
         * `earnings_stop` - earnings_stop
         * `smart_enable` - smart_enable
         * `smart_disable` - smart_disable
+        * `cancel_trip` - cancel_trip
+        * `request_finish` - request_finish
+        * `dismiss_trip_prompt` - dismiss_trip_prompt
+        * `shift_pause` - shift_pause
+        * `break_later` - break_later
     DemoCommandRequestRequest:
       type: object
       properties:
+        speech_overlap:
+          type: boolean
+        map_zone:
+          type: integer
+          maximum: 9007199254740991
+          minimum: 1
+          format: int64
         destination_zone:
           type: integer
-          minimum: 1
           maximum: 9007199254740991
+          minimum: 1
+          format: int64
         driver_position:
           type: array
           items:
@@ -577,10 +631,18 @@ components:
     DemoContextRequest:
       type: object
       properties:
+        speech_overlap:
+          type: boolean
+        map_zone:
+          type: integer
+          maximum: 9007199254740991
+          minimum: 1
+          format: int64
         destination_zone:
           type: integer
-          minimum: 1
           maximum: 9007199254740991
+          minimum: 1
+          format: int64
         driver_position:
           type: array
           items:
@@ -664,6 +726,8 @@ components:
           type: string
         bid:
           type: integer
+        notice_expires_at_ms:
+          type: integer
       required:
       - action
     DemoLogDetailsActionEnum:
@@ -707,10 +771,16 @@ components:
     DemoSnapshot:
       type: object
       properties:
+        zone_advice:
+          $ref: '#/components/schemas/ZoneAdvice'
         revision:
           type: integer
         stage:
           $ref: '#/components/schemas/StageEnum'
+        stage_started_at_ms:
+          type: integer
+        trip_prompt:
+          $ref: '#/components/schemas/TripPromptEnum'
         visible:
           type: array
           items:
@@ -765,6 +835,8 @@ components:
           type: boolean
         work_state:
           $ref: '#/components/schemas/WorkStateEnum'
+        break_due:
+          type: boolean
       required:
       - draft
       - messages
@@ -888,6 +960,34 @@ components:
       description: |-
         * `user` - user
         * `assistant` - assistant
+    SpeakerRequestRequest:
+      type: object
+      properties:
+        audio:
+          type: string
+          format: binary
+        profile:
+          type: string
+          minLength: 1
+          maxLength: 4096
+      required:
+      - audio
+    SpeakerResult:
+      type: object
+      properties:
+        decision:
+          $ref: '#/components/schemas/DecisionEnum'
+        profile:
+          type: string
+        transcript:
+          type: string
+        stt_latency_ms:
+          type: number
+          format: double
+        speech_overlap:
+          type: boolean
+      required:
+      - decision
     StageEnum:
       enum:
       - offer
@@ -912,6 +1012,14 @@ components:
       required:
       - order
       - price
+    TripPromptEnum:
+      enum:
+      - finish
+      - cancel
+      type: string
+      description: |-
+        * `finish` - finish
+        * `cancel` - cancel
     VoiceAnswerRequestRequest:
       type: object
       properties:
@@ -961,6 +1069,8 @@ components:
           format: double
         fast_end:
           type: boolean
+        speech_overlap:
+          type: boolean
         answer:
           type: string
         tts_text:
@@ -1009,6 +1119,8 @@ components:
           format: double
         fast_end:
           type: boolean
+        speech_overlap:
+          type: boolean
       required:
       - model
       - stt_latency_ms
@@ -1029,3 +1141,18 @@ components:
       description: |-
         * `paused` - paused
         * `ended` - ended
+    ZoneAdvice:
+      type: object
+      properties:
+        title:
+          type: string
+        detail:
+          type: string
+        speech:
+          type: string
+        zone:
+          type: integer
+      required:
+      - detail
+      - speech
+      - title

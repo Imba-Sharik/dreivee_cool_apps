@@ -13,11 +13,10 @@ export default function Home() {
         <div className="drive-brand"><AudioLines aria-hidden="true" /> Drive Assistant</div>
         <HomeDemoReset />
       </header>
-      <main><VoiceRecorder apiOrigin={apiOrigin} settingsLinks={<DemoLinks apiOrigin={apiOrigin} />} /></main>
+      <main><VoiceRecorder apiOrigin={apiOrigin} settingsLinks={<><DemoLinks apiOrigin={apiOrigin} /><HomeDemoReset mobile /></>} /></main>
       <footer className="drive-footer demo-footer">
         <BackendStatus />
         <DemoLinks apiOrigin={apiOrigin} />
-        <HomeDemoReset mobile />
       </footer>
     </div>
   );

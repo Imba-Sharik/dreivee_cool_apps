@@ -12,6 +12,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/shar
 import type { YakutskDistrict } from "./yakutsk-map";
 import boundaries from "./shift/data/yakutsk-districts.json";
 import historyData from "./shift/data/earnings-history.json";
+import { districtWaitMinutes } from "./district-navigation";
 import { CityMapBackground } from "./city-map-background";
 import { MapFallback } from "./map-fallback";
 import { MapCredits } from "./map-credits";
@@ -38,11 +39,9 @@ const shapes = districts.map(({ name }) => ({
   points: boundaries[name].ring.map(point => schematicPoint(point).join(",")).join(" "),
   anchor: schematicPoint(boundaries[name].anchor),
 }));
-const demandBands = [
-  { label: "10–15", color: "#d5e6cb" },
-  { label: "5–9", color: "#96da42" },
-  { label: "2–4", color: "#24793b" },
-];
+const demandBands = districtWaitMinutes.map((range, i) => ({
+  label: range.join("–"), color: ["#d5e6cb", "#96da42", "#24793b"][i],
+}));
 const weekdays = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"];
 const shortDays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
 const incomeBands = [

@@ -14,6 +14,19 @@ from .models import AIRequestBudget
 
 @patch.dict("os.environ", {"DRIVEE_AI_LIVE_EGRESS": "0"})
 class AIRequestBudgetTests(TransactionTestCase):
+    def test_driver_voice_is_rejected_before_decode_or_transcription_in_controlled_mode(self):
+        for env in (
+            {"DRIVEE_AI_BUDGET_REQUIRED": "1", "DRIVEE_QA_MANUAL_VOICE": "0"},
+            {"DRIVEE_AI_BUDGET_REQUIRED": "0", "DRIVEE_QA_MANUAL_VOICE": "1"},
+        ):
+            with self.subTest(env=env), patch.dict("os.environ", {**env, "DRIVEE_AI_BUDGET_RUN": ""}), patch(
+                "voice.speaker.transcribe"
+            ) as transcribe, patch("voice.speaker.wave.open") as decode:
+                response = self.client.post("/api/voice/driver/")
+                self.assertEqual(response.status_code, 403)
+                decode.assert_not_called()
+                transcribe.assert_not_called()
+
     def test_limit_zero_and_15_dispatched_attempts_with_multiple_clients(self):
         sent = []
 

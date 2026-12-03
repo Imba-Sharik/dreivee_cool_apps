@@ -8,13 +8,28 @@ from openai import APIError
 
 from . import demand, earnings, harness, prompt_profiles, work_area
 from .driver_tools import COMMAND_SCHEMAS, schemas_for_orders
-from .demo_ride import order_book, recommendation_options
+from .demo_ride import next_step_reply, order_book, recommendation_options
 from .llm_service import AssistantUnavailable, REPLY_FORMAT, get_openai_client, reasoning_options, system_instructions
+from .synthesis import spoken_text
 
 
 def normalize(text):
     text = re.sub(r"(?<!\w)[−-]\s*(?=\d)", " минус ", text)
     return " ".join(re.findall(r"[а-яёa-z0-9]+", text.lower().replace("ё", "е")))
+
+
+FATIGUE_EVIDENCE = re.compile(
+    r"\b(?:устал\w*|утом\w*|выдох\w*|сонлив\w*|засып\w*|дрем\w*|спать|отдох\w*|перерыв\w*"
+    r"|клонит в сон|глаза (?:сами )?(?:закрываются|слипаются)|(?:нет|не осталось) сил"
+    r"|сил (?:нет|не осталось)|не могу сосредоточиться|тяжело сосредоточиться"
+    r"|трудно держать глаза открытыми|(?:вырубаюсь|отключаюсь) за рулем)\b"
+)
+BODY_PART = r"(?:зуб\w*|живот\w*|рук\w*|голов\w*|ног\w*|спин\w*|поясниц\w*|ше[яеию]|горл\w*|плеч\w*|колен\w*|ух[оае]|уш[иах])"
+PAIN_REPORT = re.compile(
+    rf"(?:(?:у меня|мне) )?(?:(?:сильно |сейчас )?бол(?:ит|ят) {BODY_PART}"
+    rf"|{BODY_PART} (?:сильно |сейчас )?бол(?:ит|ят)"
+    rf"|бол(?:ь|и) в {BODY_PART})(?: сейчас)?"
+)
 
 
 ALIASES = {
@@ -37,7 +52,7 @@ PHRASES = {
 EXACT = {phrase: action for action, phrases in PHRASES.items() for phrase in phrases}
 RECOMMEND = re.compile(
     r"(?:(?:можешь |можно )?(?:найди|найти|подбери|подобрать|посоветуй|порекомендуй)(?: мне)? "
-    r"(?:самый )?(?:выгодный |лучший )?(?:заказ|заявку)|какой заказ (?:выгоднее|лучше))\b"
+    r"(?:самый )?(?:выгодный |лучший )?(?:заказ|заявку)|какой заказ (?:выгоднее|лучше|взять))\b"
 )
 STANDARD_DIRECTION = re.compile(r"по пути(?: домой)?(?: в \w+)?")
 NUMBERS = {"одну": 1, "один": 1, "две": 2, "два": 2, "три": 3, "четыре": 4, "пять": 5,
@@ -53,8 +68,8 @@ SHIFT_INCOME = re.compile(
     r"(?:сколько (?:я |мы )?заработал[аи]?|(?:какой |покажи )?(?:мой )?(?:доход|заработок))"
     r"(?: за (?:эту |текущую |выбранную )?смену| (?:в|на) (?:этой|выбранной) смене| сегодня)?"
 )
-# STT can miss the first consonant of «подведи».
-SHIFT_SUMMARY = re.compile(r"(?:(?:подведи|отведи|покажи|скажи|расскажи) )?итоги (?:этой |текущей )?смены")
+# Include the observed STT variants of «подведи».
+SHIFT_SUMMARY = re.compile(r"(?:(?:подведи|подведя|отведи|покажи|скажи|расскажи) )?итоги (?:этой |текущей )?смены")
 
 
 def asks_shift_income(text):
@@ -111,7 +126,32 @@ def local_intent(text, state):
     phrase = normalize(text)
     stage = state["stage"]
     request = REQUEST_PREFIX.sub("", phrase)
+    prompt = state.get("trip_prompt")
+    if prompt and "?" not in text:
+        if request in {"нет", "отмена", "не отменяй", "продолжить поездку", "продолжаем поездку"}:
+            return {"action": "dismiss_trip_prompt"}
+        if prompt == "finish" and request in {"да", "подтверждаю", "да выполнил", "заказ выполнен"}:
+            return {"action": "confirm_finish"}
+        if prompt == "cancel":
+            if request in {"отказываюсь выполнить заказ", "ложный вызов", "сломалась машина", "неверный адрес"}:
+                return {"action": "cancel_trip", "order": state["order"], "text": request.capitalize()}
+            reason = re.fullmatch(r"\s*причина(?: отмены)?\s*[:,—-]?\s+(.+?)\s*", text, re.I)
+            if reason and phrase not in {"причина", "причина отмены"} and len(reason[1].strip()) <= 500:
+                return {"action": "cancel_trip", "order": state["order"], "text": reason[1]}
+            if request in {"да", "подтверждаю", "причина отмены"}:
+                return {"action": "request_cancel"}
     if "?" not in text:
+        if request in {
+            "я устал", "я устала", "устал", "устала", "хочу отдохнуть",
+            "хочу спать", "я хочу спать", "клонит в сон", "меня клонит в сон",
+            "чо то хочу спать", "чото хочу спать", "что то хочу спать",
+            "чо то спать", "что то спать",
+        }:
+            return {"action": "break_advice"}
+        if request in {"напомни об отдыхе позже", "отложи перерыв", "напомни о перерыве позже"}:
+            return {"action": "break_later"}
+        if request in {"отмени поездку", "отменить поездку", "отмени заказ", "отменить заказ"}:
+            return {"action": "request_cancel"}
         if request in {"пауза в смене", "поставь смену на паузу", "поставить смену на паузу"}:
             return {"action": "shift_pause"}
         if request in {"закончить смену", "закончи смену", "заканчиваем смену", "заканчиваю смену",
@@ -240,6 +280,12 @@ SPEECH_FIRST_FORMAT = {
 }
 
 
+GENERIC_UNAVAILABLE = re.compile(
+    r"\b(?:на этом этапе (?:эта )?команда недоступна|команда недоступна на этом этапе)\b"
+    r"|^\s*(?:эта )?команда недоступна[.!]?\s*$", re.I,
+)
+
+
 def first_phrase(output):
     field = re.match(r'^\s*\{\s*"tts_text"\s*:\s*', output)
     if not field:
@@ -256,8 +302,10 @@ def first_phrase(output):
             speech = json.loads(raw[:boundary.end()] + '"')
         except ValueError:
             return None
-    if isinstance(speech, str) and speech.strip():
-        return re.split(r'(?<=[.!?…])\s+', speech.strip(), maxsplit=1)[0]
+    if isinstance(speech, str) and (speech := spoken_text(speech)):
+        phrase = re.split(r'(?<=[.!?…])\s+', speech, maxsplit=1)[0]
+        if not GENERIC_UNAVAILABLE.search(phrase):
+            return phrase
 
 
 def log_model_usage(response, request_id, profile, ttft_ms=None, first_phrase_ms=None):
@@ -366,17 +414,42 @@ def prepare_recommendation(text, state, *, use_model, request_id, streaming=Fals
 
 def interpret(text, state, history, streaming, request_id):
     started = perf_counter()
+    phrase = normalize(text)
+    wellbeing_action = None
+    if re.fullmatch(r"(?:(?:у меня|мне) )?(?:(?:сердце|в груди) болит|болит (?:сердце|в груди)|боль в груди)(?: сейчас)?", phrase):
+        reply = "Если едешь, безопасно остановись. Вызови скорую и опиши симптомы."
+        wellbeing_action = "wellbeing_start"
+    elif PAIN_REPORT.fullmatch(phrase):
+        reply = "Если едешь, безопасно остановись. Когда началась боль?"
+        wellbeing_action = "wellbeing_start"
+    elif re.fullmatch(r"мне (?:что то )?(?:плохо|полоха|нехорошо)", phrase):
+        reply = "Если едешь, безопасно остановись. Что именно ты чувствуешь?"
+        wellbeing_action = "wellbeing_start"
+    elif state.get("wellbeing_pending") and phrase in {"мне лучше", "мне уже лучше", "мне уже нормально", "мне стало лучше", "все прошло", "уже прошло", "закончим про самочувствие"}:
+        reply = "Поняла."
+        wellbeing_action = "wellbeing_done"
+    elif re.fullmatch(r"(?:я )?(?:вчера|позавчера) (?:сильно )?устал[аи]?", phrase):
+        reply = "Как ты себя чувствуешь сейчас?"
+    elif phrase == "у меня":
+        reply = "Что случилось?"
+    else:
+        reply = None
+    if reply:
+        return ({"action": wellbeing_action} if wellbeing_action else None), {"text": reply, "tts_text": reply}
     cmd = local_intent(text, state)
     logger = logging.getLogger("voice.timing")
     logger.info("voice_phase request_id=%s phase=intent_local duration_ms=%d",
                 request_id, round((perf_counter() - started) * 1000))
     if cmd:
         logger.info("voice_route request_id=%s path=%s", request_id, cmd["action"])
+        if state.get("wellbeing_pending") and cmd["action"] == "recommend":
+            reply = "Сначала уточним самочувствие. Что именно ты чувствуешь?"
+            return None, {"text": reply, "tts_text": reply}
         if cmd["action"] == "recommend":
             cmd = yield from prepare_recommendation(text, state, use_model=True, request_id=request_id, streaming=streaming)
         return cmd, None
     phrase = normalize(text)
-    if "?" not in text and not re.search(
+    if "?" not in text and not FATIGUE_EVIDENCE.search(phrase) and not re.search(
         r"\b(?:что|как|где|куда|когда|сколько|какой|какие|почему|можно|можешь|давай|"
         r"найди|подбери|посоветуй|порекомендуй|покажи|скажи|объясни|предложи|поставь|ставь|"
         r"скинь|сбавь|прибавь|возьми|прими|пропусти|отмени|отправь|напиши|включи|выключи|"
@@ -392,7 +465,15 @@ def interpret(text, state, history, streaming, request_id):
     profile = prompt_profiles.select_profile(phrase, state)
     orders = order_book(state)
     model_input = text
-    if profile == prompt_profiles.CHAT_ONLY:
+    if state.get("wellbeing_pending"):
+        context, schemas, observations = {}, (), ()
+        instructions = (
+            prompt_profiles.SHORT_INSTRUCTIONS
+            + " Водитель только что сообщил, что ему плохо. Отвечай про самочувствие. "
+            "Если симптомы неясны, уточни их. Если он за рулём, предложи безопасно остановиться. "
+            "При признаках экстренной ситуации предложи вызвать скорую. Не ставь диагноз и не советуй заказы."
+        )
+    elif profile == prompt_profiles.CHAT_ONLY:
         context, instructions = {}, prompt_profiles.CHAT_INSTRUCTIONS
         schemas, observations = (), ()
         history = ()
@@ -434,6 +515,11 @@ def interpret(text, state, history, streaming, request_id):
         finally:
             logger.info("voice_phase request_id=%s phase=llm_turn duration_ms=%d",
                         request_id, round((perf_counter() - started) * 1000))
+        if cmd and cmd["action"] == "break_advice":
+            evidence = normalize(cmd.get("evidence") or "")
+            if not FATIGUE_EVIDENCE.search(evidence) or f" {evidence} " not in f" {phrase} ":
+                clarification = "Чем помочь?"
+                return None, {"text": clarification, "tts_text": clarification}
         if cmd and state["stage"] == "offer" and prompt_profiles.RELATIVE_BID.search(phrase):
             clarification = "Какую итоговую сумму предложить?"
             return None, {"text": clarification, "tts_text": clarification}
@@ -447,6 +533,9 @@ def interpret(text, state, history, streaming, request_id):
                 clarification = "Какой заказ подобрать?"
                 return None, {"text": clarification, "tts_text": clarification}
             cmd = yield from prepare_recommendation(phrase, state, use_model=False, request_id=request_id)
+        if cmd is None and reply and any(GENERIC_UNAVAILABLE.search(value) for value in reply.values()):
+            hint = next_step_reply(state)
+            reply = {"text": hint, "tts_text": hint}
         return cmd, reply
     except (APIError, OSError, ValueError, AssistantUnavailable) as exc:
         raise AssistantUnavailable() from exc
@@ -457,6 +546,14 @@ def full_instructions():
         "\nПонимай команды и вопросы водителя. Для явной команды вызови соответствующий инструмент. "
         "Для вопросов о том, как выполнить действие, или при отрицании отвечай словами. "
         "Если неизвестен адресат, сумма или действие, задай уточнение. "
+        "Вызови conversation_break_advice, только если из текущей реплики ясно, "
+        "что водитель сейчас устал, засыпает или хочет сделать перерыв. Понимай косвенные фразы, "
+        "например «Глаза сами закрываются» или «Уже тяжело сосредоточиться на дороге». "
+        "Передай дословную цитату из текущей реплики в evidence. Используй инструмент вместо текстового совета. "
+        "Пропускай общие вопросы, цитаты, рассказы о других людях и прошлую или отрицаемую усталость. "
+        "По незаконченной фразе, которая ещё не сообщает об усталости, задай короткий уточняющий вопрос. "
+        "Если водитель назвал другую причину остановки, например закончилось топливо или сломалась машина, "
+        "отвечай по этой причине. Прежняя тема усталости сама по себе не повод вызвать инструмент снова. "
         "Вызови conversation_end, если водитель явно хочет закончить диалог с помощницей, "
         "даже если говорит «Давай на этом закончим, дальше я сам». "
         "Просьбы закончить поездку, отключить автоотклики или отменить маршрут относятся к своим инструментам. "

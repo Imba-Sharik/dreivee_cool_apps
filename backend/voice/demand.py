@@ -41,7 +41,7 @@ def local_intent(phrase, state):
             weekday = previous.get("weekday")
         return {"action": "demand_plan", "weekday": weekday, "today": "сегодня" in phrase,
                 "hour": int(plan["hour"]) if plan["hour"] is not None else None}
-    if re.fullmatch(r"(?:отмени|отменить|сбрось) (?:этот )?маршрут(?: в район)?", phrase):
+    if re.fullmatch(r"(?:отмени|отменить|сбрось) (?:этот )?маршрут(?: в (?:район|зону))?", phrase):
         return {"action": "demand_cancel_route"}
     followup = re.fullmatch(rf"(?:а )?({PERIOD})", phrase)
     if followup and state.get("demand"):
@@ -53,6 +53,10 @@ def local_intent(phrase, state):
         return {"action": "demand_forecast", "period": 30 if (forecast[1] or "").startswith("через") else 0}
     if phrase in ("поехали туда", "поедем туда", "едем туда", "построй маршрут туда"):
         return {"action": "demand_depart"}
+    if state.get("replay", {}).get("shift_id"):
+        zone = re.fullmatch(r"(покажи|едем в|поехали в|поедем в) зону ([1-9][0-9]{0,8})(?: на карте)?", phrase)
+        if zone:
+            return {"action": "demand_show" if zone[1] == "покажи" else "demand_depart", "value": int(zone[2])}
     show = re.fullmatch(r"покажи(?: мне)?(?: на карте)? (?:район )?(.+?)(?: район)?(?: на карте)?", phrase)
     if show:
         for name in DISTRICTS:
@@ -140,7 +144,8 @@ def show_upcoming_event(state, sequence):
 def apply(state, cmd, context):
     previous = state.get("demand") or {}
     action = cmd["action"]
-    if action == "demand_cancel_route":
+    csv_shift = bool(state.get("replay", {}).get("shift_id"))
+    if action == "demand_cancel_route" and not csv_shift:
         if state["stage"] != "offer" or not context.get("district_drive") or previous.get("action") != "demand_depart":
             return "Сейчас нет маршрута в район."
         state["demand"] = {**previous, "sequence": previous["sequence"] + 1, "action": action}
@@ -151,20 +156,9 @@ def apply(state, cmd, context):
         return "Вы уже едете в район. Сначала завершите или отмените маршрут."
     if action == "demand_plan":
         return plan_earnings(state, cmd, previous.get("sequence", 0) + 1)
-    if state.get("replay", {}).get("shift_id"):
-        if action == "demand_events":
-            return "Для этого фрагмента нет подтверждённого расписания спроса после мероприятий."
-        if action == "demand_forecast":
-            if cmd.get("period"):
-                return "Для этого фрагмента нет данных для прогноза на полчаса."
-            counts, _ = shift_planning.visible_pickups(state, shift_planning.clock(state))
-            if counts:
-                zone, count = counts.most_common(1)[0]
-                return f"Сейчас: {zone}. Видимых заказов — {count}. Это текущая лента."
-            return "В текущей ленте нет заказов с известными зонами подачи."
-    if (action == "demand_depart" and not cmd.get("district") and previous.get("action") == "demand_plan"
-            and previous.get("district", "").startswith("Зона ")):
-        return "Для этой зоны в CSV нет координат маршрута."
+    if csv_shift:
+        from .zone_relocation import apply_demand
+        return apply_demand(state, cmd, context, previous.get("sequence", 0) + 1)
     if action == "demand_events":
         return show_upcoming_event(state, previous.get("sequence", 0) + 1)
     period = cmd.get("period", context.get("map_period", previous.get("period", 0)))

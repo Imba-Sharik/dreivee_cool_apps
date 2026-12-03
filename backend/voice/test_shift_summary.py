@@ -6,13 +6,68 @@ from django.test import TestCase, override_settings
 
 from .demo_api import run_demo
 from .demo_intent import local_intent
+from .demo_ride import initial_state
 from .shift_summary import archived_idle
 
 
 class ShiftSummaryTests(TestCase):
+    def test_break_reminder_threshold_snooze_and_resume_survive_reopening(self):
+        session = uuid4()
+        feed = f"/api/demo/feed/{session}/"
+        with patch("voice.demo_api.time.time", return_value=10000) as clock:
+            def snapshot():
+                return self.client.put(feed).json()["state"]
+
+            def command(action):
+                return self.client.post("/api/demo/command/", {
+                    "session": session, "revision": snapshot()["revision"], "request_id": str(uuid4()), "action": action,
+                }, content_type="application/json").json()["state"]
+
+            self.assertFalse(snapshot()["break_due"])
+            clock.return_value += 7199
+            self.assertFalse(snapshot()["break_due"])
+            clock.return_value += 1
+            self.assertTrue(snapshot()["break_due"])
+            self.assertFalse(command("break_later")["break_due"])
+            clock.return_value += 1799
+            self.assertFalse(snapshot()["break_due"])
+            clock.return_value += 1
+            self.assertTrue(snapshot()["break_due"])
+            self.assertEqual(command("shift_pause")["work_state"], "paused")
+            clock.return_value += 8000
+            self.assertFalse(snapshot()["break_due"])
+            self.assertFalse(command("smart_enable")["break_due"])
+            clock.return_value += 7200
+            self.assertTrue(snapshot()["break_due"])
+
+    def test_fatigue_report_during_pickup_preserves_the_order(self):
+        session = uuid4()
+        state = self.client.put(f"/api/demo/feed/{session}/").json()["state"]
+        for action in ("accept", "earnings_step"):
+            state = run_demo(dict(session=session, revision=state["revision"], request_id=uuid4()),
+                             {"action": action, "order": "market"})["state"]
+        result = run_demo(dict(session=session, revision=state["revision"], request_id=uuid4()), transcript="Я устал")
+        self.assertEqual(result["answer"], "Лучше остановиться в безопасном месте и сделать перерыв.")
+        self.assertEqual(result["state"]["stage"], "pickup")
+        self.assertFalse(result["state"]["break_due"])
+        self.assertNotIn("work_state", result["state"])
+
+    def test_sleepiness_in_chat_schedules_the_break_card(self):
+        self.assertIsNone(local_intent("чото спать", initial_state()))
+        for phrase in ("чо то хочу спать", "Меня клонит в сон"):
+            with self.subTest(phrase=phrase):
+                session = uuid4()
+                state = self.client.put(f"/api/demo/feed/{session}/").json()["state"]
+                result = run_demo(dict(session=session, revision=state["revision"], request_id=uuid4()),
+                                  transcript=phrase)
+                self.assertEqual(result["answer"], "Лучше остановиться в безопасном месте и сделать перерыв.")
+                self.assertTrue(result["state"]["break_due"])
+                self.assertFalse(result["state"].get("work_state"))
+
     def test_transcription_variant_still_requests_the_summary(self):
-        self.assertEqual(local_intent("Отведи итоги смены.", {"stage": "offer"}),
-                         {"action": "shift_summary"})
+        for phrase in ("Отведи итоги смены.", "Подведя итоги смены"):
+            with self.subTest(phrase=phrase):
+                self.assertEqual(local_intent(phrase, {"stage": "offer"}), {"action": "shift_summary"})
 
     def test_demo_summary_counts_completed_trips_and_only_time_without_an_active_order(self):
         session = uuid4()

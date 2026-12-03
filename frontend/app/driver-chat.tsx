@@ -5,6 +5,7 @@ import { ArrowLeft, Mic, MicOff, SendHorizontal, X } from "lucide-react";
 import { answerVoiceTranscript } from "@/shared/api/generated/clients/answerVoiceTranscript";
 import { streamAnswer, VoiceConnectionLost } from "./stream-answer";
 import type { VoiceTiming } from "./voice-timing";
+import type { useReplySpeech } from "./use-reply-speech";
 import { arrivalCommand, type Ride } from "./demo-order";
 import { AssistantAvatar, type AvatarState } from "./assistant-avatar";
 
@@ -13,6 +14,7 @@ type Turn = {
   sentAt: number;
   notice?: string;
   failed?: boolean;
+  speechOverlap?: boolean;
   reply?: string;
   speech?: string;
   clipUrl?: string;
@@ -32,7 +34,7 @@ function ChatMessage({ driver = false, text, time }: { driver?: boolean; text: s
 }
 
 export function useConversation(ride: Ride, apiOrigin: string, session: { current: number },
-  active: boolean, play: (text: string, remainder?: Promise<string>, timing?: VoiceTiming, clipUrl?: string) => void,
+  active: boolean, play: ReturnType<typeof useReplySpeech>["play"],
   stop: () => void, waitingCue: (timing?: VoiceTiming) => (() => void) | undefined,
   endConversation: (timing?: VoiceTiming) => Promise<void>,
   setSmartStatus: (enabled: boolean, state?: { work_state?: Ride["workState"]; stage: Ride["stage"] }, answer?: string) => void) {
@@ -40,7 +42,7 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
   const pending = useRef(false);
   const voiceRequest = useRef<AbortController | null>(null);
   useEffect(() => () => voiceRequest.current?.abort(), []);
-  async function send(text: string, capturedContext = ride.context(), timing?: VoiceTiming) {
+  async function send(text: string, capturedContext = ride.context(), timing?: VoiceTiming, speechOverlap = false) {
     const question = text.trim();
     if (!question || pending.current) return timing?.finish("cancelled");
     pending.current = true;
@@ -48,15 +50,16 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
     const controller = active ? new AbortController() : null;
     if (controller) voiceRequest.current = controller;
     const sentAt = Date.now();
-    const history = turns.filter(turn => turn.question && turn.reply && !turn.failed).slice(-50).flatMap(turn => [
+    const history = turns.filter(turn => turn.question && turn.reply && !turn.failed && !turn.speechOverlap).slice(-50).flatMap(turn => [
       { role: "user" as const, content: turn.question },
       { role: "assistant" as const, content: turn.reply! },
     ]);
-    setTurns(previous => [...previous, { question, sentAt }]);
+    setTurns(previous => [...previous, { question, sentAt, speechOverlap }]);
     let reply = "Не удалось получить ответ помощника. Попробуйте ещё раз.";
     let speech: string | undefined;
     let clipUrl: string | undefined;
     let shouldEnd = false;
+    let noticeDeadline: number | undefined;
     let prefix = "";
     let finishSpeech: ((text: string) => void) | undefined;
     let cancelCue: (() => void) | undefined;
@@ -65,7 +68,8 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
       const demo = await capturedContext;
       if (controller && !voiceActive()) controller.abort();
       controller?.signal.throwIfAborted();
-      const payload = { transcript: question, demo: timing ? { ...demo, request_id: timing.requestId } : demo, history };
+      const payload = { transcript: question, demo: { ...demo, ...(timing && { request_id: timing.requestId }),
+        ...(speechOverlap && { speech_overlap: true }) }, history };
       const requestConfig = { baseURL: apiOrigin, withCredentials: true };
       const result = voiceActive() ? await streamAnswer(apiOrigin, payload, phrase => {
         if (!voiceActive() || prefix || !phrase) return;
@@ -87,6 +91,7 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
         setSmartStatus(result.smart_enabled, result.state, result.answer);
       }
       if (result.log_details) timing?.log.details(result.log_details);
+      noticeDeadline = result.log_details?.notice_expires_at_ms;
       if (result.status === "ok" && result.answer.trim()) {
         reply = result.answer;
         speech = result.tts_text?.trim() || reply;
@@ -118,7 +123,27 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
     finishSpeech?.(matches ? speech!.slice(prefix.length).trim() : "");
     if (voiceActive()) {
       if (prefix && !matches) stop();
-      if (speech && (!prefix || !matches)) play(speech, undefined, timing, clipUrl);
+      if (speech && (!prefix || !matches)) {
+        if (noticeDeadline === undefined) {
+          void play(speech, undefined, timing, clipUrl);
+        } else {
+          const deadline = noticeDeadline;
+          let expired = Date.now() >= deadline;
+          if (!expired) {
+            await play(speech, undefined, timing, clipUrl, undefined, timing?.log, async () => {
+              expired = Date.now() >= deadline;
+              return voiceActive() && !expired;
+            });
+          }
+          if (expired && voiceActive()) {
+            const message = "Время отклика на уведомление истекло.";
+            setTurns(previous => previous.map(turn => turn.sentAt === sentAt
+              ? { ...turn, reply: message, speech: message, clipUrl: undefined } : turn));
+            timing?.log.details({ action: "info" });
+            void play(message, undefined, timing);
+          }
+        }
+      }
     }
     if (!voiceActive() || !speech) timing?.finish(voiceActive() ? "answer_error" : "cancelled");
   }
@@ -127,13 +152,13 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
     setTurns(previous => [...previous, { question: "", sentAt: now, reply: text, speech, clipUrl, repliedAt: now }]);
   }
   return { turns, send, announce, cancelVoice: () => voiceRequest.current?.abort(),
-    stage: ride.stage, notified: ride.notified, draftMessage: ride.draft };
+    stage: ride.stage, tripPrompt: ride.tripPrompt, notified: ride.notified, draftMessage: ride.draft };
 }
 
 export type VoiceView = "voice" | "transcript" | "chat";
 
 type Conversation = ReturnType<typeof useConversation>;
-type DriverChatProps = Pick<Conversation, "turns" | "send" | "stage" | "notified" | "draftMessage"> & {
+type DriverChatProps = Pick<Conversation, "turns" | "send" | "stage" | "tripPrompt" | "notified" | "draftMessage"> & {
   play: (text: string, clipUrl?: string) => void;
   backToOrders: () => void;
   avatarState: AvatarState;
@@ -152,15 +177,18 @@ type DriverChatProps = Pick<Conversation, "turns" | "send" | "stage" | "notified
   earningsControl: ReactNode;
 };
 
-export function DriverChat({ turns, send, play, stage, notified, draftMessage, backToOrders, avatarState,
+export function DriverChat({ turns, send, play, stage, tripPrompt, notified, draftMessage, backToOrders, avatarState,
   view, changeView, muted, toggleMic, connected, manual,
   finishPhrase, transcribing, recordingError, speaking, voiceStatus, speechError, earningsControl }: DriverChatProps) {
   const showChat = view !== "voice";
   const active = view !== "chat";
-  const suggestions = draftMessage?.text ? ["Отправь", "Отмена"] :
+  const suggestions = tripPrompt === "finish" ? ["Да", "Нет"] :
+    tripPrompt === "cancel" ? ["Отказываюсь выполнить заказ", "Ложный вызов", "Сломалась машина", "Неверный адрес", "Отмена"] :
+    draftMessage?.text ? ["Отправь", "Отмена"] :
     stage === "completed" ? ["Пять звёзд", "Пропусти оценку"] :
     stage === "trip" ? ["Куда ехать?", "Заверши поездку"] :
-    stage === "pickup" || stage === "waiting" ? (notified ? [pickupQuestion] : [pickupQuestion, arrivalCommand]) : betweenOrders;
+    stage === "pickup" ? ["Я на месте", pickupQuestion, ...(notified ? [] : [arrivalCommand]), "Отмени поездку"] :
+    stage === "waiting" ? ["Начни поездку", ...(notified ? [] : [arrivalCommand]), "Отмени поездку"] : betweenOrders;
   const [draft, setDraft] = useState("");
   const history = useRef<HTMLDivElement>(null);
   const orbSlot = useRef<HTMLSpanElement>(null);

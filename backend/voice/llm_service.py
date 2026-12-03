@@ -8,6 +8,7 @@ from threading import Lock
 import httpx
 from asgiref.sync import sync_to_async
 from openai import APIError, OpenAI
+from .synthesis import spoken_text
 
 from .ai_budget import hooks
 
@@ -104,4 +105,8 @@ def parse_reply(output_text):
         raise AssistantUnavailable("OpenAI returned unexpected reply fields.")
     if any(not isinstance(value, str) or not value.strip() for value in reply.values()):
         raise AssistantUnavailable("OpenAI returned an empty or invalid reply field.")
-    return {field: reply[field].strip() for field in REPLY_FIELDS}
+    text = spoken_text(reply["text"])
+    speech = spoken_text(reply["tts_text"])
+    if not text:
+        raise AssistantUnavailable("OpenAI returned an empty reply.")
+    return {"text": text, "tts_text": speech or text}

@@ -46,7 +46,7 @@ function MovingCar({ coordinates, startedAt, duration, leg = "trip" }: {
   </MapRoute>;
 }
 
-function RideCamera({ coordinates, accountForFeed }: { coordinates: RidePoint[]; accountForFeed: boolean }) {
+function RideCamera({ coordinates, accountForFeed, embedded }: { coordinates: RidePoint[]; accountForFeed: boolean; embedded: boolean }) {
   const { map } = useMap();
   useEffect(() => {
     if (!map) return;
@@ -63,7 +63,8 @@ function RideCamera({ coordinates, accountForFeed }: { coordinates: RidePoint[];
         [[Math.min(west, lng), Math.min(south, lat)], [Math.max(east, lng), Math.max(north, lat)]],
         [coordinates[0], coordinates[0]]);
       map.fitBounds(bounds, { duration: 0, maxZoom: 16, padding: {
-        top: Math.min(52 + overlap, height * 0.76), bottom: Math.min(48, height * 0.19),
+        top: embedded ? Math.min(144, height * 0.42) : Math.min(52 + overlap, height * 0.76),
+        bottom: Math.min(48, height * 0.19),
         left: Math.min(44, width * 0.2), right: Math.min(116, width * 0.36),
       } });
     };
@@ -72,24 +73,24 @@ function RideCamera({ coordinates, accountForFeed }: { coordinates: RidePoint[];
     const observer = feed ? new ResizeObserver(frame) : null;
     if (feed) observer?.observe(feed);
     return () => { observer?.disconnect(); map.off("resize", frame); };
-  }, [map, coordinates, accountForFeed]);
+  }, [map, coordinates, accountForFeed, embedded]);
   return null;
 }
 
-export function RideMap({ ride, preview, embedded = false }: { ride: Ride; preview?: Ride["order"]; embedded?: boolean }) {
-  const { stage } = ride;
+export function RideMap({ ride, preview, origin, embedded = false }: { ride: Ride; preview?: Ride["order"]; origin: RidePoint; embedded?: boolean }) {
+  const stage = preview ? "offer" : ride.stage;
   const order = preview ?? ride.order;
   const legs = orderRoute(order.id, ride.replay?.shift_id === 0);
   const pickup = legs.trip[0];
   const dropoff = legs.trip[legs.trip.length - 1];
   const journey = stage === "trip" || stage === "completed";
-  const approach = useMemo(() => routeFrom(ride.position, legs.pickup), [ride.position, legs]);
+  const approach = useMemo(() => routeFrom(origin, legs.pickup), [origin, legs]);
   const pickupPath = stage === "pickup" && ride.pickupPath ? ride.pickupPath : approach;
   const coordinates = journey ? legs.trip : pickupPath;
   const offers = stage === "offer";
   const moving = stage === "pickup" || stage === "trip";
-  const stationaryCar = offers ? ride.position : journey ? dropoff : pickup;
-  const drive = offers ? ride.drive : null;
+  const stationaryCar = offers ? origin : journey ? dropoff : pickup;
+  const drive = offers && !preview ? ride.drive : null;
   const hasRoute = !offers || Boolean(preview);
   const includeApproach = offers || stage === "pickup";
   const framePoints = useMemo(() => {
@@ -101,7 +102,7 @@ export function RideMap({ ride, preview, embedded = false }: { ride: Ride; previ
   return <div className="order-map ride-live-map" data-ride-route={hasRoute || drive ? true : undefined} role="group" aria-label={offers ? "Карта заказов Якутска" : "Карта маршрута"}>
     <Map theme="light" center={driverStart} zoom={14} attributionControl={false} scrollZoom={false} dragRotate={false}
       touchPitch={false} maxPitch={0} interactive={stage !== "completed"}>
-      <RideCamera coordinates={framePoints} accountForFeed={!embedded && Boolean(preview || (ride.replay?.shift_id && offers && !drive))} />
+      <RideCamera coordinates={framePoints} embedded={embedded} accountForFeed={!embedded && Boolean(preview || (ride.replay?.shift_id && offers && !drive))} />
       {drive && districtTarget ? <>
         <MovingCar coordinates={drive.coordinates} startedAt={drive.startedAt} duration={travelDuration} />
         <MapMarker longitude={districtTarget[0]} latitude={districtTarget[1]} anchor="bottom">
@@ -118,7 +119,7 @@ export function RideMap({ ride, preview, embedded = false }: { ride: Ride; previ
           distance={order.tripKm ? `${new Intl.NumberFormat("ru-RU").format(order.tripKm)} км` : undefined} destination />
       </>}
       {moving ? <MovingCar key={stage + order.id} coordinates={coordinates} startedAt={ride.legStartedAt}
-        duration={stage === "pickup" ? 16000 : 26000} leg={stage === "pickup" ? "pickup" : "trip"} /> : <>
+        duration={stage === "pickup" ? order.minutes * 60_000 : 26000} leg={stage === "pickup" ? "pickup" : "trip"} /> : <>
         {stage === "completed" && <MapRoute coordinates={coordinates} width={4} color={rideRouteColors.trip} interactive={false} />}
         <MapMarker longitude={stationaryCar[0]} latitude={stationaryCar[1]} offset={offers ? undefined : [-27, 0]}>
           <MarkerContent><CarMarker /></MarkerContent>

@@ -1,9 +1,10 @@
 // Driving geometry from OSRM / OpenStreetMap, stored locally for the simulator.
 import demoGeography from "./shift/data/yakutsk-demo-routes.json" with { type: "json" };
 import districts from "./shift/data/yakutsk-districts.json" with { type: "json" };
+import { roadPath } from "./road-network.ts";
 
 export type RidePoint = [longitude: number, latitude: number];
-type Legs = { pickup: RidePoint[]; trip: RidePoint[] };
+type Legs = { pickup: RidePoint[]; trip: RidePoint[]; addresses?: [RidePoint, RidePoint] };
 export const rideRouteColors = { pickup: "#298fda", trip: "#79c522" };
 
 export const rideRoutes: Record<"market" | "theatre", Legs> = {
@@ -83,7 +84,7 @@ export const rideRoutes: Record<"market" | "theatre", Legs> = {
 
 export const driverStart = rideRoutes.market.pickup[0];
 
-export const routeDestinations = [
+const routeDestinations = [
   ...Object.entries(districts).map(([name, district]) => ({ name, point: district.anchor as RidePoint })),
   ...Object.values(demoGeography.places).map(place => ({ name: place.name, point: place.point as RidePoint })),
   { name: "Площадь Ленина", point: rideRoutes.market.trip.at(-1)! },
@@ -99,8 +100,24 @@ export function findRouteDestination(text: string, byZone = false): RouteDestina
     if (zone && Number.isSafeInteger(zone)) return { name: `Зона ${zone}`, zone };
     return;
   }
-  const name = normalize(text).replace(/^площади /u, "площадь ").replace(/^сайсар(?:ах)?$/u, "сайсары");
-  return routeDestinations.find(place => normalize(place.name) === name);
+  const name = normalize(text)
+    .replace(/^(?:г )?якутск\s+/u, "")
+    .replace(/^площади /u, "площадь ")
+    .replace(/^сайсар(?:ах)?$/u, "сайсары");
+  const exact = routeDestinations.find(place => normalize(place.name) === name);
+  if (exact) return exact;
+  const address = name.replace(/^(?:проспект|просп|пр|улица|ул)\s+/u, "").replace(/\s+(?:дом|д)\s+/u, " ");
+  if (address === "ленина 5 2") {
+    const museum = demoGeography.places.yaroslavsky;
+    return { name: "Проспект Ленина, 5/2", point: museum.point as RidePoint };
+  }
+  if (name.length < 4 || /\d/u.test(name)) return;
+  const words = name.split(" ");
+  const matches = routeDestinations.filter(place => {
+    const placeWords = normalize(place.name).split(" ");
+    return words.every(word => placeWords.includes(word));
+  });
+  if (matches.length === 1) return matches[0];
 }
 
 function spokenZone(value: string) {
@@ -114,8 +131,7 @@ function spokenZone(value: string) {
 }
 
 export function isOrderOnTheWay(origin: RidePoint, destination: RidePoint, order: Legs) {
-  const pickup = order.trip[0];
-  const dropoff = order.trip.at(-1)!;
+  const [pickup, dropoff] = order.addresses ?? [order.trip[0], order.trip.at(-1)!];
   // Same local distance approximation and detour limit as backend voice/work_area.py.
   const distance = (a: RidePoint, b: RidePoint) => Math.hypot((a[0] - b[0]) * 52.2, (a[1] - b[1]) * 111.2);
   const direct = distance(origin, destination);
@@ -132,14 +148,15 @@ function earlierPickup(legs: Legs): Legs {
 
 const replayRoutes = [rideRoutes.market, rideRoutes.theatre, earlierPickup(rideRoutes.market), earlierPickup(rideRoutes.theatre)];
 const places: Record<string, { point: number[] }> = demoGeography.places;
-const demoLegs = demoGeography.routes.map(([from, to]) => {
-  const pickup = places[from].point as RidePoint;
-  const dropoff = places[to].point as RidePoint;
+function demoRoute(from: string, to: string): Legs {
   return {
-    forward: { pickup: [driverStart, pickup], trip: [pickup, dropoff] },
-    reverse: { pickup: [driverStart, dropoff], trip: [dropoff, pickup] },
+    pickup: roadPath("start", from), trip: roadPath(from, to),
+    addresses: [places[from].point as RidePoint, places[to].point as RidePoint],
   };
-});
+}
+const demoLegs = demoGeography.routes.map(([from, to]) => ({
+  forward: demoRoute(from, to), reverse: demoRoute(to, from),
+}));
 
 export function orderRoute(id: string, homeDemo = false): Legs {
   if (id === "market" || id === "theatre") return rideRoutes[id];

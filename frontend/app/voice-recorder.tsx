@@ -13,6 +13,8 @@ import { DriverIncome } from "./driver-income";
 import { useReplySpeech } from "./use-reply-speech";
 import { useVoiceInput } from "./use-voice-input";
 import { useWakePhrase } from "./use-wake-phrase";
+import { addressedCommand } from "./cabin-noise";
+import { checkRecording, DriverVoiceSetting, driverVoiceKey } from "./driver-voice";
 import { startVoiceTiming } from "./voice-timing";
 import type { VoiceTiming } from "./voice-timing";
 import { endsConversation, farewell, farewellClip, waitForFarewell } from "./conversation-end";
@@ -63,7 +65,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
   const [muted, setMuted] = useState(false);
   const [error, setError] = useState("");
   const [manualVoice, setManualVoice] = useState(false);
-  const checkingVoice = useRef(false);
+  const readinessInFlight = useRef(false);
   const expandOnStart = useRef(false);
   const manualVoiceFailed = useRef(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
@@ -75,6 +77,31 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
   const [introduced, setIntroduced] = useState(false);
   const [choosingMode, setChoosingMode] = useState(false);
   const [voiceAdvice, setVoiceAdvice] = useState(false);
+  const [noisyCabin, setNoisyCabin] = useState(false);
+  const [driverVoice, setDriverVoice] = useState<string | null>(null);
+  const [enrollingVoice, setEnrollingVoice] = useState(false);
+  const [checkingVoice, setCheckingVoice] = useState(false);
+  const [preparingRelocation, setPreparingRelocation] = useState(false);
+  const [speakerHint, setSpeakerHint] = useState("");
+  const voiceCheck = useRef<AbortController | null>(null);
+  useEffect(() => {
+    try { setNoisyCabin(localStorage.getItem("drive-noisy-cabin") === "1"); } catch { /* Storage may be disabled. */ }
+    try { setDriverVoice(localStorage.getItem(driverVoiceKey)); } catch { /* Storage may be disabled. */ }
+    const syncProfile = (event: StorageEvent) => {
+      if (event.key !== null && event.key !== driverVoiceKey) return;
+      session.current++;
+      voiceCheck.current?.abort();
+      setSpeakerHint("");
+      setDriverVoice(event.newValue);
+    };
+    window.addEventListener("storage", syncProfile);
+    return () => { window.removeEventListener("storage", syncProfile); voiceCheck.current?.abort(); };
+  }, []);
+  const microphoneCommand = useEffectEvent((text: string, verified: boolean) => {
+    if (manualVoice) return text;
+    if (driverVoice) return verified ? addressedCommand(text) ?? text : undefined;
+    return noisyCabin ? addressedCommand(text) : text;
+  });
   const adviceReply = useRef<string | null>(null);
   const [shiftChoice, setShiftChoice] = useState<"queued" | "asking" | null>(null);
   const [free, setFree] = useState(startFree && !replaySession?.state.work_state);
@@ -90,7 +117,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     const timer = window.setTimeout(() => setStatusToast(""), 2600);
     return () => window.clearTimeout(timer);
   }, [statusToast]);
-  const ride = useDemoRide(apiOrigin, replaySession, { smartEnabled: free, showFeed: driverTab === 0 && filter !== "Курьер", enRouteDestination });
+  const ride = useDemoRide(apiOrigin, replaySession, { smartEnabled: free, showFeed: driverTab === 0 && filter !== "Курьер", enRouteDestination, setEnRouteDestination });
   useEffect(() => {
     const replay = replaySession?.state.replay;
     startDemoLog(replay && replaySession ? { ...replay, session: replaySession.session } : undefined, ride.sessionId);
@@ -117,20 +144,24 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     retry: false, networkMode: "always",
   });
   const active = view !== "chat";
-  const { speaking, speechError, prepare, play, stop, waitingCue, audioContext } =
+  const { speaking, mobilePlayback, speechError, prepare, play, stop, waitingCue, audioContext } =
     useReplySpeech(apiOrigin, workspace, ride.isRecommendationCurrent);
   const conversation = useConversation(ride, apiOrigin, session, active, play, stop, waitingCue, finishVoiceConversation, setSmartStatus);
-  const listening = active && !muted && !endingConversation;
+  const listening = active && !muted && !endingConversation && !enrollingVoice;
   useEffect(() => {
     if (listening && !manualVoice) void fetch(apiOrigin + "/api/voice/warmup/", { method: "POST" }).catch(() => {});
   }, [apiOrigin, listening, manualVoice]);
   const [waitingForEarly, setWaitingForEarly] = useState(false);
   const transcribing = isPending || waitingForEarly;
-  const processing = transcribing || endingConversation ||
+  const processing = checkingVoice || transcribing || endingConversation ||
     conversation.turns.some(turn => turn.reply === undefined);
   const mode = ride.earnings;
-  const showDriverWorkspace = !assistantOpen && ride.stage === "offer";
-  const showDriverChrome = showDriverWorkspace && !ride.showDemand;
+  const showDriverWorkspace = !assistantOpen && (ride.stage === "offer" || ride.stage === "completed");
+  const districtDriveOpen = showDriverWorkspace && !ride.showDemand && Boolean(ride.drive);
+  const showDriverChrome = showDriverWorkspace && !ride.showDemand && !ride.drive;
+  useEffect(() => {
+    if (ride.onRide) setDriverTab(0);
+  }, [ride.onRide]);
   function setSmartStatus(enabled: boolean,
     state?: { work_state?: Ride["workState"]; stage: Ride["stage"] }, answer?: string) {
     const workState = state?.work_state;
@@ -147,12 +178,14 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
       setShiftChoice(null);
     }
   }
-  async function toggleDriverStatus() {
+  async function changeWorkStatus(action: "smart_enable" | "smart_disable" | "shift_pause" | "break_later") {
     setStatusPending(true);
     try {
-      const result = await ride.command({ action: free ? "smart_disable" : "smart_enable" });
+      const result = await ride.command({ action });
       if (result?.smart_enabled !== undefined) {
         setSmartStatus(result.smart_enabled, result.state, result.answer);
+      } else if (result?.answer) {
+        setStatusToast(result.answer);
       }
     } finally {
       setStatusPending(false);
@@ -216,7 +249,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
   });
   useEffect(() => {
     if (!canAdvance || stepBlocked) return;
-    const delay = ride.error ? 5000 : resolvingReplayOffer ? 900 : mode?.offer ? 2200 : 650;
+    const delay = ride.error ? 5000 : mode?.offer ? 2400 : 650;
     const timer = window.setTimeout(() => void runStep(), delay);
     return () => window.clearTimeout(timer);
   }, [canAdvance, offeredOnWay, stepBlocked, retry, mode?.offer?.order, mode?.offer?.price, resolvingReplayOffer, ride.error]);
@@ -285,7 +318,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
         awaitingRouteDestination.current = true;
         reply = byZone
           ? { text: destinationName ? "Не поняла номер зоны. Повторите его." : "В какую зону вы едете? Назовите её номер." }
-          : destinationName ? modeReplies.route_unknown : modeReplies.route_destination;
+          : destinationName ? { text: "Не нашла это место. Уточните адрес или назовите район." } : modeReplies.route_destination;
       }
       conversation.announce(reply.text, reply.text, reply.url);
       timing?.answerReady();
@@ -296,16 +329,27 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     adviceReply.current = null;
     return conversation.send(text, claim ? context.then(value => ({ ...value, advice_claim: claim })) : context, timing);
   }
-  const input = useVoiceInput(listening, processing || speaking, workspace, async (audio, speechEnd, source, recordingId, capture, early) => {
+  const input = useVoiceInput(listening && !mobilePlayback, processing || speaking || preparingRelocation, workspace, async (audio, speechEnd, source, recordingId, capture, early) => {
     if (transcription.current) return;
     const controller = new AbortController();
     transcription.current = controller;
     if (manualVoice) setMuted(true);
     const id = session.current;
     const context = ride.context();
-    async function dispatch(transcript: string, timing: VoiceTiming) {
+    async function dispatch(text: string, timing: VoiceTiming, verified = false, overlap = false) {
       if (id !== session.current) return timing.finish("cancelled");
+      const transcript = microphoneCommand(text, verified);
+      if (!transcript) {
+        input.listenAgain();
+        return timing.finish("cancelled");
+      }
       timing.log.command(transcript);
+      if (overlap) {
+        const claim = adviceReply.current;
+        const captured = context.then(value => ({ ...value, ...(claim ? { advice_claim: claim } : {}) }));
+        void conversation.send(transcript, captured, timing, true);
+        return;
+      }
       const choice = transcript.toLowerCase().replace(/[.!?,]+$/u, "").trim();
       if (shiftChoice === "asking") {
         if (/^(?:пауза|перерыв|давай паузу|пауза в смене)$/u.test(choice)) {
@@ -334,6 +378,39 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
       }
       await finishVoiceConversation(timing);
     }
+    if (driverVoice && !manualVoice) {
+      const turnSignal = controller.signal;
+      const speakerController = new AbortController();
+      voiceCheck.current?.abort();
+      voiceCheck.current = speakerController;
+      setSpeakerHint("");
+      setCheckingVoice(true);
+      const timing = startVoiceTiming(apiOrigin, speechEnd, source);
+      try {
+        const result = await checkRecording(apiOrigin, audio, driverVoice, AbortSignal.any([speakerController.signal, AbortSignal.timeout(20000)]));
+        if (speakerController.signal.aborted || session.current !== id) return timing.finish("cancelled");
+        if (result.decision === "matched" && result.transcript) {
+          timing.recognized(result.stt_latency_ms ?? 0);
+          void dispatch(result.transcript, timing, true, result.speech_overlap);
+        } else if (result.speech_overlap) {
+          const prompt = "Слышу несколько голосов. Повторите команду, пожалуйста.";
+          setSpeakerHint(prompt);
+          conversation.announce(prompt);
+          await play(prompt, undefined, timing);
+        } else {
+          setSpeakerHint(result.decision === "invalid_profile" ? "Запишите профиль заново в настройках." :
+            result.decision === "short" ? "Повторите команду целиком" : "Голос не подтверждён");
+          timing.finish("cancelled");
+        }
+      } catch {
+        if (!speakerController.signal.aborted && session.current === id) setSpeakerHint("Не удалось проверить голос. Повторите команду.");
+        timing.finish("stt_error");
+      } finally {
+        if (voiceCheck.current === speakerController) { voiceCheck.current = null; setCheckingVoice(false); }
+        if (transcription.current?.signal === turnSignal) transcription.current = null;
+      }
+      return;
+    }
     if (early) {
       setWaitingForEarly(true);
       const result = await early;
@@ -344,10 +421,11 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
       }
       if (result) {
         transcription.current = null;
+        if (uploadError) reset();
         const timing = startVoiceTiming(apiOrigin, speechEnd, source, result.upload, recordingId,
           { ...capture, prepareStarted: result.prepareStarted, bytes: result.bytes, kind: "early" });
         timing.recognized(result.reply.stt_latency_ms, result.received);
-        void dispatch(result.reply.transcript, timing);
+        void dispatch(result.reply.transcript, timing, false, result.reply.speech_overlap);
         return;
       }
     }
@@ -356,14 +434,19 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     void mutateAsync({ audio, signal: controller.signal, recordingId, source }).then(result => {
       if (controller.signal.aborted) return timing.finish("cancelled");
       timing.recognized(result.stt_latency_ms);
-      void dispatch(result.transcript, timing);
+      void dispatch(result.transcript, timing, false, result.speech_overlap);
     }, cause => {
       if (controller.signal.aborted) return timing.finish("cancelled");
       const status = isAxiosError(cause) ? cause.response?.status : undefined;
       timing.sttFailed(typeof status === "number" ? status : undefined);
       if (id !== session.current) return;
-      if (manualVoice) manualVoiceFailed.current = true;
-      setMuted(true);
+      if (manualVoice || status !== undefined) {
+        if (manualVoice) manualVoiceFailed.current = true;
+        setMuted(true);
+      } else {
+        setSpeakerHint("Не удалось распознать речь. Повторите команду.");
+        input.listenAgain();
+      }
     }).finally(() => {
       if (transcription.current === controller) transcription.current = null;
     });
@@ -372,7 +455,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     setMuted(true);
   }, (audio, signal, recordingId) => transcribeVoice({ audio }, { baseURL: apiOrigin, signal,
     headers: { "X-Voice-Recording": recordingId, "X-Voice-Source": "early" } }),
-  audioContext, manualVoice);
+  audioContext, manualVoice, noisyCabin, !manualVoice && Boolean(driverVoice));
   const sayModePrompt = useEffectEvent((prompt: "intro" | "shift_question") => {
     const clip = modeReplies[prompt];
     if (prompt === "intro") {
@@ -403,7 +486,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     if (ride.stage !== "offer" && ride.stage !== "completed") setShiftChoice(null);
   }, [ride.stage]);
   useEffect(() => {
-    if (!active || speaking || processing || !announcements.length) return;
+    if (!active || enrollingVoice || speaking || processing || !announcements.length) return;
     const timer = window.setInterval(() => {
       if (input.capturingSpeech.current || document.hidden) return;
       window.clearInterval(timer);
@@ -411,8 +494,36 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
       setAnnouncements(previous => previous.slice(1));
     }, 120);
     return () => window.clearInterval(timer);
-  }, [active, speaking, processing, announcements, input.capturingSpeech]);
+  }, [active, enrollingVoice, speaking, processing, announcements, input.capturingSpeech]);
   const proactivePending = useRef(false);
+  const spokenRelocation = useRef<Ride["relocation"]>(null);
+  const canReadRelocation = useEffectEvent((advice: Ride["relocation"]) => Boolean((voiceAdvice || listening) && ride.relocation === advice &&
+    !driverDrawerOpen && !processing && !speaking && !shiftChoice && !choosingMode && !input.capturingSpeech.current &&
+    !document.hidden && !workspace.current?.querySelector('[role="dialog"]') &&
+    workspace.current?.querySelector('[aria-label="Совет Драйви после высадки"]')?.getClientRects().length));
+  const readRelocation = useEffectEvent(async () => {
+    const advice = ride.relocation;
+    if (!advice || proactivePending.current || spokenRelocation.current === advice || !canReadRelocation(advice)) return;
+    spokenRelocation.current = advice;
+    conversation.announce(advice.detail, advice.speech);
+    proactivePending.current = true;
+    setPreparingRelocation(true);
+    try {
+      await play(advice.speech, undefined, undefined, undefined, 8000, undefined,
+        async () => canReadRelocation(advice));
+    } finally {
+      setPreparingRelocation(false);
+      proactivePending.current = false;
+    }
+  });
+  useEffect(() => {
+    if (!ride.relocation || (!voiceAdvice && !listening)) return;
+    const timer = window.setInterval(() => {
+      if (spokenRelocation.current === ride.relocation) window.clearInterval(timer);
+      else void readRelocation();
+    }, 350);
+    return () => window.clearInterval(timer);
+  }, [ride.relocation, voiceAdvice, listening]);
   const betweenConversations = voiceAdvice && !active && !assistantOpen && !driverDrawerOpen && !processing &&
     !choosingMode && !shiftChoice && !statusPending && !ride.workState &&
     !mode?.enabled && !mode?.configuring && !mode?.offer && ride.stage === "offer" &&
@@ -421,7 +532,8 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
   const stillQuiet = useEffectEvent(() => canSuggest && !document.hidden);
   const canAwaitReply = useEffectEvent(() => betweenConversations && !document.hidden);
   const suggestOrder = useEffectEvent(async () => {
-    if (proactivePending.current || !stillQuiet()) return;
+    if (proactivePending.current || !stillQuiet() ||
+        (ride.relocation && spokenRelocation.current !== ride.relocation && canReadRelocation(ride.relocation))) return;
     proactivePending.current = true;
     const voiceSession = session.current;
     const request = async (extra: Record<string, string | number> = {}, signal?: AbortSignal) =>
@@ -466,19 +578,20 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
   }, [canSuggest]);
   const status = isAxiosError(uploadError) ? uploadError.response?.status : undefined;
   const message = error || (uploadError && (
+    !status ? "Связь прервалась. Проверьте сеть и повторите команду." :
     status === 413 ? "Запись слишком большая. Запишите фразу покороче." :
     status === 429 ? "Слишком много запросов. Попробуйте через минуту." :
     "Речь не распознана. Микрофон выключен. Управляйте поездкой вручную."
   ));
-  const voiceStatus = transcribing ? "Распознаю речь…" : speaking ? "Отвечаю" : processing ? "Готовлю ответ" :
+  const voiceStatus = checkingVoice ? "Проверяю голос…" : transcribing ? "Распознаю речь…" : speaking ? "Отвечаю" : processing || preparingRelocation ? "Готовлю ответ" :
     muted ? "Микрофон выключен" : input.manual ? "Скажите команду и нажмите «Отправить»" :
-      input.connected ? "Слушаю вас" : "Включаем микрофон…";
-  const avatarState = !active ? "idle" : speaking ? "speaking" : processing ? "thinking" :
-    listening && input.connected ? "listening" : "idle";
+      input.ready ? (driverVoice ? speakerHint || "Слушаю водителя" : noisyCabin ? "Начните с «Драйви»" : "Слушаю вас") : "Включаем микрофон…";
+  const avatarState = !active ? "idle" : speaking ? "speaking" : processing || preparingRelocation ? "thinking" :
+    input.ready ? "listening" : "idle";
 
   async function checkVoice() {
-    if (checkingVoice.current || manualVoiceFailed.current) return false;
-    checkingVoice.current = true;
+    if (readinessInFlight.current || manualVoiceFailed.current) return false;
+    readinessInFlight.current = true;
     const id = session.current;
     try {
       const response = await fetch(apiOrigin + "/api/voice/readiness/", {
@@ -494,7 +607,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
         }
       }
     } catch { /* The same manual controls remain available during network failures. */ }
-    finally { checkingVoice.current = false; }
+    finally { readinessInFlight.current = false; }
     if (id === session.current) {
       setError("Распознавание речи недоступно. Управляйте поездкой вручную.");
     }
@@ -504,6 +617,8 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
   async function toggleMic() {
     if (manualVoice && muted && (processing || speaking)) return;
     if (muted && !(await checkVoice())) return;
+    voiceCheck.current?.abort();
+    setSpeakerHint("");
     setError("");
     if (uploadError) reset();
     setMuted(value => !value);
@@ -519,6 +634,8 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     if (next === "chat") {
       transcription.current?.abort();
       conversation.cancelVoice();
+      voiceCheck.current?.abort();
+      setSpeakerHint("");
       awaitingRouteDestination.current = false;
       adviceReply.current = null;
       setCompactVoice(false);
@@ -545,7 +662,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
   }
 
   async function startCompactVoice(expanded = false) {
-    if (checkingVoice.current) {
+    if (readinessInFlight.current) {
       if (expanded) expandOnStart.current = true;
       return;
     }
@@ -562,7 +679,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     if (source === "assistant-button") void play(farewell, undefined, undefined, farewellClip, 2500);
   }
 
-  const wakePhrase = useWakePhrase(active || assistantOpen || speaking || processing, startCompactVoice);
+  const wakePhrase = useWakePhrase(active || assistantOpen || speaking || mobilePlayback || processing || enrollingVoice, startCompactVoice);
 
   function confirmManualMode(timing?: VoiceTiming) {
     setVoiceAdvice(true);
@@ -616,17 +733,17 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
             <header className="demo-driver-header">
               <button type="button" aria-label="Меню" onClick={() => openDriverDrawer("menu")}><Menu size={19} aria-hidden="true" /></button>
               <button type="button" className="demo-driver-status" role="switch" aria-label="Уведомления о новых заказах"
-                aria-checked={free} disabled={statusPending} onClick={() => void toggleDriverStatus()}><span>{free ? "Свободен" : "Занят"}</span></button>
+                aria-checked={free} disabled={statusPending} onClick={() => void changeWorkStatus(free ? "smart_disable" : "smart_enable")}><span>{free ? "Свободен" : "Занят"}</span></button>
               <button type="button" aria-label="Настройки" onClick={() => openDriverDrawer("settings")}><Settings size={19} aria-hidden="true" /></button>
             </header>
             {driverTab === 0 && <div className="demo-driver-filters" role="group" aria-label="Тип заказов">
               {["Все", "Город", "Курьер"].map(label => <button key={label} type="button" aria-pressed={filter === label} onClick={() => setFilter(label)}>{label}</button>)}
             </div>}
             </>
-          ) : <div className="demo-device-top" aria-hidden="true"><span className="demo-device-island" /></div>}
+          ) : !districtDriveOpen && <div className="demo-device-top" aria-hidden="true"><span className="demo-device-island" /></div>}
           <div className="orders-screen" hidden={assistantOpen}>
             <DriverOrders key={ride.stage === "offer" ? (ride.replay || ride.visibleOrders.length ? "offers" : "empty") : ride.order.id}
-              ride={ride} startVoice={startCompactVoice}
+              ride={ride} startVoice={startCompactVoice} assistantOpen={assistantOpen} onBreakChoice={changeWorkStatus} statusPending={statusPending}
               startSmartVoice={() => changeView("voice")} endVoice={endMapVoice}
               wakePhrase={wakePhrase}
               smartEnabled={free} courierOnly={filter === "Курьер"} panel={driverPanel} statusToast={showDriverChrome ? statusToast : undefined}
@@ -639,7 +756,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
                   ride.workState === "ended" ? "Смена завершена" : ride.workState === "paused" ? "Смена на паузе" :
                   mode?.enabled ? `Автоотклик включён · ${voiceStatus}` : mode?.suggested_fare ? `От какой суммы? Советую ${mode.suggested_fare} ₽` :
                   mode?.configuring ? "Автоотклики на паузе · уточните условия" : voiceStatus),
-                avatarState, voiceStatus, muted, toggleMic, manual: input.manual, finishPhrase: input.finishPhrase, earningsControl,
+                avatarState, voiceStatus: message || voiceStatus, muted, toggleMic, manual: input.manual, finishPhrase: input.finishPhrase, earningsControl,
                 modeChoice: choosingMode ? (
                   <section className="assistant-mode-choice" aria-label="Режим работы помощницы">
                     <p>{modeGreeting.text}</p>
@@ -680,6 +797,26 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
               <Dialog.Content className="demo-driver-drawer" data-side={driverDrawer === "settings" ? "right" : "left"} aria-describedby={undefined}>
                 {driverDrawer === "settings" ? <>
                   <Dialog.Title>Настройки</Dialog.Title>
+                  <DriverVoiceSetting origin={apiOrigin} profile={driverVoice} enrolling={enrollingVoice} onEnroll={setEnrollingVoice}
+                    onStart={() => { session.current++; voiceCheck.current?.abort(); stop(); }}
+                    onProfile={profile => {
+                      session.current++;
+                      voiceCheck.current?.abort();
+                      setSpeakerHint("");
+                      setDriverVoice(profile);
+                      try {
+                        if (profile) localStorage.setItem(driverVoiceKey, profile);
+                        else localStorage.removeItem(driverVoiceKey);
+                      } catch { /* The profile can still be used for this page session. */ }
+                    }} />
+                  <label className="voice-advice-setting">
+                    <input type="checkbox" checked={noisyCabin} onChange={event => {
+                      const enabled = event.target.checked;
+                      setNoisyCabin(enabled);
+                      try { localStorage.setItem("drive-noisy-cabin", enabled ? "1" : "0"); } catch { /* Optional persistence. */ }
+                    }} />
+                    {driverVoice ? "Шумный салон" : "Шумный салон · начинайте команды с «Драйви»"}
+                  </label>
                   <label className="voice-advice-setting">
                     <input type="checkbox" checked={voiceAdvice} onChange={event => {
                       const enabled = event.target.checked;

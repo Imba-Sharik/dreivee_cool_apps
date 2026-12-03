@@ -8,8 +8,10 @@ from uuid import uuid4
 from django.test import TestCase
 
 from .demo_api import demo_events, run_demo
-from .demo_intent import can_confirm_early
+from .demo_intent import can_confirm_early, first_phrase
+from .demo_ride import initial_state
 from .harness import ObservationTool
+from .models import DemoRide
 
 
 def tool_call(name, arguments="{}", call_id="call_1"):
@@ -44,6 +46,17 @@ class HarnessTests(TestCase):
         self.assertEqual(result["answer"], "Какой заказ подобрать?")
         self.assertEqual(result["state"]["stage"], "offer")
         openai.return_value.responses.create.assert_called_once()
+    def test_generic_model_refusal_becomes_pickup_hint(self, openai):
+        DemoRide.objects.create(pk=self.context["session"], state={**initial_state(), "stage": "pickup", "order": "market"})
+        output = json.dumps({"text": "На этом этапе команда недоступна.",
+                             "tts_text": "[дружелюбно] На этом этапе команда недоступна."}, ensure_ascii=False)
+        openai.return_value.responses.create.return_value = SimpleNamespace(status="completed", output=[], output_text=output)
+        self.assertIsNone(first_phrase(json.dumps({"tts_text": "[дружелюбно] На этом этапе команда недоступна."},
+                                                  ensure_ascii=False)))
+        result = self.turn()
+        self.assertIn("скажи «Я на месте»", result["answer"])
+        self.assertEqual(result["state"]["stage"], "pickup")
+        self.assertTrue(result["audio_url"].endswith(".mp3"))
 
     def test_unregistered_tool_cannot_execute(self, openai):
         create = openai.return_value.responses.create
@@ -54,14 +67,87 @@ class HarnessTests(TestCase):
         advertised = {tool["name"] for tool in create.call_args.kwargs["tools"]}
         self.assertEqual(advertised, {
             "orders_recommend", "orders_accept", "orders_decline", "orders_bid",
-            "conversation_end",
+            "conversation_end", "conversation_break_advice",
             "trip_arrive", "trip_start", "trip_finish", "trip_rate", "trip_skip_rating",
-            "trip_meeting", "trip_destination", "messages_draft_passenger", "messages_draft_support",
+            "trip_meeting", "trip_destination", "trip_request_cancel", "messages_draft_passenger", "messages_draft_support",
             "messages_confirm", "messages_cancel",
             "earnings_configure", "earnings_stop", "earnings_clarify", "earnings_status",
             "demand_forecast", "demand_plan", "demand_events", "demand_show", "demand_depart", "demand_cancel_route",
         })
         create.assert_called_once()
+
+    def test_conversational_fatigue_schedules_break_without_pausing(self, openai):
+        create = openai.return_value.responses.create
+        create.return_value = tool_call("conversation_break_advice", '{"evidence":"Глаза сами закрываются"}')
+        result = run_demo(self.context, transcript="Глаза сами закрываются, тяжело сосредоточиться.")
+        self.assertIn("conversation_break_advice", {tool["name"] for tool in create.call_args.kwargs["tools"]})
+        self.assertTrue(result["state"]["break_due"])
+        self.assertFalse(result["state"].get("work_state"))
+
+    def test_incomplete_phrase_asks_for_clarification(self, openai):
+        result = run_demo(self.context, transcript="У меня…")
+        self.assertEqual(result["answer"], "Что случилось?")
+        self.assertFalse(result["state"]["break_due"])
+        openai.assert_not_called()
+
+    def test_wellbeing_replies_do_not_schedule_breaks_or_recommend_orders(self, openai):
+        for phrase, expected in (
+            ("Я позавчера устал.", "Как ты себя чувствуешь сейчас?"),
+            ("Мне что-то плохо", "Если едешь, безопасно остановись. Что именно ты чувствуешь?"),
+            ("Мне что-то полоха.", "Если едешь, безопасно остановись. Что именно ты чувствуешь?"),
+            ("У меня сердце болит.", "Если едешь, безопасно остановись. Вызови скорую и опиши симптомы."),
+        ):
+            with self.subTest(phrase=phrase):
+                result = run_demo({**self.context, "session": uuid4()}, transcript=phrase)
+                self.assertEqual(result["answer"], expected)
+                self.assertFalse(result["state"]["break_due"])
+        openai.assert_not_called()
+
+    def test_wellbeing_followup_holds_order_advice_until_driver_ends_it(self, openai):
+        self.assertEqual(self.client.put(f"/api/demo/feed/{self.context['session']}/").status_code, 200)
+        started = run_demo(self.context, transcript="Мне что-то плохо")
+        self.assertIn("Что именно ты чувствуешь?", started["answer"])
+        self.context.update(revision=started["state"]["revision"], request_id=uuid4())
+        response = self.client.post("/api/demo/recommendation/", self.context, content_type="application/json")
+        self.assertEqual(response.status_code, 204)
+
+        emergency = run_demo(self.context, transcript="У меня сердце болит")
+        self.assertIn("Вызови скорую", emergency["answer"])
+        self.context.update(revision=emergency["state"]["revision"], request_id=uuid4())
+        finished = run_demo(self.context, transcript="Мне уже лучше")
+        self.assertEqual(finished["answer"], "Поняла.")
+        self.assertFalse(finished["state"].get("work_state"))
+        self.context.update(revision=finished["state"]["revision"], request_id=uuid4())
+        response = self.client.post("/api/demo/recommendation/", self.context, content_type="application/json")
+        self.assertEqual(response.status_code, 200)
+        openai.assert_not_called()
+
+    def test_pain_reports_start_wellbeing_followup(self, openai):
+        for phrase in ("У меня зубы болят", "Болит живот", "У меня руки болят", "Боль в спине"):
+            with self.subTest(phrase=phrase):
+                context = {**self.context, "session": uuid4()}
+                self.assertEqual(self.client.put(f"/api/demo/feed/{context['session']}/").status_code, 200)
+                result = run_demo(context, transcript=phrase)
+                self.assertEqual(result["answer"], "Если едешь, безопасно остановись. Когда началась боль?")
+                self.assertFalse(result["state"]["break_due"])
+                response = self.client.post("/api/demo/recommendation/", {
+                    **context, "revision": result["state"]["revision"], "request_id": uuid4(),
+                }, content_type="application/json")
+                self.assertEqual(response.status_code, 204)
+        openai.assert_not_called()
+
+    def test_running_out_of_fuel_does_not_schedule_a_break(self, openai):
+        create = openai.return_value.responses.create
+        history = [{"role": "user", "content": "Глаза сами закрываются."}]
+        for evidence in ("Глаза сами закрываются", "бензин закончился"):
+            with self.subTest(evidence=evidence):
+                create.return_value = tool_call("conversation_break_advice", json.dumps({"evidence": evidence}))
+                result = run_demo({**self.context, "session": uuid4()},
+                                  transcript="У меня бензин закончился.", history=history)
+                self.assertEqual(result["answer"], "Что нужно сделать?")
+                self.assertFalse(result["state"]["break_due"])
+
+        create.assert_not_called()
 
     def test_conversational_request_enables_auto_replies(self, openai):
         result = run_demo(self.context, transcript="Давай ты сама будешь откликаться от шестисот рублей.")
@@ -114,7 +200,7 @@ class HarnessTests(TestCase):
         for phrase in ("Не, дорого, скинь полтинник", "Что по заказам вокруг?"):
             result = run_demo(self.context, transcript=phrase)
             args = create.call_args.kwargs
-            self.assertEqual(len(args["tools"]), 26)
+            self.assertEqual(len(args["tools"]), 28)
             self.assertNotIn('"visible"', args["instructions"])
             payload = json.loads(args["input"][-1]["content"])
             self.assertEqual(payload["request"], phrase)
@@ -250,12 +336,16 @@ class HarnessTests(TestCase):
             ("Ну, на месте.", "waiting"),
             ("Я приехал. Можем начать поездку?", "trip"),
             ("На месте.", "trip"),
-            ("Мы завершили поездку.", "completed"),
+            ("Мы завершили поездку.", "trip"),
+            ("Да.", "completed"),
             ("Поставь 5 звёзд.", "offer"),
         ):
             result = run_demo(self.context, transcript=transcript)
             self.assertEqual(result["state"]["stage"], expected, transcript)
-            self.assertTrue(result.get("audio_url"), transcript)
+            if result["state"].get("trip_prompt"):
+                self.assertEqual(result["answer"], "Вы выполнили заказ?")
+            else:
+                self.assertTrue(result.get("audio_url"), transcript)
             self.context.update(revision=result["state"]["revision"], request_id=uuid4())
         self.assertEqual(result["state"]["ratings"], {"market": 5})
         self.assertTrue(run_demo(self.context, transcript="Можешь помолчать?")["end_conversation"])
