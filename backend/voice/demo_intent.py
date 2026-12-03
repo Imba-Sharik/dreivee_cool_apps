@@ -84,7 +84,13 @@ def asks_shift_income(text):
 def asks_shift_summary(text):
     phrase = REQUEST_PREFIX.sub("", normalize(text))
     return bool(SHIFT_SUMMARY.fullmatch(phrase) or ARCHIVE_SUMMARY.fullmatch(phrase))
-AMOUNT = r"(?:[0-9]{1,6}|четыреста|пятьсот(?: пятьдесят)?|шестьсот(?: двадцать| пятьдесят)?)"
+ONES = r"(?:один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять)"
+TENS = r"(?:двадцать|тридцать|сорок|пятьдесят|шестьдесят|семьдесят|восемьдесят|девяносто)"
+TEENS = tuple("десять одиннадцать двенадцать тринадцать четырнадцать пятнадцать шестнадцать семнадцать восемнадцать девятнадцать".split())
+HUNDREDS = r"(?:сто|двести|триста|четыреста|пятьсот|шестьсот|семьсот|восемьсот|девятьсот)"
+SMALL_AMOUNT = rf"(?:{HUNDREDS}(?: (?:{TENS}(?: {ONES})?|{'|'.join(TEENS)}|{ONES}))?|{TENS}(?: {ONES})?|{'|'.join(TEENS)}|{ONES})"
+THOUSANDS = r"(?:(?:одна )?тысяча|(?:две|три|четыре) тысячи|(?:пять|шесть|семь|восемь|девять) тысяч)"
+AMOUNT = rf"(?:[0-9]{{1,6}}|{THOUSANDS}(?: {SMALL_AMOUNT})?|{SMALL_AMOUNT})"
 PRICE = rf"{AMOUNT}(?: руб(?:лей|ля)?)?"
 BID_HEAD = (
     r"(?:(?:бери|возьми|возми|прими) (?:этот )?заказ и )?"
@@ -96,6 +102,7 @@ BID = re.compile(
 )
 BID_INCOMPLETE = re.compile(rf"{BID_HEAD}(?: (?:в )?{PRICE} (?:нет|ой|то есть|лучше)\b.*)?")
 ACCEPT_FARE = re.compile(rf"(?:прими|принять|бери|беру|возьми) (?:этот )?заказ за (?P<amount>{AMOUNT})(?: руб(?:лей|ля)?)?")
+CORRECTED_BID = re.compile(rf"(?:не {PRICE} а|{PRICE} (?:нет|ой|то есть|лучше)) (?P<amount>{AMOUNT})(?: руб(?:лей|ля)?)?")
 ARRIVAL = {"на месте", "я на месте", "подъехал", "я подъехал", "на точке", "жду клиента"}
 START_TRIP = re.compile(r"(?:(?:я )?(?:приехал|подъехал) )?(?:можем )?(?:начать|начнем|начни|начинаем) поездку")
 FINISH_TRIP = {"мы завершили поездку", "завершили поездку", "заверши заказ", "закончили поездку", "мы приехали"}
@@ -106,7 +113,36 @@ CLOSE_DIALOG = re.compile(
 
 
 def amount_value(token):
-    return int(token) if token.isdecimal() else NUMBERS[token]
+    if token.isdecimal():
+        return int(token)
+    total = group = 0
+    for word in token.split():
+        if word in ("тысяча", "тысячи", "тысяч"):
+            total += (group or 1) * 1000
+            group = 0
+        elif word in TEENS:
+            group += 10 + TEENS.index(word)
+        else:
+            group += 1 if word == "одна" else earnings.WORDS.get(word) or NUMBERS[word]
+    return total + group
+
+
+def spoken_bid_amount(text, *, awaiting_bid=False):
+    phrase = REQUEST_PREFIX.sub("", normalize(text))
+    bid = BID.fullmatch(phrase)
+    if bid:
+        return amount_value(bid["correction"] or bid["amount"])
+    accepted = ACCEPT_FARE.fullmatch(phrase)
+    if accepted:
+        return amount_value(accepted["amount"])
+    if awaiting_bid:
+        corrected = CORRECTED_BID.fullmatch(phrase)
+        if corrected:
+            return amount_value(corrected["amount"])
+        bare = re.fullmatch(rf"(?P<amount>{AMOUNT})(?: руб(?:лей|ля)?)?", phrase)
+        if bare:
+            return amount_value(bare["amount"])
+    return None
 
 
 def can_confirm_early(text):
@@ -243,6 +279,10 @@ def local_intent(text, state):
                     "value": value}
         if stage == "offer" and (BID_INCOMPLETE.fullmatch(bid_request) or (nominal_bid and bid)):
             return {"action": "clarify_bid"}
+        if stage == "offer" and (state.get("spoken_order") or state.get("proactive_offer")
+                                 or (state.get("pending") or {}).get("action") == "bid"):
+            if (value := spoken_bid_amount(text, awaiting_bid=True)) is not None:
+                return {"action": "bid", "order": (state.get("pending") or {}).get("order"), "value": value}
     if phrase in EXACT and ("?" not in text or EXACT[phrase] in ("recommend", "meeting", "destination")):
         if EXACT[phrase] == "draft_passenger" and state["order"]:
             meeting = order_book(state)[state["order"]]["meeting"]

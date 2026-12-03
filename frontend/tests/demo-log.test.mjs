@@ -58,17 +58,21 @@ test("competition CSV expands multi-order speech, filters bids and stops at minu
     competition: true, start, shiftStart: "2025-12-22 07:55:00", shiftEnd: "2025-12-22 08:05:00",
     entries: [{
       id: "two-orders",
-      driver: { speaker: "driver", action: "command", order_id: "00101", bid: 500, text: "Бери", real: start + 113 },
+      driver: { speaker: "driver", action: "command", order_id: "00101", bid: 500, verifiedBid: true,
+        text: "Предложи пятьсот рублей", real: start + 113 },
       assistantSegments: [
         { speaker: "assistant", action: "info", order_id: "00101", order_ids: ["00101", "102"], bid: 500,
           text: 'Тариф "500", рядом', real: start + 750 },
+        { speaker: "assistant", action: "info", order_id: "102", bid: 500,
+          text: "Подача 500 метров, всего 7 минут", real: start + 900 },
         { speaker: "assistant", action: "info", text: "Вне окна", real: start + 600000 },
       ],
     }],
   });
   assert.deepEqual(csv.trimEnd().split("\r\n").slice(1), [
-    "2025-12-22 07:55:00,driver,00101,command,,Бери,2026-12-04 08:00:00.113",
+    "2025-12-22 07:55:00,driver,00101,command,500,Предложи пятьсот рублей,2026-12-04 08:00:00.113",
     '2025-12-22 07:55:00,assistant,00101,info,500,"Тариф ""500"", рядом",2026-12-04 08:00:00.750',
     '2025-12-22 07:55:00,assistant,102,info,500,"Тариф ""500"", рядом",2026-12-04 08:00:00.750',
+    '2025-12-22 07:55:00,assistant,102,info,,"Подача 500 метров, всего 7 минут",2026-12-04 08:00:00.900',
   ]);
 });

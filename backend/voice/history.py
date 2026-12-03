@@ -607,9 +607,14 @@ def feed_shift(shift_id, cap=DETAIL_LIMIT):
     return _pack("feed_shift", _with_reader(read), query_count())
 
 
-def replay_frames(shift_id, start, end):
+def replay_frames(shift_id, start, end, carry_start=None):
     def read(reader):
         frames = []
+        if carry_start is not None and carry_start < start:
+            row = reader.last_shift_snapshot(shift_id, carry_start, start)
+            if row is not None:
+                pairs = tuple((str(key), distance) for key, distance in zip(row["order_ids"], row["pickup_m"], strict=True))
+                frames.append(((row["ts"] - start).total_seconds(), pairs, row.get("driver_zone")))
         for batch in reader.shift_window(shift_id, start, end):
             for row in batch.to_pylist():
                 pairs = tuple((str(key), distance) for key, distance in zip(row["order_ids"], row["pickup_m"], strict=True))

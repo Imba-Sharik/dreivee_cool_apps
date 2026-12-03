@@ -1,4 +1,4 @@
-export type LogDetails = { action: "announce" | "recommend" | "info"; order_id?: string; order_ids?: string[]; bid?: number };
+export type LogDetails = { action: "announce" | "recommend" | "info"; order_id?: string; order_ids?: string[]; bid?: number; driver_bid?: number };
 
 type Event = {
   speaker: "driver" | "assistant";
@@ -6,6 +6,7 @@ type Event = {
   order_id?: string;
   order_ids?: string[];
   bid?: number;
+  verifiedBid?: boolean;
   text: string;
   real: number;
 };
@@ -123,7 +124,8 @@ export function createLogEntry(id: string, speechEnd?: number, details: LogDetai
     },
     details(value: LogDetails) {
       details = value;
-      if (entry.driver) Object.assign(entry.driver, { order_id: value.order_id, order_ids: value.order_ids, bid: value.bid });
+      if (entry.driver) Object.assign(entry.driver, { order_id: value.order_id, order_ids: value.order_ids,
+        bid: competition ? value.driver_bid : value.bid, verifiedBid: competition && value.driver_bid !== undefined });
       if (entry.assistant) Object.assign(entry.assistant, value);
       for (const segment of entry.assistantSegments ?? []) Object.assign(segment, value);
       if (entry.driver || entry.assistant) save();
@@ -170,10 +172,13 @@ export function logCsv(log: DemoLog) {
   const limit = log.competition && log.shiftStart && log.shiftEnd
     ? log.start + Date.parse(log.shiftEnd.replace(" ", "T") + "Z") - Date.parse(log.shiftStart.replace(" ", "T") + "Z")
     : Infinity;
-  const rows = logRows(log).filter(event => event.real < limit).flatMap(({ ts, speaker, order_id, order_ids, action, bid, text, real_ts }) => {
+  const rows = logRows(log).filter(event => event.real < limit).flatMap(({ ts, speaker, order_id, order_ids, action, bid, verifiedBid, text, real_ts }) => {
     // Export only tariffs evidenced by the recorded phrase, never a calculated fallback.
-    const recordedBid = log.competition && bid !== undefined && !new RegExp(`(?<!\\d)${bid}(?!\\d)`, "u").test(text)
-      ? undefined : bid;
+    const amount = bid === undefined ? undefined : `(?<![\\d.,])${bid}(?![\\d.,]\\d|\\d)`;
+    const monetary = amount && new RegExp(
+      `${amount}\\s*(?:₽|руб(?:ль|ля|лей)?(?![а-яё]))|(?:ставка|ставлю|ставим|тариф|предложить)\\s+["«]?${amount}`, "iu",
+    ).test(text);
+    const recordedBid = log.competition && !verifiedBid && (speaker === "driver" || !monetary) ? undefined : bid;
     return [...new Set([...(order_id ? [order_id] : []), ...(order_ids ?? [])])].concat(order_id || order_ids?.length ? [] : [""])
       .map(id => [ts, speaker, id, action, recordedBid, text, real_ts.slice(0, 23).replace("T", " ")].map(escape).join(","));
   });

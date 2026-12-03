@@ -818,7 +818,13 @@ components:
           $ref: '#/components/schemas/DemoLogDetailsActionEnum'
         order_id:
           type: string
+        order_ids:
+          type: array
+          items:
+            type: string
         bid:
+          type: integer
+        driver_bid:
           type: integer
         notice_expires_at_ms:
           type: integer

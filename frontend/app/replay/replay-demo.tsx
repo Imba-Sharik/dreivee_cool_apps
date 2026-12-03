@@ -82,12 +82,13 @@ function ShiftSearch({ apiOrigin }: { apiOrigin: string }) {
         <p>{shiftTime(match)}</p>
         {match.driver_id !== undefined && <p>Водитель №{match.driver_id} · Поездок за смену: {match.rides} · Заработок: {match.earnings?.toLocaleString("ru-RU")} ₽</p>}
         <Link className="docs-link" href={`/replay/?shift=${match.shift_id}`}>Открыть фрагмент {match.preview_start.slice(11, 19)}–{match.preview_end.slice(11, 19)}</Link>
+        <Link className="docs-link" href={`/replay/?shift=${match.shift_id}&full=1`}>Открыть с начала смены</Link>
       </article>}
     </div>
   </section>;
 }
 
-export default function ReplayDemo({ apiOrigin, shift, finalSession }: { apiOrigin: string; shift?: string; finalSession?: string }) {
+export default function ReplayDemo({ apiOrigin, shift, finalSession, fullArchive = false }: { apiOrigin: string; shift?: string; finalSession?: string; fullArchive?: boolean }) {
   const router = useRouter();
   const [clock, setClock] = useState(createReplayClock);
   const [replay, setReplay] = useState<ReplaySession>();
@@ -103,7 +104,7 @@ export default function ReplayDemo({ apiOrigin, shift, finalSession }: { apiOrig
   const finalRequest = useRef<string | null>(null);
   const isFinal = finalSession !== undefined;
   const prepared = replay?.state.replay?.started_at === null;
-  const key = shift === "70736" ? replaySessionKey : `${replaySessionKey}-${shift}`;
+  const key = fullArchive ? `${replaySessionKey}-full-${shift}` : shift === "70736" ? replaySessionKey : `${replaySessionKey}-${shift}`;
 
   useEffect(() => {
     setCanUpload(true);
@@ -142,7 +143,7 @@ export default function ReplayDemo({ apiOrigin, shift, finalSession }: { apiOrig
           sessionStorage.setItem(key, session);
         } catch { /* Session can still run without browser storage. */ }
         const response = await fetch(withPreferenceProfile(url), { method: "POST", headers: { "Content-Type": "application/json" },
-          signal: controller.signal, body: JSON.stringify({ shift_id: shift, session, manual_feed: false, defer_start: true }) });
+          signal: controller.signal, body: JSON.stringify({ shift_id: shift, session, manual_feed: false, defer_start: true, full_archive: fullArchive }) });
         if (!response.ok) throw new Error(response.status === 404 ? "Смена не найдена." : "Не удалось открыть смену.");
         const result: ReplaySession = await response.json();
         if (!controller.signal.aborted) {

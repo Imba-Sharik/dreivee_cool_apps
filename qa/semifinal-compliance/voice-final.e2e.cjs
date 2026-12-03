@@ -10,6 +10,10 @@ const origin = "http://localhost:3181";
 const root = join(__dirname, "../..");
 const fullWindow = process.env.VOICE_QA_WALL_END === "1";
 const interruptAdvice = process.env.VOICE_QA_INTERRUPT === "1";
+const multiOrder = process.env.VOICE_QA_MULTI === "1";
+const wordBid = process.env.VOICE_QA_WORD_BID === "1";
+const stage53 = join(__dirname, "stage-05-03");
+const output = process.env.VOICE_QA_ARTIFACT_DIR || __dirname;
 
 test("final shift recommends twice with microphone active and binds the bid to the audible order",
   { timeout: fullWindow ? 660000 : 60000 }, async () => {
@@ -18,10 +22,13 @@ test("final shift recommends twice with microphone active and binds the bid to t
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     const files = {
       zone_distances: readFileSync(join(root, "data/zone_distances.csv"), "utf8"),
-      feed_snapshots: "ts,order_ids,pickup_m,driver_zone\n2025-12-01 10:00:00,101,300,20\n2025-12-01 10:00:08,102,300,20\n",
+      feed_snapshots: multiOrder
+        ? "ts,order_ids,pickup_m,driver_zone\n2025-12-01 10:00:00,101;102,300;300,20\n"
+        : "ts,order_ids,pickup_m,driver_zone\n2025-12-01 10:00:00,101,300,20\n2025-12-01 10:00:08,102,300,20\n",
       smart_notifications: "sent_ts,order_id,pickup_m,price\n",
       orders: "order_id,created_ts,from_zone,to_zone,passenger_price,recommended_price,trip_duration_s\n" +
-        "101,2025-12-01 09:59:59,20,29,500,500,180\n102,2025-12-01 10:00:08,20,30,550,550,180\n",
+        "101,2025-12-01 09:59:59,20,29,500,500,180\n" +
+        `102,2025-12-01 ${multiOrder ? "09:59:59" : "10:00:08"},20,30,550,550,180\n`,
     };
     const pack = Object.fromEntries(Object.entries(files).map(([name, csv]) =>
       [name, { name: name + ".csv", mimeType: "text/csv", buffer: Buffer.from(csv) }]));
@@ -68,9 +75,27 @@ test("final shift recommends twice with microphone active and binds the bid to t
     const ready = () => page.locator('.assistant-entry [data-avatar-state="listening"]').waitFor();
     await page.goto(origin + "/replay/?final=" + prepared.session);
     await page.getByRole("button", { name: "Запустить смену" }).click();
+    if (multiOrder) {
+      await recommendation("102");
+      await ready();
+      transcript = "Назови первые два заказа";
+      await page.evaluate(() => {
+        const now = window.voiceQaContext.currentTime;
+        window.voiceQaGain.setValueAtTime(.4, now);
+        window.voiceQaGain.setValueAtTime(0, now + .65);
+      });
+      assert.ok(await poll(async () => (await readLog()).rows.some(row => row.action === "info" && row.order_ids?.length === 2)));
+      const { csv } = await readLog();
+      const rows = csv.trimEnd().split(/\r?\n/).filter(row => row.includes(",assistant,") && row.includes(",info,,заказ"));
+      assert.equal(rows.length, 2);
+      assert.deepEqual(new Set(rows.map(row => row.split(",")[2])), new Set(["101", "102"]));
+      assert.equal(rows[0].split(",").slice(5).join(","), rows[1].split(",").slice(5).join(","));
+      writeFileSync(join(stage53, "multi-order-mock.csv"), csv);
+      return;
+    }
     await recommendation("101");
     await ready();
-    for (const [phrase, id] of [["А далеко ехать?", "101"], ["Бери", "102"]]) {
+    for (const [phrase, id] of [["А далеко ехать?", "101"], [wordBid ? "Предложи пятьсот рублей" : "Бери", "102"]]) {
       if (id === "102" && interruptAdvice) {
         await page.waitForResponse(response => response.url().endsWith("/api/demo/recommendation/") &&
           response.request().postDataJSON()?.candidate === "102" && response.ok());
@@ -86,7 +111,7 @@ test("final shift recommends twice with microphone active and binds the bid to t
         await ready();
         const artifact = await readLog();
         assert.deepEqual(artifact.rows.filter(row => row.action === "recommend").map(row => row.order_id), ["101"]);
-        writeFileSync(join(__dirname, "mock-final-interrupted-log.csv"), artifact.csv);
+        writeFileSync(join(output, "mock-final-interrupted-log.csv"), artifact.csv);
         return;
       }
       if (id === "102") await recommendation(id);
@@ -110,6 +135,11 @@ test("final shift recommends twice with microphone active and binds the bid to t
     await ready();
     const { csv, rows } = await readLog();
     assert.deepEqual(rows.filter(row => row.action === "recommend").map(row => row.order_id), ["101", "102"]);
+    if (wordBid) {
+      assert.match(csv, /,driver,102,command,500,Предложи пятьсот рублей,/u);
+      writeFileSync(join(stage53, "word-bid-mock.csv"), csv);
+      return;
+    }
     assert.match(csv, /,driver,102,command,,Бери,\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3}/u);
     assert.match(csv, /,assistant,101,info,,Подача займёт около/u);
     if (fullWindow) {
@@ -140,8 +170,8 @@ test("final shift recommends twice with microphone active and binds the bid to t
         filename: file.suggestedFilename(), paidProviderRequests: 0,
       }, null, 2) + "\n");
     } else {
-      writeFileSync(join(__dirname, "mock-final-log.csv"), csv);
-      writeFileSync(join(__dirname, "mock-final-metrics.json"), JSON.stringify({
+      writeFileSync(join(output, "mock-final-log.csv"), csv);
+      writeFileSync(join(output, "mock-final-metrics.json"), JSON.stringify({
         recommendations: rows.filter(row => row.action === "recommend").map(({ order_id, ts, real_ts }) => ({ order_id, ts, real_ts })),
         syntheticEligibleOrders: 2, localSynthesisRequests: syntheses.length, paidProviderRequests: 0,
       }, null, 2) + "\n");
@@ -152,8 +182,8 @@ test("final shift recommends twice with microphone active and binds the bid to t
       await page.getByRole("button", { name: "Скачать LEDOROOB_log.csv" }).click();
       const offlineFile = await offlineDownload;
       assert.equal(offlineFile.suggestedFilename(), "LEDOROOB_log.csv");
-      await offlineFile.saveAs(join(__dirname, "mock-final-offline-log.csv"));
-      assert.match(readFileSync(join(__dirname, "mock-final-offline-log.csv"), "utf8"), /,driver,102,command,,Бери,/u);
+      await offlineFile.saveAs(join(output, "mock-final-offline-log.csv"));
+      assert.match(readFileSync(join(output, "mock-final-offline-log.csv"), "utf8"), /,driver,102,command,,Бери,/u);
     }
   } finally {
     await browser.close();

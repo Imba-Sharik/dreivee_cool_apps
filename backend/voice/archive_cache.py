@@ -34,9 +34,9 @@ def archive_window_cache(max_windows, max_bytes):
         hits = misses = total = joined = 0
 
         @wraps(load)
-        def cached(shift_id, start_text, end_text):
+        def cached(shift_id, start_text, end_text, *window_context):
             nonlocal hits, misses, total, joined
-            key = (shift_id, start_text, end_text)
+            key = (shift_id, start_text, end_text, *window_context)
             with lock:
                 if key in windows:
                     hits += 1

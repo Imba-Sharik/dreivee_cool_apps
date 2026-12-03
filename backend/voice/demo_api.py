@@ -13,7 +13,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
 from . import agenda, demand, earnings, final_replay, order_scoring, replay, shift_summary, work_area, zone_relocation
-from .demo_intent import asks_shift_income, asks_shift_summary, interpret, local_intent, normalize
+from .demo_intent import asks_shift_income, asks_shift_summary, interpret, local_intent, normalize, spoken_bid_amount
 from .demo_ride import apply_command, existing_bid_reply, initial_state, order_book
 from .driver_tools import ACTIONS
 from .llm_service import AssistantUnavailable
@@ -153,7 +153,9 @@ class DemoSnapshot(serializers.Serializer):
 class DemoLogDetails(serializers.Serializer):
     action = serializers.ChoiceField(choices=["announce", "recommend", "info"])
     order_id = serializers.CharField(required=False)
+    order_ids = serializers.ListField(child=serializers.CharField(), required=False)
     bid = serializers.IntegerField(required=False)
+    driver_bid = serializers.IntegerField(required=False)
     notice_expires_at_ms = serializers.IntegerField(required=False)
     order_version = serializers.CharField(required=False)
 
@@ -247,6 +249,16 @@ def demo_events(context, cmd=None, transcript=None, history=(), *, streaming=Tru
     if caution and ORDER_VERB.search(normalize(transcript)):
         yield "answer", result(ride, REPEAT, speech=REPEAT)
         return
+    if (transcript and not caution and ride.state.get("replay", {}).get("competition")
+            and normalize(transcript) in {"сравни первый и второй заказ", "назови первые два заказа"}):
+        order_ids = [key for key in context.get("feed_order_ids", ride.state["feed_ids"]) if key in ride.state["visible"]]
+        if len(order_ids) < 2:
+            yield "answer", result(ride, "Для сравнения нужно два доступных заказа.")
+        else:
+            orders = order_book(ride.state)
+            text = "; ".join(f'заказ {key}: {orders[key]["fare"]} рублей' for key in order_ids)
+            yield "answer", result(ride, text, log_details={"action": "info", "order_ids": order_ids})
+        return
     if (transcript and ride.state.get("replay", {}).get("competition") and ride.state["stage"] == "offer"
             and re.fullmatch(r"(?:а )?(?:далеко ехать|далеко подавать|сколько ехать до пассажира)", normalize(transcript))):
         key = context.get("spoken_order")
@@ -297,7 +309,8 @@ def demo_events(context, cmd=None, transcript=None, history=(), *, streaming=Tru
             turn_state = {**ride.state, "district_drive": context.get("district_drive", False),
                           "driver_position": context.get("driver_position", work_area.DRIVER_START),
                           "enroute_order": context.get("enroute_order"),
-                          "destination_zone": context.get("destination_zone")}
+                          "destination_zone": context.get("destination_zone"),
+                          "spoken_order": context.get("spoken_order")}
             if "feed_order_ids" in context:
                 turn_state["feed_order_ids"] = context["feed_order_ids"]
             cmd, model_reply = yield from interpret(
@@ -356,6 +369,11 @@ def demo_events(context, cmd=None, transcript=None, history=(), *, streaming=Tru
         displayed = context.get("feed_order_ids", ())
         if len(displayed) == 1:
             cmd = {**cmd, "order": displayed[0]}
+    if transcript and cmd and ride.state.get("replay", {}).get("competition") and cmd["action"] in ("bid", "accept", "proactive_bid"):
+        amount = spoken_bid_amount(transcript, awaiting_bid=cmd["action"] != "accept" and bool(
+            context.get("spoken_order") or context.get("advice_claim") or ride.state.get("pending")))
+        if amount is not None and amount == (cmd.get("value") or cmd.get("expected_fare")):
+            context = {**context, "driver_bid": amount}
     yield "answer", commit_demo(ride, context, cmd, reply, speech, transcript)
 
 
@@ -797,6 +815,8 @@ def commit_demo(ride, context, cmd, reply, speech, transcript=None):
         if smart_enabled is not None:
             ride.state["smart_enabled"] = smart_enabled
         log_details = demo_log_details(ride, cmd, context) if reply else None
+        if log_details and "driver_bid" in context:
+            log_details["driver_bid"] = context["driver_bid"]
         if log_details and log_details.get("notice_expires_at_ms"):
             speech = f'{log_details["bid"]} рублей. Ставить?'
             audio_url = None
@@ -852,27 +872,31 @@ def start_replay(request):
             return Response({**sample, "preview_start": sample["start"], "preview_end": sample["end"]})
         return Response({"detail": "Смена не найдена."}, status=404)
     shift_id = id_field.run_validation(request.data.get("shift_id", 70736))
+    full_archive = serializers.BooleanField().run_validation(request.data.get("full_archive", False))
     session = serializers.UUIDField().run_validation(request.data["session"]) if "session" in request.data else uuid4()
     defer_start = serializers.BooleanField().run_validation(request.data.get("defer_start", False))
     if defer_start:
         existing = DemoRide.objects.filter(pk=session).first()
         if existing:
-            if existing.state.get("replay", {}).get("shift_id") != shift_id:
+            if (existing.state.get("replay", {}).get("shift_id") != shift_id
+                    or bool(existing.state.get("replay", {}).get("full_archive")) != full_archive):
                 return Response({"detail": "Эта сессия относится к другому демо."}, status=409)
             replay.refresh(existing.state)
             return Response({"session": str(existing.pk), **result(existing, "")})
-    archived = shift_id not in catalog
+    archived = full_archive or shift_id not in catalog
     metadata = replay.archive_shift(shift_id) if archived else catalog[shift_id][1]
     if metadata is None:
         return Response({"detail": "Смена не найдена."}, status=404)
     state = new_shift_state(request)
     state["completed_fares"] = {}
     state["replay"] = {"shift_id": metadata["shift_id"], "start": metadata["start"],
-                       "end": metadata.get("preview_end", metadata["end"]),
+                       "end": metadata["end"] if full_archive else metadata.get("preview_end", metadata["end"]),
                        "started_at": None if defer_start else time.time()}
     manual_feed = serializers.BooleanField().run_validation(request.data.get("manual_feed", False))
     snapshot_feed = "manual_feed" in request.data and not manual_feed
-    if manual_feed:
+    if full_archive:
+        state["replay"].update(full_archive=True, snapshot_feed=True)
+    elif manual_feed:
         state["replay"]["manual_feed_at"] = 0
     elif snapshot_feed:
         state["replay"]["snapshot_feed"] = True
@@ -883,7 +907,8 @@ def start_replay(request):
         return Response({"detail": "Смена не найдена."}, status=404)
     replay.refresh(state)
     ride, created = DemoRide.objects.get_or_create(pk=session, defaults={"state": state})
-    if ride.state.get("replay", {}).get("shift_id") != shift_id:
+    if (ride.state.get("replay", {}).get("shift_id") != shift_id
+            or bool(ride.state.get("replay", {}).get("full_archive")) != full_archive):
         return Response({"detail": "Эта сессия относится к другому демо."}, status=409)
     if not created:
         if "preference_profile" in state and "preference_profile" not in ride.state:
@@ -893,7 +918,7 @@ def start_replay(request):
                     ride.state["preference_profile"] = state["preference_profile"]
                     ride.save(update_fields=["state"])
         shift = ride.state["replay"]
-        if ((manual_feed and "manual_feed_at" not in shift) or
+        if not full_archive and ((manual_feed and "manual_feed_at" not in shift) or
                 (snapshot_feed and not shift.get("snapshot_feed"))):
             with transaction.atomic():
                 ride = DemoRide.objects.select_for_update().get(pk=ride.pk)
