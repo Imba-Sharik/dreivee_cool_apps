@@ -132,7 +132,7 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
           if (audio.size) {
             const uploadable = await withWebmDuration(audio, performance.now() - started);
             if (!disposed) {
-              submit(uploadable, manualEnd ?? lastVoice, manualEnd === undefined ? "vad" : "manual", early.take(), interruption);
+              submit(uploadable, lastVoice || manualEnd || started, lastVoice ? "vad" : "manual", early.take(), interruption);
               setInterrupting(false);
             }
           }

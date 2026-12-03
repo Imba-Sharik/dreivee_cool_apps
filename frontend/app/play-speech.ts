@@ -61,7 +61,6 @@ export async function playSpeech(audio: HTMLAudioElement, apiOrigin: string, tex
   const { signal } = controller;
   if (clipUrl && /^\/voice\/[a-f0-9]{24}\.mp3$/.test(clipUrl)) {
     await previous;
-    if (beforePlay && !await beforePlay(signal)) return;
     signal.throwIfAborted();
     let started = false;
     const attempt = new AbortController();
@@ -70,6 +69,15 @@ export async function playSpeech(audio: HTMLAudioElement, apiOrigin: string, tex
     audio.src = clipUrl;
     const source = audio.src;
     try {
+      if (beforePlay) {
+        if (typeof audio.load === "function" && audio.readyState < 3) {
+          const ready = waitForEvent(audio, "canplay", attempt.signal);
+          audio.load();
+          await ready;
+        }
+        if (!await beforePlay(signal)) return;
+        signal.throwIfAborted();
+      }
       await Promise.all([
         waitForEvent(audio, "ended", attempt.signal),
         audio.play().then(() => {
@@ -99,9 +107,17 @@ export async function playSpeech(audio: HTMLAudioElement, apiOrigin: string, tex
   signal.throwIfAborted();
   const url = URL.createObjectURL(media);
   try {
-    if (!source && beforePlay && !await beforePlay(signal)) return;
     signal.throwIfAborted();
     audio.src = url;
+    if (!source && beforePlay) {
+      if (typeof audio.load === "function" && audio.readyState < 3) {
+        const ready = waitForEvent(audio, "canplay", signal);
+        audio.load();
+        await ready;
+      }
+      if (!await beforePlay(signal)) return;
+      signal.throwIfAborted();
+    }
     const playback = () => Promise.all([waitForEvent(audio, "ended", signal), audio.play().then(() => {
       signal.throwIfAborted();
       onPlaying?.("tts");

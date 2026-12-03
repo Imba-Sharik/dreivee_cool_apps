@@ -13,6 +13,7 @@ export type LogEntry = {
   id: string;
   driver?: Event;
   assistant?: Event;
+  unmeasuredCommand?: string;
   timing?: {
     outcome: string;
     capture_ms: number;
@@ -25,7 +26,7 @@ export type LogEntry = {
   };
 };
 
-type DemoLog = { start: number; entries: LogEntry[]; shiftStart?: string };
+type DemoLog = { start: number; entries: LogEntry[]; shiftStart?: string; shiftEnd?: string; endedAt?: number };
 const storageKey = "drive-demo-log";
 const activeKey = "drive-active-log";
 
@@ -33,20 +34,52 @@ function logKey() {
   try { return sessionStorage.getItem(activeKey) ?? storageKey; } catch { return storageKey; }
 }
 
-export function readDemoLog(key = logKey()): DemoLog | undefined {
+function readTabLog(key: string): DemoLog | undefined {
   try {
     const value = sessionStorage.getItem(key);
     return value ? JSON.parse(value) : undefined;
-  } catch {
-    return undefined;
-  }
+  } catch { return undefined; }
 }
 
-export function startDemoLog(replay?: { session: string; start: string; started_at: number }) {
+export function readDemoLog(key = logKey()): DemoLog | undefined {
+  const log = readTabLog(key);
+  if (!key.startsWith(storageKey + "-")) return log;
+  try {
+    const shared = localStorage.getItem(key);
+    if (!shared) return log;
+    const header: DemoLog = JSON.parse(shared);
+    const entries = new Map((log?.entries ?? []).map(entry => [entry.id, entry]));
+    const prefix = key + ":";
+    for (let i = 0; i < localStorage.length; i++) {
+      const entryKey = localStorage.key(i);
+      if (!entryKey?.startsWith(prefix)) continue;
+      const value = localStorage.getItem(entryKey);
+      if (value) {
+        const entry: LogEntry = JSON.parse(value);
+        entries.set(entry.id, entry);
+      }
+    }
+    return { ...header, entries: [...entries.values()] };
+  } catch { return log; }
+}
+
+export function startDemoLog(replay?: { session: string; start: string; started_at: number; end?: string; endedAt?: number }) {
   const key = replay ? `${storageKey}-${replay.session}` : storageKey;
   try { sessionStorage.setItem(activeKey, key); } catch { /* Storage may be disabled. */ }
-  if (readDemoLog(key)) return;
-  saveDemoLog(key, { start: replay ? replay.started_at * 1000 : Date.now(), entries: [], shiftStart: replay?.start });
+  const initial = { start: replay ? replay.started_at * 1000 : Date.now(), entries: [],
+    shiftStart: replay?.start, shiftEnd: replay?.end, endedAt: replay?.endedAt };
+  try {
+    if (!sessionStorage.getItem(key)) saveDemoLog(key, initial);
+  } catch { /* Shared storage may still be available. */ }
+  if (replay) {
+    try {
+      if (replay.endedAt !== undefined || !localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(initial));
+      for (const entry of readTabLog(key)?.entries ?? []) {
+        const entryKey = `${key}:${entry.id}`;
+        if (!localStorage.getItem(entryKey)) localStorage.setItem(entryKey, JSON.stringify(entry));
+      }
+    } catch { /* Fall back to the existing tab-local journal. */ }
+  }
 }
 
 export function resetHomeDemoLog(session: string | null) {
@@ -59,18 +92,29 @@ function saveDemoLog(key: string, log: DemoLog) {
   try { sessionStorage.setItem(key, JSON.stringify(log)); } catch { /* Storage may be disabled. */ }
 }
 
-export function createLogEntry(id: string, speechEnd?: number, details: LogDetails = { action: "info" }) {
+export function createLogEntry(id: string, speechEnd?: number, details: LogDetails = { action: "info" },
+  epochOffset = performance.timeOrigin) {
   const entry: LogEntry = { id };
   const key = logKey();
   function save() {
+    if (key.startsWith(storageKey + "-")) {
+      try {
+        if (localStorage.getItem(key)) {
+          // One key per interaction prevents simultaneous tabs from replacing each other's log.
+          localStorage.setItem(`${key}:${id}`, JSON.stringify(entry));
+          return;
+        }
+      } catch { /* Keep recording in the tab if shared storage is full or disabled. */ }
+    }
     const log = readDemoLog(key) ?? { start: speechEnd ?? Date.now(), entries: [] };
     log.entries = [...log.entries.filter(item => item.id !== id), entry];
     saveDemoLog(key, log);
   }
   return {
     command(text: string) {
-      if (speechEnd === undefined || !text.trim()) return;
-      entry.driver = { speaker: "driver", action: "command", text, real: speechEnd };
+      if (!text.trim()) return;
+      if (speechEnd === undefined) entry.unmeasuredCommand = text;
+      else entry.driver = { speaker: "driver", action: "command", text, real: speechEnd };
       save();
     },
     details(value: LogDetails) {
@@ -79,7 +123,7 @@ export function createLogEntry(id: string, speechEnd?: number, details: LogDetai
       if (entry.assistant) Object.assign(entry.assistant, value);
       if (entry.driver || entry.assistant) save();
     },
-    spoken(text: string, at = performance.timeOrigin + performance.now()) {
+    spoken(text: string, at = epochOffset + performance.now()) {
       if (entry.assistant) entry.assistant.text += " " + text;
       else entry.assistant = { speaker: "assistant", ...details, text, real: at };
       save();
@@ -88,6 +132,7 @@ export function createLogEntry(id: string, speechEnd?: number, details: LogDetai
       entry.timing = value;
       save();
     },
+    epochAt: (at: number) => epochOffset + at,
   };
 }
 
@@ -98,13 +143,15 @@ const columns = ["ts", "speaker", "order_id", "action", "bid", "text", "real_ts"
 
 export function logRows(log: DemoLog) {
   const shiftStart = Date.parse(log.shiftStart ? log.shiftStart.replace(" ", "T") + "Z" : shiftDate.format(log.start) + "T18:00:00Z");
+  const shiftEnd = log.shiftEnd ? Date.parse(log.shiftEnd.replace(" ", "T") + "Z") : Infinity;
   return log.entries.flatMap(({ id, driver, assistant }) =>
     [driver, assistant].filter((event): event is Event => event !== undefined)
       .map(event => ({ ...event, entryId: id })))
     .sort((a, b) => a.real - b.real)
     .map(event => ({
       ...event,
-      ts: new Date(shiftStart + Math.max(0, event.real - log.start)).toISOString().slice(0, 19).replace("T", " "),
+      ts: new Date(Math.min(shiftEnd, shiftStart + Math.max(0, Math.min(event.real, log.endedAt ?? Infinity) - log.start)))
+        .toISOString().slice(0, 19).replace("T", " "),
       real_ts: new Date(event.real).toISOString(),
     }));
 }

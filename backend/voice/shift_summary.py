@@ -9,7 +9,7 @@ def break_due(state, now):
     if state["stage"] != "offer" or state.get("work_state") or state.get("replay_ended") or state.get("earnings", {}).get("offer"):
         return False
     start = state.get("replay", {}).get("started_at", state.get("shift_timing", {}).get("since", now))
-    return now >= state.get("break_due_at", start + BREAK_INTERVAL)
+    return start is not None and now >= state.get("break_due_at", start + BREAK_INTERVAL)
 
 
 def demo_clock(state, now):

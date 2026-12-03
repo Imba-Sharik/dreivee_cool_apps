@@ -24,6 +24,9 @@ test("exports the required seven CSV columns and measures actual spoken replies"
   failed.timing({ outcome: "audio_blocked", elapsed_ms: 1000, capture_ms: 300 });
   const announcement = createLogEntry("auto", undefined, { action: "announce", order_id: "market", bid: 500 });
   announcement.spoken("Отклик отправлен.", speechEnd + 6500);
+  const manual = createLogEntry("manual");
+  manual.command("Метка конца речи неизвестна");
+  manual.timing({ outcome: "stt_error", elapsed_ms: 1000, capture_ms: 300 });
 
   const log = readDemoLog();
   const rows = logRows(log);
@@ -31,11 +34,13 @@ test("exports the required seven CSV columns and measures actual spoken replies"
   assert.equal(rows[0].order_id, "market");
   assert.equal(rows[1].real_ts, "2026-12-01T08:00:00.950Z");
   assert.equal(rows[1].ts, "2026-12-01 18:00:00");
-  assert.deepEqual(log.entries.map(responseLatency), [825, undefined, undefined]);
+  assert.deepEqual(log.entries.map(responseLatency), [825, undefined, undefined, undefined]);
+  assert.equal(log.entries.at(-1).unmeasuredCommand, "Метка конца речи неизвестна");
   const csv = logCsv(log);
   assert.equal(csv.split("\r\n")[0], "ts,speaker,order_id,action,bid,text,real_ts");
   assert.match(csv, /"Подскажи, какой заказ лучше"/);
   assert.match(csv, /"ТЦ «Туймаада»\. Используй ""500"", если подходит\. Подача четыре минуты\."/);
+  assert.doesNotMatch(csv, /Метка конца речи неизвестна/);
 });
 
 test("speed score uses the case thresholds and the measured median", () => {

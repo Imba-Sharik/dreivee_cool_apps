@@ -70,7 +70,8 @@ class VoiceUpload(serializers.Serializer):
 
 class VoiceTiming(serializers.Serializer):
     request_id = serializers.UUIDField()
-    speech_end_at = serializers.DateTimeField()
+    speech_end_at = serializers.DateTimeField(allow_null=True)
+    manual_send_at = serializers.DateTimeField(required=False)
     end_source = serializers.ChoiceField(choices=["vad", "manual"])
     outcome = serializers.ChoiceField(choices=["playing", "stt_error", "answer_error", "audio_error", "audio_blocked", "cancelled"])
     capture_ms = serializers.IntegerField(min_value=0)

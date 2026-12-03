@@ -125,6 +125,8 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, ne
         return "Автоотклик доступен. Чтобы запустить его, скажи «Включи автоотклик»."
     if state.get("work_state") and action in ("earnings_configure", "accept", "bid"):
         return next_step_reply(state)
+    if state.get("replay_ended") and stage == "offer" and action in ("earnings_configure", "accept", "bid", "recommend"):
+        return next_step_reply(state)
     if action == "earnings_step":
         return earnings.advance(state, orders, cmd.get("order"), origin, destination_zone)
     if action in ("earnings_configure", "earnings_clarify", "earnings_stop"):
@@ -280,7 +282,7 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, ne
 
 
 def next_step_reply(state):
-    if state.get("work_state") == "ended":
+    if state.get("work_state") == "ended" or (state.get("replay_ended") and state["stage"] == "offer"):
         return "Смена завершена. Начни заново."
     if state.get("work_state") == "paused":
         return PAUSED_HINT

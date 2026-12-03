@@ -63,6 +63,8 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
     let clipUrl: string | undefined;
     let shouldEnd = false;
     let noticeDeadline: number | undefined;
+    let orderVersion: string | undefined;
+    let recommendedOrder: string | undefined;
     let prefix = "";
     let finishSpeech: ((text: string) => void) | undefined;
     let cancelCue: (() => void) | undefined;
@@ -82,12 +84,14 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
         if (voiceActive() && !prefix && !cancelCue) cancelCue = waitingCue(timing);
       }, voiceActive) : await answerVoiceTranscript(payload, { baseURL: apiOrigin });
       timing?.answerReady();
-      if (result.state) ride.sync(result.state);
-      if (session.current === voiceSession && result.smart_enabled !== undefined) {
+      const current = !result.state || ride.sync(result.state);
+      if (current && session.current === voiceSession && result.smart_enabled !== undefined) {
         setSmartStatus(result.smart_enabled, result.state, result.answer);
       }
       if (result.log_details) timing?.log.details(result.log_details);
       noticeDeadline = result.log_details?.notice_expires_at_ms;
+      orderVersion = result.log_details?.order_version;
+      recommendedOrder = result.log_details?.order_id;
       if (result.status === "ok" && result.answer.trim()) {
         reply = result.answer;
         speech = result.tts_text?.trim() || reply;
@@ -116,19 +120,36 @@ export function useConversation(ride: Ride, apiOrigin: string, session: { curren
     if (voiceActive()) {
       if (prefix && !matches) stop();
       if (speech && (!prefix || !matches)) {
-        if (noticeDeadline === undefined) {
+        if (noticeDeadline === undefined && !orderVersion) {
           void play(speech, undefined, timing, clipUrl);
         } else {
           const deadline = noticeDeadline;
-          let expired = Date.now() >= deadline;
+          let expired = deadline !== undefined && ride.clock.now() >= deadline;
+          let unavailable = false;
           if (!expired) {
-            await play(speech, undefined, timing, clipUrl, undefined, timing?.log, async () => {
-              expired = Date.now() >= deadline;
-              return voiceActive() && !expired;
+            const started = await play(speech, undefined, timing, clipUrl, undefined, timing?.log, async signal => {
+              expired = deadline !== undefined && ride.clock.now() >= deadline;
+              if (!voiceActive() || request.interrupted || expired) return false;
+              if (orderVersion && recommendedOrder) {
+                try {
+                  const response = await fetch(`${apiOrigin}/api/demo/recommendation/`, {
+                    method: "POST", headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ ...await ride.context(), candidate: recommendedOrder,
+                      order_version: orderVersion, validate_only: true }), signal,
+                  });
+                  unavailable = response.status !== 200;
+                } catch {
+                  unavailable = !signal.aborted;
+                  return false;
+                }
+              }
+              expired = deadline !== undefined && ride.clock.now() >= deadline;
+              return voiceActive() && !request.interrupted && !expired && !unavailable;
             });
+            if (!started && !expired && !unavailable) timing?.finish("cancelled");
           }
-          if (expired && voiceActive()) {
-            const message = "Время отклика на уведомление истекло.";
+          if ((expired || unavailable) && voiceActive() && !request.interrupted) {
+            const message = expired ? "Время отклика на уведомление истекло." : "Заказ уже недоступен.";
             setTurns(previous => previous.map(turn => turn.sentAt === sentAt
               ? { ...turn, reply: message, speech: message, clipUrl: undefined } : turn));
             timing?.log.details({ action: "info" });

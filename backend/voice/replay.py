@@ -245,14 +245,16 @@ def event_clock(state, now):
     shift = state.get("replay")
     if not shift or not shift["shift_id"]:
         return now
-    elapsed = timedelta(seconds=max(0, now.timestamp() - shift["started_at"]))
+    started_at = shift["started_at"]
+    stamp = state.get("shift_ended_at", now.timestamp())
+    elapsed = timedelta(seconds=0 if started_at is None else max(0, stamp - started_at))
     clock = min(instant(shift["start"]) + elapsed, instant(shift["end"]))
     return clock if clock.tzinfo else clock.replace(tzinfo=now.tzinfo)
 
 
 def advance_manual_feed(state, now):
     shift = state.get("replay", {})
-    if "manual_feed_at" in shift:
+    if "manual_feed_at" in shift and shift["started_at"] is not None:
         shift["manual_feed_at"] = max(0, now - shift["started_at"])
     refresh(state, now)
 
@@ -296,25 +298,34 @@ def mark_orders_on_way(details, state, frame_zone):
                                  and direct[a] + via[b] + rest[z] <= direct[z] + 1200]
 
 
+def csv_timeline(shift):
+    if shift.get("final_session"):
+        return final_slice(shift["final_session"])
+    if shift.get("archive"):
+        return archive_slice(shift["shift_id"], shift["start"], shift["end"])
+    return configured_slice(shift["shift_id"])
+
+
 def refresh(state, now=None):
     replay = state.get("replay")
     if not replay:
         return
-    now = time.time() if now is None else now
-    elapsed = max(0, now - replay["started_at"])
     demo = replay["shift_id"] == 0
-    if replay.get("final_session"):
-        dataset = final_slice(replay["final_session"])
-    elif replay.get("archive"):
-        dataset = archive_slice(replay["shift_id"], replay["start"], replay["end"])
-    else:
-        dataset = demo_timeline(replay, elapsed) if demo else configured_slice(replay["shift_id"])
+    dataset = csv_timeline(replay) if not demo and replay["started_at"] is not None else None
+    now = time.time() if now is None else now
+    state["snapshot_at_ms"] = now * 1000
+    if replay["started_at"] is None:
+        state.update(orders={}, visible=[], notification_ids=[], feed_ids=[], replay_ended=False)
+        return
+    elapsed = max(0, now - replay["started_at"])
+    if demo:
+        dataset = demo_timeline(replay, elapsed)
     if dataset is None:
         state.update(visible=[], notification_ids=[], feed_ids=[])
         return
     metadata, orders, frames, frame_times, notices = dataset
     duration = (instant(metadata["end"]) - instant(metadata["start"])).total_seconds()
-    ended = not demo and elapsed >= duration
+    ended = state.get("work_state") == "ended" or (not demo and elapsed >= duration)
     manual_feed_at = replay.get("manual_feed_at")
     index = bisect_right(frame_times, elapsed if manual_feed_at is None else min(manual_feed_at, elapsed)) - 1
     if manual_feed_at == 0 and (index < 0 or not frames[index][1]):
@@ -348,9 +359,10 @@ def refresh(state, now=None):
 
     if not ended:
         for sent, key, distance, price in reversed(notices):
-            if sent <= elapsed < sent + NOTIFICATION_LIFETIME:
-                add(key, distance, price, round((replay["started_at"] + sent + NOTIFICATION_LIFETIME) * 1000))
-    if index >= 0:
+            deadline = round((replay["started_at"] + sent + NOTIFICATION_LIFETIME) * 1000)
+            if sent <= elapsed and now * 1000 < deadline:
+                add(key, distance, price, deadline)
+    if index >= 0 and not ended:
         if demo or manual_feed_at is not None or ((replay.get("final_session") or replay.get("snapshot_feed")) and not ended):
             for key, distance in frames[index][1]:
                 if key in hidden or key not in orders or orders[key][0] > elapsed:
@@ -393,12 +405,18 @@ def refresh(state, now=None):
                     details[key].update(feed_started_at_ms=start_ms,
                                         feed_expires_at_ms=start_ms + NOTIFICATION_LIFETIME * 1000)
     # An opened fare sheet reserves this occurrence, even after the CSV feed moves.
-    if demo or manual_feed_at is not None:
+    if ended or demo or manual_feed_at is not None:
         # Stationary feeds do not reserve timed card occurrences.
         state.pop("fare_reservations", None)
     for key, saved in state.get("fare_reservations", {}).items():
         item = saved["item"]
         deadline = item.get("notification_expires_at_ms") or item["feed_expires_at_ms"]
+        if replay.get("snapshot_feed") or replay.get("final_session"):
+            current = details.get(key)
+            if current and "fare_paused_at_ms" in item and deadline == current.get(
+                    "notification_expires_at_ms", current.get("feed_expires_at_ms")):
+                current["fare_paused_at_ms"] = item["fare_paused_at_ms"]
+            continue
         if key in hidden or ("fare_paused_at_ms" not in item and now * 1000 >= deadline):
             continue
         if key not in visible:

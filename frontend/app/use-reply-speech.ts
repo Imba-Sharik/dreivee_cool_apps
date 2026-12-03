@@ -176,13 +176,14 @@ export function useReplySpeech(apiOrigin: string, workspace: RefObject<HTMLEleme
         for (const chunk of chunks) {
           const spoken = chunk.trim();
           await playSpeech(audio, apiOrigin, spoken, controller, previous, source => {
+            const playedAt = performance.now();
             started = true;
             playingText.current = spoken;
             stopMeter?.();
             stopMeter = trackSpeechLevel(audio, cueContext.current, workspace.current);
             if (beforePlay) setSpeaking(true);
-            log?.spoken(spoken);
-            timing?.finish("playing", source);
+            log?.spoken(spoken, log.epochAt(playedAt));
+            timing?.finish("playing", source, playedAt);
           }, chunks.length === 1 ? clip : undefined, beforePlay);
         }
       }

@@ -34,7 +34,8 @@ function TurnRow({ entry, events }: { entry: LogEntry; events: ReturnType<typeof
 
   return <tr>
     <td className={styles.numeric}>{events[0]?.ts.slice(11) ?? "—"}</td>
-    <td>{driver?.text ?? (assistant ? "—" : "Текст команды недоступен")}</td>
+    <td>{driver?.text ?? (entry.unmeasuredCommand ? `${entry.unmeasuredCommand} · конец речи не измерен` :
+      assistant ? "—" : "Текст команды недоступен")}</td>
     <td>
       {assistant && assistant.action !== "info" && <span className={styles.kind}>{actions[assistant.action]}</span>}
       <p className={styles.utterance}>{assistant?.text ?? (timing ? outcomes[timing.outcome] : "Ожидаем ответ")}</p>
@@ -63,7 +64,12 @@ function TurnRow({ entry, events }: { entry: LogEntry; events: ReturnType<typeof
 
 export default function LogsPage() {
   const [log, setLog] = useState<ReturnType<typeof readDemoLog>>();
-  useEffect(() => { setLog(readDemoLog()); }, []);
+  useEffect(() => {
+    const refresh = () => setLog(readDemoLog());
+    refresh();
+    window.addEventListener("storage", refresh);
+    return () => window.removeEventListener("storage", refresh);
+  }, []);
   const rows = log ? logRows(log) : [];
   const eventsByEntry = new Map<string, typeof rows>();
   for (const row of rows) {
@@ -78,8 +84,9 @@ export default function LogsPage() {
   const speed = baseSpeedScore(median);
 
   function download() {
-    if (!log) return;
-    const url = URL.createObjectURL(new Blob([logCsv(log)], { type: "text/csv;charset=utf-8" }));
+    const latest = readDemoLog();
+    if (!latest) return;
+    const url = URL.createObjectURL(new Blob([logCsv(latest)], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;
     link.download = "log.csv";
@@ -96,7 +103,7 @@ export default function LogsPage() {
       </button>
     </header>
     <dl className={styles.metrics}>
-      <div><dt>Голосовые команды</dt><dd>{rows.filter(row => row.speaker === "driver").length}</dd></div>
+      <div><dt>Голосовые команды</dt><dd>{entries.filter(entry => entry.driver || entry.unmeasuredCommand || entry.timing?.outcome === "stt_error").length}</dd></div>
       <div><dt>Замеры задержки</dt><dd>{latencies.length}</dd></div>
       <div><dt>Медиана до начала ответа</dt><dd>{duration(median)}</dd></div>
       <div>

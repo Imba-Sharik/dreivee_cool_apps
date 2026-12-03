@@ -728,6 +728,8 @@ components:
           type: integer
         notice_expires_at_ms:
           type: integer
+        order_version:
+          type: string
       required:
       - action
     DemoLogDetailsActionEnum:
@@ -832,6 +834,13 @@ components:
         replay:
           $ref: '#/components/schemas/ReplayShift'
         replay_ended:
+          type: boolean
+        shift_ended_at_ms:
+          type: integer
+        snapshot_at_ms:
+          type: number
+          format: double
+        smart_enabled:
           type: boolean
         work_state:
           $ref: '#/components/schemas/WorkStateEnum'
@@ -942,6 +951,7 @@ components:
         started_at:
           type: number
           format: double
+          nullable: true
         earnings:
           type: integer
         manual_feed_at:

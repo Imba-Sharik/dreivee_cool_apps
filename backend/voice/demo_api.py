@@ -1,6 +1,7 @@
 import re
 import time
 from datetime import datetime
+from hashlib import sha256
 from uuid import uuid4
 
 from django.db import transaction
@@ -94,7 +95,7 @@ class ReplayShift(serializers.Serializer):
     shift_id = serializers.IntegerField()
     start = serializers.CharField()
     end = serializers.CharField()
-    started_at = serializers.FloatField()
+    started_at = serializers.FloatField(allow_null=True)
     earnings = serializers.IntegerField(required=False)
     manual_feed_at = serializers.FloatField(required=False)
 
@@ -115,6 +116,7 @@ class ZoneAdvice(serializers.Serializer):
 class DemoSnapshot(serializers.Serializer):
     zone_advice = ZoneAdvice(required=False)
     revision = serializers.IntegerField()
+    snapshot_at_ms = serializers.FloatField(required=False)
     stage = serializers.ChoiceField(choices=["offer", "pickup", "waiting", "trip", "completed"])
     stage_started_at_ms = serializers.IntegerField(required=False)
     trip_prompt = serializers.ChoiceField(choices=["finish", "cancel"], required=False)
@@ -134,6 +136,8 @@ class DemoSnapshot(serializers.Serializer):
     feed_ids = serializers.ListField(child=serializers.CharField(), required=False)
     replay = ReplayShift(required=False)
     replay_ended = serializers.BooleanField(required=False)
+    shift_ended_at_ms = serializers.IntegerField(required=False)
+    smart_enabled = serializers.BooleanField(required=False)
     work_state = serializers.ChoiceField(choices=["paused", "ended"], required=False)
     break_due = serializers.BooleanField(required=False)
 
@@ -143,6 +147,7 @@ class DemoLogDetails(serializers.Serializer):
     order_id = serializers.CharField(required=False)
     bid = serializers.IntegerField(required=False)
     notice_expires_at_ms = serializers.IntegerField(required=False)
+    order_version = serializers.CharField(required=False)
 
 
 class DemoReply(serializers.Serializer):
@@ -189,6 +194,8 @@ def result(ride, answer, status="ok", speech=None, audio_url=None, *, end_conver
     snapshot_state = {**state, "earnings": {**earnings.initial_mode(), **mode, **mode.get("pending_preferences", {})},
                       "break_due": shift_summary.break_due(state, time.time()),
                       "revision": ride.revision, "smart_order_ids": [key for key, _, _ in ranked]}
+    if "shift_ended_at" in state:
+        snapshot_state["shift_ended_at_ms"] = round(state["shift_ended_at"] * 1000)
     if state.get("wellbeing_pending"):
         snapshot_state.pop("zone_advice", None)
     snapshot = DemoSnapshot(snapshot_state).data
@@ -221,6 +228,9 @@ ORDER_ACTIONS = {"accept", "bid", "decline", "proactive_accept", "proactive_bid"
 def demo_events(context, cmd=None, transcript=None, history=(), *, streaming=True):
     ride, _ = DemoRide.objects.get_or_create(pk=context["session"], defaults={"state": initial_state()})
     replay.refresh(ride.state)
+    if ride.state.get("replay", {}).get("started_at", 0) is None:
+        yield "answer", result(ride, "Сначала запусти смену.")
+        return
     caution = bool(transcript and context.get("speech_overlap"))
     if caution and ORDER_VERB.search(normalize(transcript)):
         yield "answer", result(ride, REPEAT, speech=REPEAT)
@@ -320,6 +330,8 @@ def demo_log_details(ride, cmd, context):
         order_id = state["focus"]
         bid = max(orders[order_id]["fare"], state["earnings"].get("min_fare") or 0)
         details = {"action": "recommend", "order_id": order_id, "bid": bid}
+        if "replay" in state:
+            details["order_version"] = recommendation_version(state, order_id)
         deadline = orders[order_id].get("notification_expires_at_ms")
         if deadline and order_id in state.get("notification_ids", ()):
             details["notice_expires_at_ms"] = deadline
@@ -346,6 +358,12 @@ def demo_log_details(ride, cmd, context):
     return details
 
 
+def recommendation_version(state, key):
+    item = order_book(state)[key]
+    fields = ("fare", "suggested_fare", "counter_limit", "pickup_m", "notification_expires_at_ms", "feed_expires_at_ms")
+    return sha256(repr(tuple(item.get(field) for field in fields)).encode()).hexdigest()[:24]
+
+
 def proactive_terms(state, key, origin, destination_zone=None):
     if state.get("wellbeing_pending") or key not in state["visible"] or state["stage"] != "offer":
         return None
@@ -365,6 +383,8 @@ def pending_proactive_is_current(state, pending, origin, destination_zone=None):
     current = proactive_terms(state, pending["order"], origin, destination_zone)
     if current is None:
         return False
+    if "order_version" in pending and pending["order_version"] != recommendation_version(state, pending["order"]):
+        return False
     deadline = pending["deadline"]
     if deadline is None:
         return pending["order"] in state.get("feed_ids", state["visible"])
@@ -376,6 +396,8 @@ class ProactiveRequest(DemoContext):
     candidate = serializers.CharField(max_length=24, required=False)
     bid = serializers.IntegerField(min_value=1, required=False)
     release = serializers.UUIDField(required=False)
+    order_version = serializers.RegexField(r"^[0-9a-f]{24}$", required=False)
+    validate_only = serializers.BooleanField(required=False)
 
 
 @extend_schema(exclude=True)
@@ -399,8 +421,14 @@ def proactive_recommendation(request):
                 ride.save(update_fields=["state"])
             return Response(status=204)
         replay.refresh(state)
+        if context.get("validate_only"):
+            key = context.get("candidate")
+            valid = (state["stage"] == "offer" and not state.get("work_state") and
+                     key in state["visible"] and context.get("order_version") == recommendation_version(state, key))
+            return Response(status=200 if valid else 204)
         mode = state["earnings"]
         if (ride.revision != context["revision"] or state["stage"] != "offer" or state.get("work_state")
+                or state.get("replay_ended")
                 or mode["enabled"] or mode["configuring"] or mode["offer"]):
             return Response(status=204)
         if context.get("district_drive") and not context.get("enroute_order"):
@@ -416,11 +444,14 @@ def proactive_recommendation(request):
         key, ((hourly, price), deadline) = max(options, key=lambda option: option[1][0][0])
         order = order_book(state)[key]
         price = min(order["counter_limit"], max(price, order.get("suggested_fare", price)))
+        version = recommendation_version(state, key)
         if "candidate" in context:
-            if (context["candidate"], context.get("bid")) != (key, price):
+            if ((context["candidate"], context.get("bid")) != (key, price)
+                    or context.get("order_version", version) != version):
                 return Response(status=204)
             claim = str(context["request_id"])
-            state["proactive_offer"] = {"order": key, "bid": price, "deadline": deadline, "claim": claim}
+            state["proactive_offer"] = {"order": key, "bid": price, "deadline": deadline, "claim": claim,
+                                        "order_version": version}
             state.setdefault("proactive_seen", []).append(key)
             ride.save(update_fields=["state"])
             return Response({"claim": claim})
@@ -429,7 +460,8 @@ def proactive_recommendation(request):
         rubles = shift_summary.plural(price, ("рубль", "рубля", "рублей"))
         reason = (f"Есть заказ рядом. Подача {minutes} {minute_unit}" if minutes <= 4
                   else f"Есть выгодный заказ. Около {round(hourly)} ₽ в час")
-        return Response({"order": key, "bid": price, "answer": f"{reason}. Можно предложить {price} {rubles}. Предложить?"})
+        return Response({"order": key, "bid": price, "order_version": version,
+                         "answer": f"{reason}. Можно предложить {price} {rubles}. Предложить?"})
 
 
 def report_shift(state, now):
@@ -534,7 +566,7 @@ def commit_demo(ride, context, cmd, reply, speech, transcript=None):
             ride.state.pop("wellbeing_pending", None)
         elif cmd and cmd["action"] in ("smart_enable", "smart_disable"):
             smart_enabled = cmd["action"] == "smart_enable"
-            if smart_enabled and ride.state.get("work_state") == "ended":
+            if smart_enabled and (ride.state.get("work_state") == "ended" or ride.state.get("replay_ended")):
                 smart_enabled = False
                 reply = "Смена завершена. Начни заново."
             else:
@@ -588,6 +620,7 @@ def commit_demo(ride, context, cmd, reply, speech, transcript=None):
                     state["work_state"] = "ended"
                     state["shift_ended_at"] = now
                     shift_summary.track(state, now)
+                    replay.refresh(state, now)
                     reply = "Смена завершена. " + report_shift(state, now)
         elif cmd and cmd["action"] == "shift_income" and ride.state.get("replay", {}).get("shift_id"):
             shift = ride.state["replay"]
@@ -683,6 +716,8 @@ def commit_demo(ride, context, cmd, reply, speech, transcript=None):
         ride.state["last_audio_url"] = audio_url
         ride.state["last_end_conversation"] = end_conversation
         ride.state["last_smart_enabled"] = smart_enabled
+        if smart_enabled is not None:
+            ride.state["smart_enabled"] = smart_enabled
         log_details = demo_log_details(ride, cmd, context) if reply else None
         if log_details and log_details.get("notice_expires_at_ms"):
             speech = f'{log_details["bid"]} рублей. Ставить?'
@@ -739,6 +774,15 @@ def start_replay(request):
             return Response({**sample, "preview_start": sample["start"], "preview_end": sample["end"]})
         return Response({"detail": "Смена не найдена."}, status=404)
     shift_id = id_field.run_validation(request.data.get("shift_id", 70736))
+    session = serializers.UUIDField().run_validation(request.data["session"]) if "session" in request.data else uuid4()
+    defer_start = serializers.BooleanField().run_validation(request.data.get("defer_start", False))
+    if defer_start:
+        existing = DemoRide.objects.filter(pk=session).first()
+        if existing:
+            if existing.state.get("replay", {}).get("shift_id") != shift_id:
+                return Response({"detail": "Эта сессия относится к другому демо."}, status=409)
+            replay.refresh(existing.state)
+            return Response({"session": str(existing.pk), **result(existing, "")})
     archived = shift_id not in catalog
     metadata = replay.archive_shift(shift_id) if archived else catalog[shift_id][1]
     if metadata is None:
@@ -746,7 +790,8 @@ def start_replay(request):
     state = new_shift_state(request)
     state["completed_fares"] = {}
     state["replay"] = {"shift_id": metadata["shift_id"], "start": metadata["start"],
-                       "end": metadata.get("preview_end", metadata["end"]), "started_at": time.time()}
+                       "end": metadata.get("preview_end", metadata["end"]),
+                       "started_at": None if defer_start else time.time()}
     manual_feed = serializers.BooleanField().run_validation(request.data.get("manual_feed", False))
     snapshot_feed = "manual_feed" in request.data and not manual_feed
     if manual_feed:
@@ -756,8 +801,9 @@ def start_replay(request):
     if archived:
         state["replay"]["archive"] = True
         state["replay"]["earnings"] = metadata["earnings"]
+    if defer_start and replay.csv_timeline(state["replay"]) is None:
+        return Response({"detail": "Смена не найдена."}, status=404)
     replay.refresh(state)
-    session = serializers.UUIDField().run_validation(request.data["session"]) if "session" in request.data else uuid4()
     ride, created = DemoRide.objects.get_or_create(pk=session, defaults={"state": state})
     if ride.state.get("replay", {}).get("shift_id") != shift_id:
         return Response({"detail": "Эта сессия относится к другому демо."}, status=409)
@@ -775,7 +821,7 @@ def start_replay(request):
                 ride = DemoRide.objects.select_for_update().get(pk=ride.pk)
                 shift = ride.state["replay"]
                 if manual_feed and "manual_feed_at" not in shift:
-                    shift["manual_feed_at"] = max(0, time.time() - shift["started_at"])
+                    shift["manual_feed_at"] = max(0, time.time() - shift["started_at"]) if shift["started_at"] is not None else 0
                     shift.pop("snapshot_feed", None)
                 elif snapshot_feed and not shift.get("snapshot_feed"):
                     shift["snapshot_feed"] = True
@@ -794,16 +840,34 @@ def start_replay(request):
 @parser_classes([MultiPartParser])
 @throttle_classes([DemoThrottle])
 def upload_final_replay(request):
-    timeline = final_replay.import_fragment(request.FILES)
-    session = uuid4()
+    session = serializers.UUIDField().run_validation(request.data["session"]) if "session" in request.data else uuid4()
+    defer_start = serializers.BooleanField().run_validation(request.data.get("defer_start", False))
+    existing = DemoRide.objects.filter(pk=session).first() if "session" in request.data else None
+    if existing:
+        if existing.state.get("replay", {}).get("final_session") != str(session):
+            return Response({"detail": "Эта сессия относится к другому демо."}, status=409)
+        replay.refresh(existing.state)
+        return Response({"session": str(existing.pk), **result(existing, "")})
+    if "source_session" in request.data:
+        source_id = serializers.UUIDField().run_validation(request.data["source_session"])
+        source = FinalReplay.objects.filter(ride_id=source_id).first()
+        if source is None:
+            return Response({"detail": "Смена не найдена."}, status=404)
+        timeline = source.timeline
+    else:
+        timeline = final_replay.import_fragment(request.FILES)
     state = new_shift_state(request)
     state["completed_fares"] = {}
-    state["replay"] = {**timeline[0], "final_session": str(session), "started_at": time.time()}
+    state["replay"] = {**timeline[0], "final_session": str(session),
+                       "started_at": None if defer_start else time.time()}
     with transaction.atomic():
-        ride = DemoRide.objects.create(pk=session, state=state)
-        FinalReplay.objects.create(ride=ride, timeline=timeline)
+        ride, created = DemoRide.objects.get_or_create(pk=session, defaults={"state": state})
+        if created:
+            FinalReplay.objects.create(ride=ride, timeline=timeline)
+        elif ride.state.get("replay", {}).get("final_session") != str(session):
+            return Response({"detail": "Эта сессия относится к другому демо."}, status=409)
     replay.refresh(ride.state)
-    return Response({"session": str(session), **result(ride, "")}, status=201)
+    return Response({"session": str(session), **result(ride, "")}, status=201 if created else 200)
 
 
 @extend_schema(exclude=True)
@@ -839,8 +903,25 @@ class ReplayFareTimer(serializers.Serializer):
 
 
 @extend_schema(exclude=True)
-@api_view(["GET", "POST", "PUT"])
+@api_view(["GET", "POST", "PUT", "PATCH"])
 def replay_snapshot(request, session):
+    if request.method == "PATCH":
+        with transaction.atomic():
+            ride = DemoRide.objects.select_for_update().filter(pk=session, state__has_key="replay").first()
+            if ride is None:
+                return Response({"detail": "Смена не найдена."}, status=404)
+            shift = ride.state["replay"]
+            if shift["started_at"] is None:
+                if replay.csv_timeline(shift) is None:
+                    return Response({"detail": "Смена не найдена."}, status=404)
+                now = time.time()
+                shift["started_at"] = now
+                replay.refresh(ride.state, now)
+                ride.revision += 1
+                ride.save(update_fields=["state", "revision"])
+            else:
+                replay.refresh(ride.state)
+            return Response({"session": str(session), **result(ride, "")}, headers={"Cache-Control": "no-store"})
     if request.method == "PUT":
         with transaction.atomic():
             ride = DemoRide.objects.select_for_update().filter(pk=session, state__has_key="replay").first()
@@ -872,16 +953,20 @@ def replay_snapshot(request, session):
                     or key not in state["visible"] or item.get(field) != data["deadline"]):
                 return Response(result(ride, "Заказ изменился."), status=409)
             reservations = state.setdefault("fare_reservations", {})
+            shift = state["replay"]
+            fixed_deadline = shift.get("snapshot_feed") or shift.get("final_session")
             now_ms = round(now * 1000)
             if data["paused"]:
-                if any(other != key and "fare_paused_at_ms" in entry["item"] for other, entry in reservations.items()):
+                if any(other != key and "fare_paused_at_ms" in (state["orders"].get(other, {}) if fixed_deadline else entry["item"])
+                       for other, entry in reservations.items()):
                     return Response(result(ride, "Уже открыта другая ставка."), status=409)
                 item.setdefault("fare_paused_at_ms", now_ms)
             elif "fare_paused_at_ms" in item:
-                shift = now_ms - item.pop("fare_paused_at_ms")
-                item[field] += shift
-                if "feed_started_at_ms" in item:
-                    item["feed_started_at_ms"] += shift
+                extension = now_ms - item.pop("fare_paused_at_ms")
+                if not fixed_deadline:
+                    item[field] += extension
+                    if "feed_started_at_ms" in item:
+                        item["feed_started_at_ms"] += extension
             reservations[key] = {"item": item}
             state["orders"][key] = item.copy()
             ride.revision += 1

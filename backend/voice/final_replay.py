@@ -1,5 +1,6 @@
 """Import a single competition fragment without loading the historical archive."""
 import csv
+import re
 from datetime import timedelta
 from io import TextIOWrapper
 
@@ -9,6 +10,7 @@ from .replay import NOTIFICATION_LIFETIME, instant, replay_order
 
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+LOCAL_TIMESTAMP = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}[ T][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,6})?")
 
 
 def number(value, minimum=0):
@@ -19,10 +21,9 @@ def number(value, minimum=0):
 
 
 def timestamp(value):
-    parsed = instant(value)
-    if parsed.tzinfo is not None:
+    if not LOCAL_TIMESTAMP.fullmatch(value):
         raise ValueError("ожидается местное время без часового пояса")
-    return parsed
+    return instant(value)
 
 
 def zone(value):

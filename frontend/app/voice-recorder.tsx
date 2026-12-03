@@ -27,6 +27,7 @@ import igorPhoto from "./portraits/support-1.jpg";
 import williamPhoto from "./portraits/support-2.jpg";
 import petrPhoto from "./portraits/theatre-passenger.jpg";
 import { createLogEntry, startDemoLog, type LogDetails } from "./demo-log";
+import type { ReplayClock } from "./replay-clock";
 
 const modeGreeting = modeReplies.intro;
 const driverTabs = [
@@ -41,14 +42,12 @@ const teamMembers = [
   { name: "Ян Ефимов", role: "Backend-разработчик", photo: yanPhoto },
 ];
 
-export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFree = false }: {
+export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFree = false, onShiftEnd, replayClock }: {
   apiOrigin: string; replaySession?: ReplaySession; settingsLinks?: ReactNode; startFree?: boolean;
+  onShiftEnd?: (stamp: number | undefined) => void;
+  replayClock?: ReplayClock;
 }) {
   const workspace = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const replay = replaySession?.state.replay;
-    startDemoLog(replay && replaySession ? { ...replay, session: replaySession.session } : undefined);
-  }, [replaySession]);
   useEffect(() => {
     const viewport = window.visualViewport;
     const shell = workspace.current?.closest<HTMLElement>(".drive-shell");
@@ -104,7 +103,8 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
   });
   const adviceReply = useRef<string | null>(null);
   const [shiftChoice, setShiftChoice] = useState<"queued" | "asking" | null>(null);
-  const [free, setFree] = useState(startFree && !replaySession?.state.work_state);
+  const [free, setFree] = useState(() => !replaySession?.state.work_state && !replaySession?.state.replay_ended &&
+    (replaySession?.state.smart_enabled ?? startFree));
   const [statusPending, setStatusPending] = useState(false);
   const [driverTab, setDriverTab] = useState(0);
   const [filter, setFilter] = useState("Все");
@@ -117,7 +117,18 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     const timer = window.setTimeout(() => setStatusToast(""), 2600);
     return () => window.clearTimeout(timer);
   }, [statusToast]);
-  const ride = useDemoRide(apiOrigin, replaySession, { smartEnabled: free, showFeed: driverTab === 0 && filter !== "Курьер", enRouteDestination, setEnRouteDestination });
+  const ride = useDemoRide(apiOrigin, replaySession, { smartEnabled: free, showFeed: driverTab === 0 && filter !== "Курьер", enRouteDestination, setEnRouteDestination, replayClock });
+  useEffect(() => {
+    const replay = replaySession?.state.replay;
+    if (replay?.started_at === null) return;
+    startDemoLog(replay && replay.started_at != null && replaySession
+      ? { ...replay, started_at: replay.started_at, session: replaySession.session, endedAt: ride.shiftEndedAt } : undefined);
+  }, [replaySession, ride.shiftEndedAt]);
+  useEffect(() => onShiftEnd?.(ride.shiftEndedAt), [onShiftEnd, ride.shiftEndedAt]);
+  useEffect(() => {
+    if (ride.replayEnded || ride.workState) setFree(false);
+    else if (ride.smartEnabled !== undefined) setFree(ride.smartEnabled);
+  }, [ride.replayEnded, ride.workState, ride.smartEnabled]);
   const introKey = ride.sessionId && `drive-mode-intro-${ride.sessionId}`;
   useEffect(() => {
     if (!introKey) return;
@@ -206,7 +217,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
   const [stopRequested, setStopRequested] = useState(false);
   const [announcements, setAnnouncements] = useState<{text: string; url?: string; details?: LogDetails}[]>([]);
   const sayNext = useEffectEvent(({ text, url, details }: typeof announcements[number]) => {
-    const log = createLogEntry(crypto.randomUUID(), undefined, details);
+    const log = createLogEntry(crypto.randomUUID(), undefined, details, ride.clock.epochOffset());
     void play(text, undefined, undefined, url, undefined, log);
   });
   useEffect(() => {
@@ -324,6 +335,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
   }
   const waitForInput = speaking ? !bargeIn : processing || preparingRelocation;
   const input = useVoiceInput(listening && (bargeIn || !mobilePlayback), waitForInput, workspace, async (audio, speechEnd, source, early, interruption) => {
+    const epochOffset = ride.clock.epochOffset();
     const id = session.current;
     const context = interruption?.done ? interruption.done.then(() => ride.context()) : ride.context();
     async function dispatch(text: string, timing: VoiceTiming, verified = false, overlap = false) {
@@ -379,7 +391,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
       voiceCheck.current = controller;
       setSpeakerHint("");
       setCheckingVoice(true);
-      const timing = startVoiceTiming(apiOrigin, speechEnd, source);
+      const timing = startVoiceTiming(apiOrigin, speechEnd, source, undefined, epochOffset);
       try {
         const result = await checkRecording(apiOrigin, audio, driverVoice, AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]));
         if (controller.signal.aborted || session.current !== id) return timing.finish("cancelled");
@@ -411,13 +423,13 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
       if (id !== session.current) return;
       if (result) {
         if (uploadError) reset();
-        const timing = startVoiceTiming(apiOrigin, speechEnd, source, result.upload);
+        const timing = startVoiceTiming(apiOrigin, speechEnd, source, result.upload, epochOffset);
         timing.recognized(result.reply.stt_latency_ms, result.received);
         void dispatch(result.reply.transcript, timing, false, result.reply.speech_overlap);
         return;
       }
     }
-    const timing = startVoiceTiming(apiOrigin, speechEnd, source);
+    const timing = startVoiceTiming(apiOrigin, speechEnd, source, undefined, epochOffset);
     void mutateAsync({ data: { audio } }).then(result => {
       timing.recognized(result.stt_latency_ms);
       void dispatch(result.transcript, timing, false, result.speech_overlap);
@@ -437,7 +449,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
       setShiftChoice("asking");
     }
     conversation.announce(clip.text, clip.text, clip.url);
-    const log = createLogEntry(crypto.randomUUID(), undefined, { action: "info" });
+    const log = createLogEntry(crypto.randomUUID(), undefined, { action: "info" }, ride.clock.epochOffset());
     void play(clip.text, undefined, undefined, clip.url, undefined, log);
   });
   useEffect(() => {
@@ -516,14 +528,15 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
     try {
       const response = await request({}, AbortSignal.timeout(3500));
       if (response.status !== 200 || voiceSession !== session.current || !stillQuiet()) return;
-      const advice: { order: string; bid: number; answer: string } = await response.json();
+      const advice: { order: string; bid: number; answer: string; order_version?: string } = await response.json();
       if (voiceSession !== session.current || !stillQuiet()) return;
       const log = createLogEntry(crypto.randomUUID(), undefined,
-        { action: "recommend", order_id: advice.order, bid: advice.bid });
+        { action: "recommend", order_id: advice.order, bid: advice.bid }, ride.clock.epochOffset());
       const started = await play(advice.answer, undefined, undefined, undefined, 8000, log, async signal => {
         if (voiceSession !== session.current || !stillQuiet()) return false;
         claim = crypto.randomUUID();
-        const checked = await request({ candidate: advice.order, bid: advice.bid, request_id: claim }, signal);
+        const checked = await request({ candidate: advice.order, bid: advice.bid, request_id: claim,
+          ...(advice.order_version && { order_version: advice.order_version }) }, signal);
         if (checked.status !== 200) return false;
         return voiceSession === session.current && stillQuiet();
       });
@@ -636,7 +649,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
   }
 
   return (
-    <div ref={workspace} className="demo-workspace">
+    <div ref={workspace} className="demo-workspace" inert={replaySession?.state.replay?.started_at === null}>
       <svg width="0" height="0" className="absolute pointer-events-none" aria-hidden="true" focusable="false">
         <defs>
           <radialGradient id="drive-avatar-light" cx="36%" cy="30%" r="83%">

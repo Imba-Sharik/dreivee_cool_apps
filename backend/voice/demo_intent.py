@@ -447,6 +447,9 @@ def interpret(text, state, history, streaming, request_id):
     if not model or not os.getenv("OPENAI_API_KEY"):
         raise AssistantUnavailable()
     profile = prompt_profiles.select_profile(phrase, state)
+    if state.get("replay", {}).get("shift_id") and profile != prompt_profiles.CHAT_ONLY:
+        # A replay order answer can require a freshness check before the first phrase.
+        streaming = False
     orders = order_book(state)
     model_input = text
     if state.get("wellbeing_pending"):
