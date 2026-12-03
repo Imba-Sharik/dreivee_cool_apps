@@ -46,6 +46,8 @@ services:
       FISH_AUDIO_API_URL: ${FISH_AUDIO_API_URL:-https://api.fish.audio/v1/tts}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-flash}
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,backend,${PUBLIC_HOST:-localhost}
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-local-development-only}
       WAKE_LOCAL_DEMO: ${WAKE_LOCAL_DEMO:-0}

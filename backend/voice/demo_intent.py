@@ -1,6 +1,5 @@
 import json
 import logging
-import os
 import re
 from time import perf_counter
 
@@ -9,7 +8,10 @@ from openai import APIError
 from . import demand, earnings, harness, prompt_profiles, work_area
 from .driver_tools import COMMAND_SCHEMAS, schemas_for_orders
 from .demo_ride import next_step_reply, order_book, recommendation_options
-from .llm_service import AssistantUnavailable, REPLY_FORMAT, get_openai_client, reasoning_options, system_instructions
+from .llm_service import (
+    AssistantUnavailable, REPLY_FORMAT, configured_model, get_openai_client,
+    reasoning_options, system_instructions,
+)
 from .synthesis import spoken_text
 
 
@@ -373,8 +375,8 @@ def prepare_recommendation(text, state, *, use_model, request_id, streaming=Fals
     )
     if not candidates:
         return cmd
-    model = os.getenv("OPENAI_MODEL")
-    if not model or not os.getenv("OPENAI_API_KEY"):
+    model = configured_model()
+    if not model:
         return {**cmd, "selection_unavailable": True}
     preferences = {key: (state.get("earnings") or {}).get(key)
                    for key in earnings.PREFERENCE_FIELDS}
@@ -443,8 +445,8 @@ def interpret(text, state, history, streaming, request_id):
         if cmd["action"] == "recommend":
             cmd = yield from prepare_recommendation(text, state, use_model=True, request_id=request_id, streaming=streaming)
         return cmd, None
-    model = os.getenv("OPENAI_MODEL")
-    if not model or not os.getenv("OPENAI_API_KEY"):
+    model = configured_model()
+    if not model:
         raise AssistantUnavailable()
     profile = prompt_profiles.select_profile(phrase, state)
     orders = order_book(state)

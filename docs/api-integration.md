@@ -74,7 +74,7 @@ docker compose cp backend:/tmp/groq-stt-result.json ./groq-stt-result.json
 
 Второй маршрут вызывает OpenAI с инструкциями из `system.md`. При успехе `answer` содержит текст для чата, `tts_text` содержит версию для озвучки, а `status` равен `ok`. При сбое OpenAI или некорректном ответе модели API возвращает `status: "partial"` и запасную фразу в `answer`.
 
-Добавь `OPENAI_API_KEY` и `OPENAI_MODEL` в корневой `.env` и пересоздай контейнер Django. Используй модель, доступную проекту OpenAI. Инструкции хранятся в [system.md](../backend/voice/prompts/system.md) и читаются один раз на процесс. После изменения файла перезапусти Django.
+Для DeepSeek добавь `DEEPSEEK_API_KEY` в корневой `.env` и пересоздай контейнер Django. Локальный Compose по умолчанию использует `deepseek-flash` через Responses API. Для сравнения с Pro задай `DEEPSEEK_MODEL=deepseek-v4-pro` в `.env` и пересоздай контейнер. Если ключ DeepSeek не задан, для этих сценариев используются `OPENAI_API_KEY` и `OPENAI_MODEL`. Инструкции хранятся в [system.md](../backend/voice/prompts/system.md) и читаются один раз на процесс. После изменения файла перезапусти Django.
 
 `POST /api/voice/assistant/` принимает поле `audio` в `multipart/form-data` с теми же требованиями, что и `/api/voice/transcribe/`. Django передаёт транскрипт Groq и содержимое инструкций в отдельных полях запроса OpenAI. Данные конкретной смены пока отсутствуют, поэтому помощник сообщает об их отсутствии, если вопрос их требует.
 
