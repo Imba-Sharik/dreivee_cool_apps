@@ -655,7 +655,13 @@ function MapAssistant({ mapVoice, startVoice, endVoice, openChat, wakePhrase, ch
   const compact = Boolean(mapVoice && !assistantExpanded);
   const lastTap = useRef<number | null>(null);
   const pendingStop = useRef<number | undefined>(undefined);
+  const expandOnStart = useRef(false);
   useEffect(() => () => window.clearTimeout(pendingStop.current), [compact]);
+  useEffect(() => {
+    if (!mapVoice || !expandOnStart.current) return;
+    expandOnStart.current = false;
+    mapVoice.expand();
+  }, [mapVoice]);
   const assistantToggle = useRef<HTMLButtonElement>(null);
   const wakeOn = wakePhrase.enabled && wakePhrase.status !== "error";
   const micOn = mapVoice ? !mapVoice.muted : wakeOn;
@@ -671,7 +677,7 @@ function MapAssistant({ mapVoice, startVoice, endVoice, openChat, wakePhrase, ch
     {compact && mapVoice && mapVoice.avatarState !== "idle" &&
       <span className="map-compact-voice-status" role="status">{mapVoice.voiceStatus}</span>}
     <TooltipProvider delayDuration={250}>
-      {(mapVoice || wakePhrase.available) &&
+      {(mapVoice || wakePhrase.available) ?
         <MapControlTooltip label={!mapVoice && wakePhrase.status === "error" ? "Разрешите доступ к микрофону" :
           micOn ? "Выключить микрофон" : "Включить микрофон"}
           autoLabel={!mapVoice && wakePhrase.status === "listening" ? "Скажите «Привет, Драйви»" : undefined}>
@@ -679,7 +685,7 @@ function MapAssistant({ mapVoice, startVoice, endVoice, openChat, wakePhrase, ch
             aria-pressed={micOn} onClick={mapVoice ? mapVoice.toggleMic : wakePhrase.toggle}>
             {micOn ? <Mic size={19} aria-hidden="true" /> : <MicOff size={19} aria-hidden="true" />}
           </button>
-        </MapControlTooltip>
+        </MapControlTooltip> : <span className="map-wake-toggle" aria-hidden="true" style={{ display: "none" }} />
       }
       <MapControlTooltip label={compact ? "Нажмите, чтобы завершить. Дважды — для управления" : assistantExpanded ? "Завершить разговор" : "Говорить с помощником"}>
         <button ref={assistantToggle} type="button" className="assistant-entry" aria-expanded={assistantExpanded}
@@ -701,7 +707,14 @@ function MapAssistant({ mapVoice, startVoice, endVoice, openChat, wakePhrase, ch
             }
             const now = event.timeStamp;
             const doubleTap = lastTap.current !== null && now - lastTap.current <= 400;
-            if (!mapVoice) startVoice();
+            if (!mapVoice) {
+              if (doubleTap || event.detail > 1) {
+                expandOnStart.current = true;
+                lastTap.current = null;
+                return;
+              }
+              startVoice();
+            }
             else if (event.detail === 0) {
               lastTap.current = null;
               endVoice("assistant-button");

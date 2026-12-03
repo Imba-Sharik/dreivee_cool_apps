@@ -59,7 +59,10 @@ async function setup(t, options = {}) {
       const NativeAudio = window.Audio;
       window.Audio = function () {
         const player = window.streamPlayer = new NativeAudio();
-        player.addEventListener("playing", () => window.playedSources.push(new URL(player.currentSrc).pathname));
+        player.addEventListener("playing", () => {
+          const source = player.currentSrc;
+          window.playedSources.push(source.startsWith("blob:") ? source : new URL(source).pathname);
+        });
         return player;
       };
       return;
@@ -177,10 +180,17 @@ async function enterAssistant(page) {
   await page.getByRole("button", { name: "Открыть чат", exact: true }).click();
 }
 
-async function proposeFare(page, passenger, fare) {
+async function openFareSheet(page, passenger) {
   await page.getByRole("article", { name: `Заказ · ${passenger}` })
-    .getByRole("button", { name: "Предложить свою цену" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: `${fare} ₽`, exact: true }).click();
+    .locator('button[aria-haspopup="dialog"]').click();
+  return page.getByRole("dialog");
+}
+
+async function proposeFare(page, passenger, fare) {
+  const sheet = await openFareSheet(page, passenger);
+  await sheet.getByRole("button", { name: "Ввести свою сумму" }).click();
+  await sheet.getByRole("textbox", { name: "Ваша цена в рублях" }).fill(String(fare));
+  await sheet.getByRole("button", { name: "Предложить", exact: true }).click();
 }
 
 test("voice starts on the first SSE phrase and speaks the remainder once", async t => {
@@ -318,14 +328,15 @@ test("after reload the map avatar appears only when the banner avatar lands", as
   assert.equal(await page.locator(".assistant-entry .voice-orb").evaluate(e => getComputedStyle(e).opacity), "1");
 });
 
-test("mobile opens directly on the map and shows the assistant hint once per tab", async t => {
+test("mobile opens directly on the map and does not prompt for an unavailable wake service", async t => {
   const page = await setup(t, { startOnMap: true });
-  const hint = page.getByText("Нажмите, чтобы говорить", { exact: true });
-  await hint.waitFor();
-  const phone = await page.locator(".driver-phone").boundingBox();
-  const footer = await page.getByRole("contentinfo").boundingBox();
-  assert.deepEqual(phone, { x: 0, y: 0, width: 360, height: footer.y });
-  assert.ok(Math.abs(footer.y + footer.height - 800) < 1);
+  const hint = page.getByText("Скажите «Привет, Драйви»", { exact: true });
+  await page.locator(".assistant-entry svg").waitFor();
+  assert.equal(await hint.count(), 0);
+  const phone = await page.locator(".demo-device-screen").boundingBox();
+  const footer = await page.getByRole("navigation", { name: "Разделы приложения" }).boundingBox();
+  assert.deepEqual(phone, { x: 0, y: 0, width: 360, height: 800 });
+  assert.ok(footer.y >= 0 && footer.y + footer.height <= 800);
   assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), 800);
   await page.getByRole("button", { name: "Открыть карту спроса" }).click();
   await page.getByRole("button", { name: "Вернуться в ленту" }).click();
@@ -366,14 +377,15 @@ test("360px launcher starts voice in one tap, releases the mic on close and pres
   assert.equal(await page.evaluate(() => window.requests), 1);
   await toggle.dblclick();
   await page.getByText("Слушаю вас", { exact: true }).waitFor();
-  const feed = await page.locator(".order-feed").boundingBox();
   const panel = await page.locator(".map-controls").boundingBox();
-  assert.ok(panel.y >= feed.y + feed.height && panel.x >= 0 && panel.x + panel.width <= 360);
+  assert.ok(panel.y >= 0 && panel.x >= 0 && panel.x + panel.width <= 360);
+  await page.getByRole("article", { name: "Заказ · Анна" }).locator('button[aria-haspopup="dialog"]').click({ trial: true });
+  await close.click({ trial: true });
   await close.click();
   assert.equal(await toggle.getAttribute("aria-expanded"), "false");
   await page.waitForFunction(() => window.tracks[0].readyState === "ended");
   assert.equal(await page.evaluate(() => window.requests), 1);
-  await page.getByRole("article", { name: "Заказ · Иван" }).getByRole("button", { name: "Принять" }).click();
+  await (await openFareSheet(page, "Иван")).getByRole("button", { name: /^Принять за / }).click();
   await page.getByRole("button", { name: "Развернуть детали" }).click();
   await enterAssistant(page);
   await page.getByRole("button", { name: "К карте заказов" }).click();
@@ -433,6 +445,7 @@ test("map voice reacts to microphone input, transcribes and speaks without hidin
   }));
   await startOnMap(page);
   const map = page.getByRole("region", { name: "Карта заказов" });
+  const cardsBefore = await map.getByRole("article").count();
   await map.getByText("Слушаю вас", { exact: true }).waitFor();
   const orbWidth = await map.locator(".voice-orb").evaluate(el => el.offsetWidth);
   assert.ok(orbWidth > 0);
@@ -440,10 +453,10 @@ test("map voice reacts to microphone input, transcribes and speaks without hidin
   assert.ok(await map.locator(".voice-orb > svg:first-child").evaluate(svg => svg.getBBox().width > svg.viewBox.baseVal.width / 2));
   await page.evaluate(() => { window.level.value = 0.42; });
   await page.waitForFunction(() => {
-    const orb = document.querySelector('.map-controls[data-voice="true"] .voice-orb');
-    return orb && new DOMMatrix(getComputedStyle(orb).transform).a > 1.12;
+    const waves = document.querySelector('.map-controls[data-voice="true"] .voice-orb-waves');
+    return waves && Number(getComputedStyle(waves).opacity) > 0;
   });
-  await map.getByRole("article", { name: "Заказ · Иван" }).getByRole("button", { name: "Отклонить" }).click();
+  await (await openFareSheet(page, "Иван")).getByRole("button", { name: "Закрыть", exact: true }).click();
   await page.evaluate(() => { window.level.value = 0; });
   await map.locator('[data-avatar-state="thinking"] .voice-orb-hand').waitFor();
   const pendingAnswer = await answerRequested;
@@ -454,7 +467,7 @@ test("map voice reacts to microphone input, transcribes and speaks without hidin
   await map.locator('[data-avatar-state="speaking"] svg').waitFor();
   await map.getByRole("button", { name: "Завершить голосовой разговор" }).click();
   await page.waitForFunction(() => window.tracks[0].readyState === "ended");
-  assert.equal(await map.getByRole("article").count(), 1);
+  assert.equal(await map.getByRole("article").count(), cardsBefore);
   assert.equal(await page.evaluate(() => window.requests), 1);
   await enterAssistant(page);
   await page.locator(".phone-history").getByText(/Ответ сервера о спросе/).waitFor();
@@ -671,7 +684,7 @@ test("a corrected bid gets a second early upload and dispatches only the complet
       return flush.call(this);
     };
     const now = window.testAudio.currentTime;
-    for (const [offset, level] of [[0, .4], [.65, 0], [1.25, .4], [1.85, 0]]) {
+    for (const [offset, level] of [[0, .4], [.65, 0], [1.465, .4], [2.065, 0]]) {
       window.level.setValueAtTime(level, now + offset);
     }
   });
@@ -751,7 +764,7 @@ test("one microphone session recommends, accepts, drives and skips the rating", 
   }));
   await startOnMap(page);
   const stages = [
-    [/Туймаада.*500 рублей/, page.getByRole("article", { name: "Заказ · Анна" })],
+    [/^500 рублей\. Ставить\?$/, page.getByRole("article", { name: "Заказ · Анна" })],
     [/Отклик на 500 рублей отправлен/, page.getByText("Двигайтесь к пассажиру", { exact: true })],
     [/Прибытие отмечено/, page.getByRole("img", { name: "Ждём пассажира" })],
     [/Поездка началась/, page.getByText("Двигайтесь к месту назначения", { exact: true })],
@@ -767,9 +780,21 @@ test("one microphone session recommends, accepts, drives and skips the rating", 
     await page.waitForFunction(({ count, phrase, pattern }) => {
       const log = JSON.parse(sessionStorage.getItem("drive-demo-log"));
       const entry = log?.entries.find(entry => entry.driver?.text === phrase && new RegExp(pattern).test(entry.assistant?.text));
-      if (phrase === "Заверши поездку" && entry?.timing?.audio_source === "tts") return window.playedSources.length > count;
+      if (entry?.timing?.audio_source === "tts") {
+        return window.playedSources.slice(count).some(src => src.startsWith("blob:"));
+      }
       return entry?.timing?.audio_source === "clip" && window.playedSources.slice(count).some(src => /^\/voice\/[a-f0-9]{24}\.mp3$/.test(src));
-    }, { count: playedBefore, phrase, pattern: confirmation.source });
+    }, { count: playedBefore, phrase, pattern: confirmation.source }).catch(async error => {
+      const observed = await page.evaluate(({ count, phrase }) => {
+        const log = JSON.parse(sessionStorage.getItem("drive-demo-log"));
+        return {
+          assistant: log?.entries.find(entry => entry.driver?.text === phrase)?.assistant?.text,
+          sources: window.playedSources.slice(count),
+        };
+      }, { count: playedBefore, phrase });
+      t.diagnostic(JSON.stringify({ phrase, ...observed }));
+      throw error;
+    });
     await screen.waitFor();
     // Accepting a fare can play the offer and then the passenger's confirmation.
     await page.getByText("Слушаю вас", { exact: true }).waitFor({ timeout: 16000 }).catch(async error => {
@@ -942,7 +967,7 @@ test("chat docks its orb in the header and keeps active voice controls on one in
   await composer.locator(".mic-toggle").waitFor();
   await composer.locator(".voice-exit").waitFor();
   assert.equal(await page.locator(".phone-header .voice-orb").count(), 0);
-  await page.locator(".phone-header").getByRole("button", { name: "Включить режим заработка" }).waitFor();
+  await page.locator(".phone-header").getByRole("button", { name: "Включить автоотклик" }).waitFor();
   await page.locator(".orb-open").click();
   const header = page.locator(".phone-header");
   await header.getByRole("button", { name: "Вернуться к разговору" }).waitFor();
@@ -977,7 +1002,7 @@ test("exit during permission prompt releases a late stream", async t => {
 
 test("voice panel stays above the ride sheet during pickup, waiting and the trip", async t => {
   const page = await setup(t, { startOnMap: true });
-  await page.getByRole("article", { name: "Заказ · Иван" }).getByRole("button", { name: "Принять" }).click();
+  await (await openFareSheet(page, "Иван")).getByRole("button", { name: /^Принять за / }).click();
   await page.locator('.ride-workspace[data-stage="pickup"]').waitFor();
   await startOnMap(page);
   for (const [stage, next] of [["pickup", "Я на месте"], ["waiting", "Начать поездку"], ["trip", null]]) {
@@ -994,31 +1019,48 @@ test("voice panel stays above the ride sheet during pickup, waiting and the trip
   }
 });
 
-test("offer cards overlay a fixed map; declining and replaying offers works at mobile and desktop widths", async t => {
-  const page = await setup(t, { startOnMap: true });
-  const phone = page.locator(".driver-phone");
-  await page.evaluate(() => document.fonts.ready);
-  const geometry = () => phone.locator(".order-map").evaluate(el => [el.clientWidth, el.clientHeight]);
+test("order cards fit the viewport, decline by command, and restart creates a fresh shift", async t => {
   for (const width of [320, 360, 1280]) {
-    await page.setViewportSize({ width, height: 800 });
-    await phone.scrollIntoViewIfNeeded();
+    const page = await setup(t, { width, startOnMap: true, realCommands: true });
+    const phone = page.locator(".driver-phone");
+    const geometry = () => phone.locator(".ride-map-area").evaluate(el => [el.clientWidth, el.clientHeight]);
+    const feed = phone.getByRole("region", { name: "Предложения пассажиров" });
+    const cards = feed.getByRole("article");
+    const anna = feed.getByRole("article", { name: "Заказ · Анна", exact: true });
     const before = await geometry();
-    const cards = phone.getByRole("article");
-    const names = ["Анна", "Иван", "Марина", "Алексей", "Саша", "Виктор"];
-    assert.deepEqual(await cards.evaluateAll(nodes => nodes.map(n => n.getAttribute("aria-label"))),
-      names.map(name => "Заказ · " + name));
-    assert.ok(await phone.locator(".order-feed").evaluate(el => el.scrollWidth <= el.clientWidth));
-    await cards.last().scrollIntoViewIfNeeded();
-    assert.ok(await phone.locator(".order-feed").evaluate(el => el.scrollTop > 0));
-    for (const name of names) {
-      const card = phone.getByRole("article", { name: "Заказ · " + name, exact: true });
-      await card.getByRole("button", { name: "Отклонить" }).click();
-      await card.waitFor({ state: "detached" });
-      assert.deepEqual(await geometry(), before);
+    for (const name of ["Анна", "Иван", "Марина", "Алексей", "Саша", "Виктор"]) {
+      assert.equal(await feed.getByRole("article", { name: "Заказ · " + name, exact: true }).count(), 1);
     }
-    await phone.getByRole("button", { name: "Повторить демо" }).click();
-    await cards.nth(5).waitFor({ state: "attached" });
-    assert.equal(await cards.count(), 6);
+    assert.ok(await feed.evaluate(el => el.scrollWidth <= el.clientWidth));
+    await cards.last().scrollIntoViewIfNeeded();
+    assert.ok(await feed.evaluate(el => el.scrollTop > 0));
+    await anna.getByRole("button").click();
+    await page.getByRole("dialog").locator(".demo-order-sheet-map").waitFor();
+    await page.getByRole("dialog").getByRole("button", { name: "Закрыть" }).click();
+    await anna.waitFor();
+    await enterAssistant(page);
+    const input = page.getByRole("textbox", { name: "Сообщение водителя" });
+    await input.fill("Отклони заказ Анны");
+    const sent = page.waitForResponse(response => response.url().endsWith("/api/voice/answer/"));
+    await input.press("Enter");
+    assert.ok((await sent).ok());
+    await anna.waitFor({ state: "detached" });
+    await page.getByRole("button", { name: "К карте заказов" }).click();
+    assert.deepEqual(await geometry(), before);
+
+    const shiftResponse = () => page.waitForResponse(response => new URL(response.url()).pathname === "/api/demo/replay/"
+      && response.request().method() === "POST");
+    const prepared = shiftResponse();
+    await page.goto(new URL("/replay/?shift=65266", page.url()).href);
+    const first = await (await prepared).json();
+    await page.getByRole("button", { name: "Запустить смену" }).click();
+    const restarted = shiftResponse();
+    await page.getByRole("button", { name: "Начать заново" }).click();
+    const second = await (await restarted).json();
+    assert.notEqual(second.session, first.session);
+    assert.equal(second.state.replay.shift_id, first.state.replay.shift_id);
+    assert.equal(second.state.replay.started_at, null);
+    await page.getByRole("button", { name: "Запустить смену" }).waitFor();
   }
 });
 
@@ -1030,7 +1072,7 @@ test("driver can postpone a break or pause the shift after reporting fatigue", a
     const message = page.getByRole("textbox", { name: "Сообщение водителя" });
     await message.fill("Я устала");
     await message.press("Enter");
-    await page.getByRole("log").getByText(/Остановись в безопасном месте/).last().waitFor();
+    await page.getByRole("log").getByText("Лучше остановиться в безопасном месте и сделать перерыв.").last().waitFor();
     await page.reload({ waitUntil: "domcontentloaded" });
     await reminder.getByRole("button", { name: choice }).click();
     await reminder.waitFor({ state: "hidden" });
@@ -1158,6 +1200,7 @@ for (const [order, title, voice] of [["54077", "Лучше переехать в
   test(`CSV shift 65266 gives relocation advice after order ${order}${voice ? " by voice" : ""}`, { skip: !process.env.DRIVEE_TEST_ARCHIVE }, async t => {
     const page = await setup(t, { startOnMap: true, waitForAvatar: true, realCommands: true });
     await page.goto(new URL("/replay/?shift=65266", page.url()).href);
+    await page.getByRole("button", { name: "Запустить смену" }).click();
     const button = name => page.getByRole("button", { name, exact: true });
     await page.getByRole("article", { name: `Заказ · Заказ №${order}`, exact: true }).getByRole("button").click();
     await page.getByRole("dialog").getByRole("button", { name: /^Принять за/ }).click();
@@ -1196,6 +1239,7 @@ for (const [order, title, voice] of [["54077", "Лучше переехать в
 test("CSV demand question opens zone demand and searches the suggested zone", { skip: !process.env.DRIVEE_TEST_ARCHIVE }, async t => {
   const page = await setup(t, { startOnMap: true, waitForAvatar: true, realCommands: true });
   await page.goto(new URL("/replay/?shift=65266", page.url()).href);
+  await page.getByRole("button", { name: "Запустить смену" }).click();
   await enterAssistant(page);
   const input = page.getByRole("textbox", { name: "Сообщение водителя" });
   await input.fill("Где сейчас больше заказов?");
@@ -1221,8 +1265,8 @@ test("360px order flow changes shortcuts and requires confirmation before a demo
   await offer.getByText("1,2 км").waitFor();
   await enterAssistant(page);
   assert.deepEqual(await suggestions.getByRole("button").allTextContents(), [
-    "Включи режим заработка", "Какой заказ лучше?", "Где выше спрос?",
-    "Сколько я заработал?", "Какие события сегодня?",
+    "Включи автоотклик", "Какой заказ лучше?", "Где выше спрос?",
+    "Сколько я заработал?", "Подведи итоги смены", "Какие события сегодня?",
   ]);
   assert.equal(await card.count(), 0);
   await page.getByRole("button", { name: "К карте заказов" }).click();
