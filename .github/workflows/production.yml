@@ -39,7 +39,7 @@ jobs:
           export VOICE_SECRETS_FILE="$RUNNER_TEMP/voice.env"
           export WAKE_SECRETS_FILE="$RUNNER_TEMP/wake.env"
           (umask 077; printf '%s\n' 'WAKE_JWT_SECRET=ci-wake-fixture-at-least-32-bytes' > "$WAKE_SECRETS_FILE")
-          printf '%s\n' 'ci-groq=$literal' 'ci-fish=#fixture' 'ci-openai=$literal#fixture' 'ci-openai-model' 'ci-deepseek=$literal#fixture' 'deepseek-flash' |
+          printf '%s\n' 'ci-groq=$literal' 'ci-fish=#fixture' 'ci-openai=$literal#fixture' 'ci-openai-model' 'ci-deepseek=$literal#fixture' 'deepseek-flash' speechkit 'ci-speechkit=$literal' alice ci-folder |
             bash infra/write-voice-env.sh "$VOICE_SECRETS_FILE"
           POSTGRES_PASSWORD=$(openssl rand -hex 32)
           DJANGO_SECRET_KEY=$(openssl rand -hex 48)
@@ -79,7 +79,7 @@ jobs:
           "${compose[@]}" exec -T backend python -m django check --deploy --fail-level WARNING
           "${compose[@]}" exec -T -e SMOKE_CA_FILE=/tmp/smoke-ca.pem backend python - < infra/smoke.py
           "${compose[@]}" exec -T frontend node -e '
-            if (["GROQ_API_KEY", "FISH_AUDIO_API_KEY", "OPENAI_API_KEY", "OPENAI_MODEL", "DEEPSEEK_API_KEY", "DEEPSEEK_MODEL", "WAKE_JWT_SECRET"].some(name => Object.hasOwn(process.env, name))) {
+            if (["GROQ_API_KEY", "FISH_AUDIO_API_KEY", "OPENAI_API_KEY", "OPENAI_MODEL", "DEEPSEEK_API_KEY", "DEEPSEEK_MODEL", "YANDEX_SPEECHKIT_API_KEY", "WAKE_JWT_SECRET"].some(name => Object.hasOwn(process.env, name))) {
               throw new Error("Voice configuration must be isolated from frontend")
             }'
           "${compose[@]}" restart backend
@@ -94,8 +94,9 @@ jobs:
           assert os.environ.get("DEEPSEEK_API_KEY") == "ci-deepseek=$literal#fixture", "DeepSeek key fixture changed after restart"
           assert os.environ.get("DEEPSEEK_MODEL") == "deepseek-flash", "DeepSeek model fixture changed after restart"
           from voice.llm_service import configured_model
-          assert configured_model() == "ci-openai-model", "Production must select the configured OpenAI model"
-          assert os.environ.get("STT_PROVIDER") == "groq", "Production must select Groq transcription"
+          assert configured_model() == "gpt://ci-folder/aliceai-llm-flash"
+          assert os.environ.get("STT_PROVIDER") == "speechkit"
+          assert os.environ.get("YANDEX_SPEECHKIT_API_KEY") == "ci-speechkit=$literal"
           assert os.environ.get("WAKE_JWT_SECRET") == "ci-wake-fixture-at-least-32-bytes", "Vosk fixture changed after restart"
           print("Django voice configuration preserved after restart")
           PY
@@ -114,7 +115,7 @@ jobs:
 
   deploy:
     needs: checks
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && vars.VPS_HOST != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     concurrency:
@@ -131,6 +132,9 @@ jobs:
       - name: Deploy the checked commit over SSH
         shell: bash
         env:
+          VPS_HOST: ${{ vars.VPS_HOST }}
+          VOICE_LLM_PROVIDER: ${{ vars.VOICE_LLM_PROVIDER || 'openai' }}
+          YANDEX_FOLDER_ID: ${{ vars.YANDEX_FOLDER_ID }}
           SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.VPS_SSH_KNOWN_HOSTS }}
           GHCR_PULL_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -141,6 +145,8 @@ jobs:
           OPENAI_MODEL: ${{ secrets.OPENAI_MODEL || vars.OPENAI_MODEL || 'gpt-4.1-mini' }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           DEEPSEEK_MODEL: ${{ secrets.DEEPSEEK_MODEL || 'deepseek-flash' }}
+          STT_PROVIDER: ${{ vars.STT_PROVIDER || 'groq' }}
+          YANDEX_SPEECHKIT_API_KEY: ${{ secrets.YANDEX_SPEECHKIT_API_KEY }}
         run: |
           : "${SSH_PRIVATE_KEY:?Configure VPS_SSH_PRIVATE_KEY}"
           : "${SSH_KNOWN_HOSTS:?Configure VPS_SSH_KNOWN_HOSTS}"
@@ -151,11 +157,7 @@ jobs:
           wake_secret=$WAKE_JWT_SECRET
           unset WAKE_JWT_SECRET
           voice_settings=()
-          if [[ $OPENAI_API_KEY != *[![:space:]]* ]]; then
-            echo 'Configure OPENAI_API_KEY for production.' >&2
-            exit 1
-          fi
-          for name in GROQ_API_KEY FISH_AUDIO_API_KEY OPENAI_API_KEY OPENAI_MODEL DEEPSEEK_API_KEY DEEPSEEK_MODEL; do
+          for name in GROQ_API_KEY FISH_AUDIO_API_KEY OPENAI_API_KEY OPENAI_MODEL DEEPSEEK_API_KEY DEEPSEEK_MODEL STT_PROVIDER YANDEX_SPEECHKIT_API_KEY VOICE_LLM_PROVIDER YANDEX_FOLDER_ID; do
             value=${!name}
             if [[ $value == *$'\n'* || $value == *$'\r'* ]]; then
               printf 'Configure %s as a single-line value.\n' "$name" >&2
@@ -163,7 +165,7 @@ jobs:
             fi
             voice_settings+=("$value")
           done
-          unset value GROQ_API_KEY FISH_AUDIO_API_KEY OPENAI_API_KEY OPENAI_MODEL DEEPSEEK_API_KEY DEEPSEEK_MODEL
+          unset value GROQ_API_KEY FISH_AUDIO_API_KEY OPENAI_API_KEY OPENAI_MODEL DEEPSEEK_API_KEY DEEPSEEK_MODEL STT_PROVIDER YANDEX_SPEECHKIT_API_KEY VOICE_LLM_PROVIDER YANDEX_FOLDER_ID
           umask 077
           ssh_dir=$(mktemp -d)
           trap 'rm -f "$ssh_dir/key" "$ssh_dir/known_hosts"; rmdir "$ssh_dir"' EXIT
@@ -176,18 +178,20 @@ jobs:
           } |
             ssh -T -i "$ssh_dir/key" -o IdentitiesOnly=yes -o BatchMode=yes \
               -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
-              -o ConnectTimeout=15 deploy@94.183.159.195 \
+              -o ConnectTimeout=15 "deploy@$VPS_HOST" \
               "set -eu; umask 077;
                IFS= read -r ghcr_user; IFS= read -r ghcr_token;
                IFS= read -r wake_secret;
                IFS= read -r groq_key; IFS= read -r fish_audio_key;
                IFS= read -r openai_key; IFS= read -r openai_model;
                IFS= read -r deepseek_key; IFS= read -r deepseek_model;
+               IFS= read -r stt_provider; IFS= read -r speechkit_key;
+               IFS= read -r voice_llm; IFS= read -r yandex_folder;
                DOCKER_CONFIG=\$(mktemp -d); export DOCKER_CONFIG;
                trap 'docker logout ghcr.io >/dev/null 2>&1 || true; rm -f \"\$DOCKER_CONFIG/config.json\"; rmdir \"\$DOCKER_CONFIG\"' EXIT;
                printf '%s' \"\$ghcr_token\" | docker login ghcr.io -u \"\$ghcr_user\" --password-stdin;
                unset ghcr_token;
                release=\$(mktemp -d \"\$HOME/drivee-copilot/releases/${GITHUB_SHA}.XXXXXX\");
                tar -xz -C \"\$release\";
-               printf '%s\\n' \"\$wake_secret\" \"\$groq_key\" \"\$fish_audio_key\" \"\$openai_key\" \"\$openai_model\" \"\$deepseek_key\" \"\$deepseek_model\" |
+               printf '%s\\n' \"\$wake_secret\" \"\$groq_key\" \"\$fish_audio_key\" \"\$openai_key\" \"\$openai_model\" \"\$deepseek_key\" \"\$deepseek_model\" \"\$stt_provider\" \"\$speechkit_key\" \"\$voice_llm\" \"\$yandex_folder\" |
                  bash \"\$release/infra/deploy.sh\" \"\$release\" '$GITHUB_SHA' '$GITHUB_RUN_NUMBER'"

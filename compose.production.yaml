@@ -28,9 +28,12 @@ services:
         required: false
         format: raw
     environment:
-      STT_PROVIDER: groq
       LLM_PROVIDER: openai
       GROQ_API_KEY: !reset null
+      VOICE_LLM_PROVIDER: !reset null
+      YANDEX_FOLDER_ID: !reset null
+      STT_PROVIDER: !reset null
+      YANDEX_SPEECHKIT_API_KEY: !reset null
       FISH_AUDIO_API_KEY: !reset null
       OPENAI_API_KEY: !reset null
       OPENAI_MODEL: !reset null

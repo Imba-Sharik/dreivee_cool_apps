@@ -36,6 +36,7 @@ async function setup(t, options = {}) {
       const context = window.testAudio ??= new AudioContext();
       await context.resume();
       const destination = context.createMediaStreamDestination();
+      window.testMic = destination;
       if (cabinBackground) {
         for (const hz of [196, 247, 294]) {
           const note = context.createOscillator();
@@ -45,7 +46,6 @@ async function setup(t, options = {}) {
           note.connect(volume).connect(destination);
           note.start();
         }
-        window.testMic = destination;
       }
       const tone = context.createOscillator();
       const gain = context.createGain();
@@ -89,6 +89,9 @@ async function setup(t, options = {}) {
       pause() { if (window.playback === this) window.playback = null; }
     };
   }, options);
+  // These tests exercise the file-upload transport and provide its STT responses.
+  await page.route("**/api/voice/warmup/", route => route.request().method() === "GET" && !options.liveStream
+    ? route.fulfill({ json: { streaming: Boolean(options.stream) } }) : route.continue());
   await page.goto(process.env.VOICE_TEST_URL || "http://localhost:3000", { waitUntil: "domcontentloaded" });
   if (options.waitForAvatar) await page.locator(".assistant-entry svg").first().waitFor({ timeout: 30000 });
   else await page.getByRole("article", { name: "Заказ · Анна" }).waitFor();
@@ -114,6 +117,66 @@ async function setup(t, options = {}) {
 async function startOnMap(page) {
   await page.getByRole("button", { name: "Начать голосовой разговор на карте", exact: true }).dblclick();
 }
+
+for (const fallback of [false, true]) {
+  test(`microphone streams PCM and submits once (socket fallback: ${fallback})`, async t => {
+    const page = await setup(t, { stream: true, startOnMap: true, waitForAvatar: true });
+    let frames = 0, uploads = 0, actions = 0;
+    await page.routeWebSocket("**/ws/voice/transcribe/", ws => ws.onMessage(frame => {
+      if (Buffer.isBuffer(frame)) { frames++; return; }
+      assert.equal(frame, "end");
+      if (fallback) ws.close({ code: 1011 });
+      else ws.send(JSON.stringify({ transcript: "Где спрос?", model: "yandex-speechkit-v3", stt_latency_ms: 25, speech_overlap: false }));
+    }));
+    await page.route("**/api/voice/transcribe/", route => {
+      uploads++;
+      return route.fulfill({ json: { transcript: "Где спрос?", model: "test", stt_latency_ms: 50 } });
+    });
+    await page.route("**/api/voice/answer/", route => {
+      actions++;
+      return route.fulfill({ json: { status: "ok", answer: "В центре." } });
+    });
+    await page.locator(".assistant-entry").click();
+    const answered = page.waitForResponse("**/api/voice/answer/");
+    await page.getByText("Слушаю вас", { exact: true }).waitFor();
+    await page.waitForTimeout(450);
+    await speak(page);
+    await answered;
+    assert.ok(frames > 1);
+    assert.equal(uploads, Number(fallback));
+    assert.equal(actions, 1);
+  });
+}
+
+test("SpeechKit transcribes a real sample through the browser microphone", {
+  skip: !process.env.VOICE_STREAM_SAMPLE,
+}, async t => {
+  const page = await setup(t, { liveStream: true, startOnMap: true, waitForAvatar: true });
+  const replies = [];
+  page.on("websocket", socket => {
+    if (socket.url().includes("/ws/voice/transcribe/"))
+      socket.on("framereceived", ({ payload }) => replies.push(JSON.parse(payload)));
+  });
+  const audio = require("node:fs").readFileSync(process.env.VOICE_STREAM_SAMPLE, "base64");
+  await page.locator(".assistant-entry").click();
+  await page.getByText("Слушаю вас", { exact: true }).waitFor();
+  // The opening greeting may hand the microphone back to a new recording cycle.
+  await page.waitForTimeout(800);
+  await page.getByText("Слушаю вас", { exact: true }).waitFor();
+  const action = page.waitForRequest("**/api/voice/answer/", { timeout: 20000 });
+  await page.evaluate(async base64 => {
+    const ctx = window.testAudio;
+    const source = ctx.createBufferSource();
+    source.buffer = await ctx.decodeAudioData(Uint8Array.from(atob(base64), c => c.charCodeAt(0)).buffer);
+    source.connect(window.testMic);
+    source.start(ctx.currentTime + 0.4);
+  }, audio);
+  const transcript = (await action).postDataJSON().transcript;
+  assert.equal(replies.length, 1);
+  assert.equal(replies[0].model, "yandex-speechkit-v3");
+  assert.equal(replies[0].transcript, transcript);
+  console.log("SpeechKit v3:", transcript, replies[0].stt_latency_ms, "ms after end");
+});
 
 test("compact avatar holds its thinking hand until the reply starts", async t => {
   const page = await setup(t, { startOnMap: true, waitForAvatar: true, holdSpeech: true });

@@ -17,6 +17,8 @@ STT_URL = "https://api.groq.com/openai/v1/audio/transcriptions"
 MODEL = "whisper-large-v3-turbo"
 MODEL_URL = f"https://api.groq.com/openai/v1/models/{MODEL}"
 VOSK_MODEL = "vosk-model-small-ru-0.22"
+SPEECHKIT_URL = "https://stt.api.cloud.yandex.net/speech/v1/stt:recognize"
+SPEECHKIT_MAX_PCM_BYTES = 30 * RATE * 2
 
 # Shared by the synchronous Django views in each worker.
 client = httpx.Client(
@@ -40,6 +42,11 @@ class TranscriptionUnavailable(TranscriptionError):
 
 def uses_vosk():
     return os.getenv("STT_PROVIDER", "groq") == "vosk"
+
+
+def speechkit_stream_enabled():
+    return (os.getenv("STT_PROVIDER") == "speechkit" and os.getenv("DRIVEE_QA_MANUAL_VOICE") != "1"
+            and bool(os.getenv("YANDEX_SPEECHKIT_API_KEY", "").strip()))
 
 
 @lru_cache(maxsize=1)
@@ -75,6 +82,8 @@ def transcribe_vosk(audio):
 
 def warm_transcription():
     global last_activity
+    if os.getenv("STT_PROVIDER") == "speechkit":
+        return
     if uses_vosk():
         if vosk_model_lock.acquire(blocking=False):
             try:
@@ -108,10 +117,52 @@ def transcription_request():
     }
 
 
+def transcribe_speechkit(audio):
+    key = os.getenv("YANDEX_SPEECHKIT_API_KEY", "").strip()
+    if not key:
+        raise TranscriptionUnavailable("Set YANDEX_SPEECHKIT_API_KEY for SpeechKit.")
+
+    started = perf_counter()
+    pcm = bytearray()
+    try:
+        for samples in decoded_mono(audio, "s16"):
+            pcm.extend(samples.astype("<i2", copy=False).tobytes())
+            if len(pcm) > SPEECHKIT_MAX_PCM_BYTES:
+                raise TranscriptionError("SpeechKit accepts recordings up to 30 seconds.")
+    except (av.FFmpegError, ValueError, IndexError) as exc:
+        raise TranscriptionError("Could not decode the SpeechKit recording.") from exc
+    if not pcm:
+        raise TranscriptionError("The SpeechKit recording is empty.")
+
+    try:
+        response = client.post(
+            SPEECHKIT_URL,
+            params={"lang": "ru-RU", "topic": "general", "format": "lpcm", "sampleRateHertz": RATE},
+            headers={"Authorization": f"Api-Key {key}", "Content-Type": "application/octet-stream"},
+            content=bytes(pcm),
+        )
+    except BudgetDenied as exc:
+        raise TranscriptionUnavailable("Speech recognition is unavailable.") from exc
+    except httpx.HTTPError as exc:
+        raise TranscriptionError("Could not reach SpeechKit.") from exc
+    if response.status_code != 200:
+        raise TranscriptionError(f"SpeechKit transcription failed (HTTP {response.status_code}).")
+    try:
+        text = response.json()["result"]
+    except (ValueError, KeyError, TypeError) as exc:
+        raise TranscriptionError("SpeechKit returned an invalid response.") from exc
+    if not isinstance(text, str) or not text.strip():
+        raise TranscriptionError("SpeechKit returned an empty transcript.")
+    return {"model": "yandex-speechkit", "transcript": text.strip(),
+            "stt_latency_ms": round((perf_counter() - started) * 1000, 1)}
+
+
 def transcribe(audio, filename):
     global last_activity
     if uses_vosk():
         return transcribe_vosk(audio)
+    if os.getenv("STT_PROVIDER") == "speechkit":
+        return transcribe_speechkit(audio)
     request = transcription_request()
     started = perf_counter()
     try:

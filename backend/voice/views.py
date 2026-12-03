@@ -30,6 +30,7 @@ from .models import DemoRide
 from .session_access import browser_owner
 from .synthesis import SpeechSynthesisError, SpeechSynthesisUnavailable, synthesize, warm_synthesis
 from .transcription import TranscriptionError, TranscriptionUnavailable, transcribe, transcribe_async, warm_transcription
+from .transcription import speechkit_stream_enabled
 
 
 MAX_AUDIO_BYTES = 10 * 1024 * 1024
@@ -52,9 +53,11 @@ _last_warmup = float("-inf")
 
 
 @extend_schema(exclude=True)
-@api_view(["POST"])
+@api_view(["GET", "POST"])
 def warm_voice(request):
     global _last_warmup
+    if request.method == "GET":
+        return Response({"streaming": speechkit_stream_enabled()}, headers={"Cache-Control": "no-store"})
     if os.getenv("DRIVEE_QA_MANUAL_VOICE") == "1":
         return Response(status=status.HTTP_204_NO_CONTENT)
     with _warmup_lock:

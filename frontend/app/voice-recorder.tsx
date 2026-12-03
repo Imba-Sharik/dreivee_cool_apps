@@ -463,7 +463,7 @@ export function VoiceRecorder({ apiOrigin, replaySession, shiftPanel, startFree 
     setError(message);
     setMuted(true);
   }, (audio, signal) => transcribeVoice({ audio }, { baseURL: apiOrigin, signal }),
-  audioContext, noisyCabin, Boolean(driverVoice), playingText, conversation.interrupt);
+  audioContext, noisyCabin, Boolean(driverVoice), playingText, conversation.interrupt, apiOrigin);
   const sayModePrompt = useEffectEvent((prompt: "intro" | "shift_question") => {
     const clip = modeReplies[prompt];
     if (prompt === "intro") {

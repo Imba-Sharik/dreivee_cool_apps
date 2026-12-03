@@ -16,3 +16,5 @@ sherpa-onnx==2.0.3
 numpy>=1.26,<3
 onnxruntime>=1.20,<2
 av>=14,<19
+yandexcloud>=0.340,<1
+grpcio>=1.66,<2

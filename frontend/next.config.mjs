@@ -18,6 +18,9 @@ export default {
   },
   async rewrites() {
     const origin = process.env.DEV_API_ORIGIN;
-    return origin ? [{ source: "/api/:path*/", destination: `${origin}/api/:path*/` }] : [];
+    return origin ? [
+      { source: "/api/:path*/", destination: `${origin}/api/:path*/` },
+      { source: "/ws/voice/transcribe/", destination: `${origin}/ws/voice/transcribe/` },
+    ] : [];
   },
 };

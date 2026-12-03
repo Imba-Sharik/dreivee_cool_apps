@@ -8,9 +8,10 @@ from openai import APIError
 from . import demand, earnings, harness, prompt_profiles, work_area
 from .driver_tools import COMMAND_SCHEMAS, schemas_for_orders
 from .demo_ride import next_step_reply, order_book, recommendation_options
+from .alice_service import request_tools as request_alice_tools
 from .llm_service import (
     AssistantUnavailable, REPLY_FORMAT, configured_model, get_openai_client,
-    reasoning_options, system_instructions,
+    llm_provider, reasoning_options, system_instructions, unwrap_json, uses_gigachat,
 )
 from .synthesis import spoken_text
 
@@ -358,7 +359,7 @@ GENERIC_UNAVAILABLE = re.compile(
 
 
 def first_phrase(output):
-    field = re.match(r'^\s*\{\s*"tts_text"\s*:\s*', output)
+    field = re.match(r'^\s*(?:```(?:json)?\s+)?\{\s*"tts_text"\s*:\s*', output)
     if not field:
         return None
     raw = output[field.end():]
@@ -469,7 +470,7 @@ def prepare_recommendation(text, state, *, use_model, request_id, streaming=Fals
         )
         if response.status != "completed":
             raise AssistantUnavailable()
-        choice = json.loads(response.output_text)
+        choice = json.loads(unwrap_json(response.output_text))
         if not isinstance(choice, dict) or choice.keys() != {"orders"}:
             raise AssistantUnavailable()
         matching = choice["orders"]
@@ -519,7 +520,8 @@ def interpret(text, state, history, streaming, request_id):
     if reply:
         return ({"action": wellbeing_action} if wellbeing_action else None), {"text": reply, "tts_text": reply}
     cmd = local_intent(text, state)
-    logging.getLogger("voice.timing").info("voice_route request_id=%s path=%s", request_id, cmd["action"] if cmd else "openai")
+    provider = llm_provider() or "openai"
+    logging.getLogger("voice.timing").info("voice_route request_id=%s path=%s", request_id, cmd["action"] if cmd else provider)
     if cmd:
         if state.get("wellbeing_pending") and cmd["action"] == "recommend":
             reply = "Сначала уточним самочувствие. Что именно ты чувствуешь?"
@@ -565,9 +567,13 @@ def interpret(text, state, history, streaming, request_id):
                        parallel_tool_calls=False, max_output_tokens=650 if streaming else 300, store=False,
                        **reasoning_options(model))
         options["text"] = {"format": SPEECH_FIRST_FORMAT if streaming else REPLY_FORMAT}
-        if observations:
+        if llm_provider() == "alice" and (schemas or observations):
+            return request_alice_tools(client, model=model, instructions=instructions, messages=messages,
+                                       tools=tools, max_tokens=options["max_output_tokens"],
+                                       bid_only=profile == prompt_profiles.ORDER_BIDDING)
+        if observations and llm_provider() != "alice":
             options["include"] = ["reasoning.encrypted_content"]
-        if streaming and (not observations or not tools):
+        if streaming and not uses_gigachat() and (not observations or not tools):
             return (yield from stream_reply(client, options, request_id, profile))
         response = client.responses.create(**options)
         log_model_usage(response, request_id, profile)

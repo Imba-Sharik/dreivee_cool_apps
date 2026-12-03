@@ -17,7 +17,15 @@ class HealthSocket(AsyncJsonWebsocketConsumer):
 
 
 django_application = get_asgi_application()
-websocket_application = URLRouter([path("ws/health/", HealthSocket.as_asgi())])
+from voice.speechkit_stream import SpeechKitSocket
+
+speech_socket = SpeechKitSocket.as_asgi()
+if not settings.WEBSOCKET_ALLOWED_ORIGINS:
+    speech_socket = OriginValidator(speech_socket, settings.ALLOWED_HOSTS)
+websocket_application = URLRouter([
+    path("ws/health/", HealthSocket.as_asgi()),
+    path("ws/voice/transcribe/", speech_socket),
+])
 if settings.WEBSOCKET_ALLOWED_ORIGINS:
     websocket_application = OriginValidator(
         websocket_application, settings.WEBSOCKET_ALLOWED_ORIGINS

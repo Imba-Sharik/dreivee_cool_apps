@@ -6,6 +6,7 @@ import { createEarlyTranscription, earlyPauseMs } from "./early-transcription";
 import { endsConversation } from "./conversation-end";
 import { withWebmDuration } from "./webm-duration";
 import { createCabinSpeechGate } from "./cabin-noise";
+import { openSpeechStream } from "./speechkit-stream";
 
 const formats = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"];
 const vadPollMs = 20;
@@ -19,7 +20,7 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
   onFailure: (message: string) => void,
   onEarlyAudio: (audio: File, signal: AbortSignal) => Promise<VoiceTranscript>,
   sharedAudioContext: RefObject<AudioContext | null>, noisyCabin: boolean, verifySpeaker: boolean,
-  playingText: RefObject<string>, onInterrupt: () => Promise<void> | undefined) {
+  playingText: RefObject<string>, onInterrupt: () => Promise<void> | undefined, apiOrigin: string) {
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [manual, setManual] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -33,6 +34,15 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
   const interrupt = useEffectEvent(onInterrupt);
   const [interrupting, setInterrupting] = useState(false);
   const suspended = waiting && !interrupting;
+  const streaming = useRef<Promise<boolean> | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    streaming.current = fetch(apiOrigin + "/api/voice/warmup/", { signal: controller.signal })
+      .then(response => response.ok ? response.json() : null)
+      .then(data => data?.streaming === true)
+      .catch(() => false);
+    return () => controller.abort();
+  }, [apiOrigin]);
 
   useEffect(() => {
     const update = () => setVisible(!document.hidden);
@@ -106,6 +116,9 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
     let requestedEarly = false;
     let flushAt: number | undefined;
     let disposed = false;
+    let socket: ReturnType<typeof openSpeechStream> | undefined;
+    let capture: AudioWorkletNode | undefined;
+    const preRoll: ArrayBuffer[] = [];
     const extension = mimeType.includes("mp4") ? "m4a" : mimeType.includes("ogg") ? "ogg" : "webm";
     const recording = () => new File(chunks, `recording.${extension}`, { type: mimeType });
     try {
@@ -134,7 +147,9 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
           if (audio.size) {
             const uploadable = await withWebmDuration(audio, performance.now() - started);
             if (!disposed) {
-              submit(uploadable, lastVoice || manualEnd || started, lastVoice ? "vad" : "manual", manualEnd !== undefined, early.take(), interruption);
+              const result = socket?.finish() ?? early.take();
+              socket = undefined; // The submitter now owns the bounded final-result wait.
+              submit(uploadable, lastVoice || manualEnd || started, lastVoice ? "vad" : "manual", manualEnd !== undefined, result, interruption);
               setInterrupting(false);
             }
           }
@@ -162,6 +177,9 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
       hasSpeech = true;
       manualEnd = performance.now();
       early.cancel();
+      // A manual stop can cut through the last incomplete PCM frame.
+      socket?.cancel();
+      socket = undefined;
       recorder.stop();
     };
     let context: AudioContext | undefined;
@@ -178,6 +196,26 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
       meter.fftSize = 1024;
       source = audioContext.createMediaStreamSource(stream);
       source.connect(meter);
+      const mic = source;
+      if (!verifySpeaker && !manualQA && audioContext.audioWorklet) {
+        void streaming.current?.then(async available => {
+          if (!available || disposed || hasSpeech) return;
+          await audioContext.audioWorklet.addModule("/voice/speechkit-capture.js");
+          if (disposed || hasSpeech) return;
+          capture = new AudioWorkletNode(audioContext, "speechkit-capture", {
+            channelCount: 1, channelCountMode: "explicit", numberOfOutputs: 0,
+          });
+          mic.connect(capture);
+          capture.port.onmessage = ({ data }: MessageEvent<ArrayBuffer>) => {
+            if (disposed || recorder.state !== "recording") return;
+            if (socket) socket.send(data);
+            else {
+              preRoll.push(data);
+              if (preRoll.length > 8) preRoll.shift();
+            }
+          };
+        }).catch(() => {});
+      }
       const samples = new Float32Array(meter.fftSize);
       const updateDetection = () => setManual(manualQA || audioContext.state !== "running");
       onAudioState = updateDetection;
@@ -207,6 +245,12 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
             setInterrupting(true);
             interruption = { text: playback, done: interrupt() };
           }
+          if (!hasSpeech && capture && preRoll.length) {
+            try {
+              socket = openSpeechStream(apiOrigin);
+              for (const frame of preRoll) socket.send(frame);
+            } catch { socket = undefined; }
+          }
           hasSpeech = true;
           lastVoice = now;
           if (requestedEarly) {
@@ -225,7 +269,7 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
         if (hasSpeech ? silence >= early.silenceMs(({ reply }) => reply.fast_end === true || endsConversation(reply.transcript)) ||
           now - started >= 45000 : now - started >= 30000) {
           recorder.stop();
-        } else if (earlyDelay !== undefined && hasSpeech && !requestedEarly && flushAt === undefined && silence >= earlyDelay) {
+        } else if (!socket && earlyDelay !== undefined && hasSpeech && !requestedEarly && flushAt === undefined && silence >= earlyDelay) {
           requestedEarly = true;
           flushAt = lastVoice;
           recorder.requestData();
@@ -236,6 +280,9 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
     }
     return () => {
       disposed = true;
+      socket?.cancel();
+      capture?.port.close();
+      capture?.disconnect();
       setInterrupting(false);
       setRecording(false);
       recorder.onstop = null;
@@ -253,7 +300,7 @@ export function useVoiceInput(enabled: boolean, waiting: boolean, workspaceRef: 
         if (context !== sharedAudioContext?.current) void context.close().catch(() => {});
       }
     };
-  }, [enabled, visible, stream, suspended, workspaceRef, sharedAudioContext, noisyCabin, verifySpeaker, recordingCycle, playingText]);
+  }, [enabled, visible, stream, suspended, workspaceRef, sharedAudioContext, noisyCabin, verifySpeaker, recordingCycle, playingText, apiOrigin]);
 
   const ready = recording && enabled && !waiting && visible && Boolean(stream?.active);
   return { connected: Boolean(stream?.active), ready, capturingSpeech, manual: manual && ready,

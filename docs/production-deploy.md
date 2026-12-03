@@ -1,5 +1,14 @@
 # Развёртывание Drive Assistant на VPS
 
+## Деплой форка на российский сервер
+
+Для локальной проверки скопируйте [шаблон](../.env.example) в `.env` и заполните поля для ключей. Для живых запросов укажите новый UUID в `DRIVEE_AI_BUDGET_RUN`, задайте `DRIVEE_AI_LIVE_EGRESS=1` и откройте бюджет командой из шаблона. На сервере настройки бюджета читаются из `~/drivee-copilot/config/ai-budget.env`.
+
+Для этого форка в Actions Secrets задаются `YANDEX_SPEECHKIT_API_KEY`, `FISH_AUDIO_API_KEY` и `WAKE_JWT_SECRET`. В Actions Variables задаются `VOICE_LLM_PROVIDER=alice`, `STT_PROVIDER=speechkit` и `YANDEX_FOLDER_ID`. Когда сервер подготовлен, добавьте секреты `VPS_SSH_PRIVATE_KEY`, `VPS_SSH_KNOWN_HOSTS` и переменную `VPS_HOST` с адресом нового сервера. После установки адреса следующий push в master запускает деплой от пользователя `deploy`. Для Docker-образов используйте `IMAGE_PREFIX` из [.env.production.example](../.env.production.example).
+
+## Исходный стенд
+
+
 VPS `94.183.159.195` работает на Ubuntu 24.04 LTS. Caddy обслуживает Next.js на `https://drive-assist.ru`, REST на `https://api.drive-assist.ru/api/` и WebSocket на `wss://api.drive-assist.ru/ws/`. `www.drive-assist.ru` перенаправляется на основной домен с сохранением пути и строки запроса. Только Caddy публикует порты Compose.
 
 ## 1. Установите Docker и подготовьте SSH

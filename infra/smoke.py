@@ -28,8 +28,9 @@ def request(host, path, *, method="GET", headers=None, https=True):
 
 
 def check_voice_environment():
+    stt_key = "YANDEX_SPEECHKIT_API_KEY" if os.getenv("STT_PROVIDER") == "speechkit" else "GROQ_API_KEY"
     missing = [
-        name for name in ("GROQ_API_KEY", "FISH_AUDIO_API_KEY")
+        name for name in (stt_key, "FISH_AUDIO_API_KEY")
         if not os.environ.get(name, "").strip()
     ]
     assert not missing, ("missing Django environment variables", missing)

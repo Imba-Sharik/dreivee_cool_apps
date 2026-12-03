@@ -7,8 +7,9 @@ from django.db import DatabaseError, connection, transaction
 
 KINDS = ("stt", "llm", "tts", "embeddings", "warmup")
 LIVE_HOSTS = {
-    "stt": ("api.groq.com",),
-    "llm": ("api.openai.com", "api.deepseek.com"),
+    "stt": ("api.groq.com", "stt.api.cloud.yandex.net"),
+    "llm": ("api.openai.com", "api.deepseek.com", "ai.api.cloud.yandex.net",
+            "ngw.devices.sberbank.ru", "api.giga.chat"),
     "tts": ("api.fish.audio",),
     "embeddings": ("api.openai.com",),
 }
@@ -49,7 +50,7 @@ def allowed_destination(kind, url):
         kind in LIVE_HOSTS
         and url.scheme == "https"
         and url.host in LIVE_HOSTS[kind]
-        and url.port in (443, None)
+        and (url.port in (443, None) or (url.host == "ngw.devices.sberbank.ru" and url.port == 9443))
         and not url.userinfo
     )
 
@@ -77,13 +78,16 @@ def reserve(kind, request):
         raise BudgetDenied("AI budget admission is unavailable.", request=request) from exc
 
 
+def admit_request(kind, request):
+    category = request.extensions.setdefault("drivee_ai_component", kind if request.method == "POST" else "warmup")
+    if os.getenv("DRIVEE_AI_LIVE_EGRESS") != "1":
+        raise BudgetDenied("External AI requests are disabled.", request=request)
+    if not allowed_destination(kind, request.url):
+        raise BudgetDenied("AI destination is outside the allowed provider.", request=request)
+    reserve(category, request)
+
+
 def hooks(kind):
     def before_request(request):
-        category = request.extensions.setdefault("drivee_ai_component", kind if request.method == "POST" else "warmup")
-        if os.getenv("DRIVEE_AI_LIVE_EGRESS") != "1":
-            raise BudgetDenied("External AI requests are disabled.", request=request)
-        if not allowed_destination(kind, request.url):
-            raise BudgetDenied("AI destination is outside the allowed provider.", request=request)
-        reserve(category, request)
-
+        admit_request(kind, request)
     return {"request": [before_request]}

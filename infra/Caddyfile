@@ -37,6 +37,7 @@ api.drive-assist.ru {
 		reverse_proxy backend:8000 {
 			# Caddy derives X-Forwarded-Proto from the connection to this origin.
 			header_up -Forwarded
+			header_up X-Drivee-Client-IP {client_ip}
 		}
 	}
 	handle {

@@ -1,6 +1,7 @@
 .env
 .env.*
 !.env.production.example
+!.env.example
 node_modules/
 .next/
 __pycache__/
