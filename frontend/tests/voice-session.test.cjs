@@ -623,7 +623,7 @@ for (const delivered of [false, true]) {
         return route.abort("internetdisconnected");
       });
       await speak(page);
-      const expected = recovered ? "Отклик на 500 рублей отправлен. Ждём пассажира." :
+      const expected = recovered ? "Отклик отправлен. Ждём ответа пассажира." :
         "Связь прервалась. Не удалось проверить статус команды.";
       await page.getByText(expected, { exact: true }).waitFor();
       assert.equal(requests.length, 2);
@@ -724,7 +724,7 @@ test("chat selects a specific order, reload clears chat and restores the trip", 
   }
   await openChat();
   await send("Прими заказ", /Назови имя пассажира/);
-  await send("Иван", /Отклик на 620 рублей отправлен/);
+  await send("Иван", /Отклик отправлен/);
   await page.reload();
   await page.getByText("Двигайтесь к пассажиру", { exact: true }).waitFor();
   await openChat();
@@ -752,7 +752,7 @@ test("one microphone session recommends, accepts, drives and skips the rating", 
   await startOnMap(page);
   const stages = [
     [/Туймаада.*500 рублей/, page.getByRole("article", { name: "Заказ · Анна" })],
-    [/Отклик на 500 рублей отправлен/, page.getByText("Двигайтесь к пассажиру", { exact: true })],
+    [/Отклик отправлен/, page.getByText("Двигайтесь к пассажиру", { exact: true })],
     [/Прибытие отмечено/, page.getByRole("img", { name: "Ждём пассажира" })],
     [/Поездка началась/, page.getByText("Двигайтесь к месту назначения", { exact: true })],
     [/Вы выполнили заказ/, page.getByRole("dialog", { name: "Вы выполнили заказ?" })],
@@ -942,7 +942,7 @@ test("chat docks its orb in the header and keeps active voice controls on one in
   await composer.locator(".mic-toggle").waitFor();
   await composer.locator(".voice-exit").waitFor();
   assert.equal(await page.locator(".phone-header .voice-orb").count(), 0);
-  await page.locator(".phone-header").getByRole("button", { name: "Включить режим заработка" }).waitFor();
+  await page.locator(".phone-header").getByRole("button", { name: "Откликаться за меня" }).waitFor();
   await page.locator(".orb-open").click();
   const header = page.locator(".phone-header");
   await header.getByRole("button", { name: "Вернуться к разговору" }).waitFor();
@@ -1221,8 +1221,8 @@ test("360px order flow changes shortcuts and requires confirmation before a demo
   await offer.getByText("1,2 км").waitFor();
   await enterAssistant(page);
   assert.deepEqual(await suggestions.getByRole("button").allTextContents(), [
-    "Включи режим заработка", "Какой заказ лучше?", "Где выше спрос?",
-    "Сколько я заработал?", "Какие события сегодня?",
+    "Начнём смену", "Откликайся сама от 600 рублей", "Какой заказ лучше?", "Где выше спрос?",
+    "Сколько я заработал?", "Подведи итоги смены", "Какие события сегодня?",
   ]);
   assert.equal(await card.count(), 0);
   await page.getByRole("button", { name: "К карте заказов" }).click();
