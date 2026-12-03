@@ -355,6 +355,9 @@ def refresh(state, now=None):
     duration = (instant(metadata["end"]) - instant(metadata["start"])).total_seconds()
     window_ended = not demo and elapsed >= duration
     ended = state.get("work_state") == "ended" or window_ended
+    if window_ended and replay.get("competition"):
+        # End the queue, while keeping the current trip available for completion.
+        state["earnings"]["offer"] = None
     manual_feed_at = replay.get("manual_feed_at")
     index = bisect_right(frame_times, elapsed if manual_feed_at is None else min(manual_feed_at, elapsed)) - 1
     if replay.get("competition") or replay.get("full_archive"):

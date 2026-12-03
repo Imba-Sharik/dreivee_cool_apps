@@ -230,6 +230,17 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, ne
             return earnings.OFFER_SENT
         state.update(stage="pickup", order=target, focus=target, price=price, messages=[], draft=None)
         return f'Заказ принят за {price} рублей. Подача: {item["pickup"]}.'
+    offer = mode["offer"]
+    if (action == "cancel_trip" and stage in ("trip", "completed") and offer
+            and cmd.get("order") == offer["order"] and offer["order"] != current):
+        target = offer["order"]
+        mode["offer"] = None
+        if target in visible:
+            visible.remove(target)
+        if "replay" in state and target not in state.setdefault("replay_hidden", []):
+            state["replay_hidden"].append(target)
+        return "Следующий заказ отменён."
+
     if cmd.get("order") and cmd["order"] != current:
         return "Команда относится к другому заказу."
     if action in ("request_finish", "request_cancel") and stage in ACTIVE:
