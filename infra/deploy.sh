@@ -20,6 +20,54 @@ if [[ -f "$root/latest-run" ]] && ((run < $(<"$root/latest-run"))); then
   exit 0
 fi
 
+check_disk_space() {
+  local path=$1 label=$2 space available usage
+  # POSIX df outputs one row per filesystem and reports space in KiB with -k.
+  space=$(df -Pk -- "$path" | awk 'NR == 2 { print $4, $5 }') || return 1
+  read -r available usage <<< "$space"
+  usage=${usage%%%}
+  if [[ ! $available =~ ^[0-9]+$ || ! $usage =~ ^[0-9]+$ ]]; then
+    printf 'Could not read disk usage for %s.\n' "$label" >&2
+    return 1
+  fi
+  if ((usage >= 80)); then
+    printf '::warning::Production VPS disk for %s is %s%% full.\n' "$label" "$usage"
+  fi
+  if ((available < 5 * 1024 * 1024)); then
+    printf 'Production VPS needs at least 5 GiB free for %s before pulling images (available: %s KiB).\n' \
+      "$label" "$available" >&2
+    return 1
+  fi
+}
+
+prune_old_release_images() {
+  local previous_tag=$1 images containers ref repository tags candidate tag
+  images=$("${compose[@]}" config --images frontend backend) || return 1
+  containers=$(docker ps -a --format '{{.Image}}') || return 1
+  while IFS= read -r ref; do
+    [[ $ref == *":$IMAGE_TAG" ]] || continue
+    repository=${ref%:*}
+    if [[ -n $previous_tag ]] && ! docker image inspect "$repository:$previous_tag" >/dev/null 2>&1; then
+      printf '::warning::Rollback image %s:%s is not local. Pull it before rolling back.\n' \
+        "$repository" "$previous_tag"
+    fi
+    tags=$(docker image ls --format '{{.Repository}}:{{.Tag}}' "$repository") || return 1
+    while IFS= read -r candidate; do
+      tag=${candidate##*:}
+      [[ ${candidate%:*} == "$repository" && $tag =~ ^[0-9a-f]{40}$ ]] || continue
+      [[ $tag == "$IMAGE_TAG" || $tag == "$previous_tag" ]] && continue
+      grep -Fxq -- "$candidate" <<< "$containers" && continue
+      if ! docker image rm "$candidate"; then
+        printf '::warning::Could not remove old deployment image %s.\n' "$candidate"
+      fi
+    done <<< "$tags"
+  done <<< "$images"
+}
+
+docker_root=$(docker info --format '{{.DockerRootDir}}')
+check_disk_space "${docker_root:?Docker data directory is required}" Docker
+check_disk_space "$root" deployment
+
 staged_secrets=$(mktemp "$root/config/voice.env.XXXXXX")
 staged_wake=
 trap 'rm -f -- "$staged_secrets" "${staged_wake:-}"' EXIT
@@ -48,7 +96,19 @@ fi
 
 for attempt in {1..6}; do
   if "${compose[@]}" exec -T backend python - < "$release/infra/smoke.py"; then
+    current_release=$(readlink "$root/current" || true)
+    current_tag=${current_release##*/}
+    current_tag=${current_tag%%.*}
+    if [[ $current_tag =~ ^[0-9a-f]{40}$ && $current_tag != "$IMAGE_TAG" ]]; then
+      ln -sfn "$current_release" "$root/previous"
+    fi
     ln -sfn "$release" "$root/current"
+    previous_release=$(readlink "$root/previous" || true)
+    previous_tag=${previous_release##*/}
+    previous_tag=${previous_tag%%.*}
+    if ! prune_old_release_images "$previous_tag"; then
+      echo '::warning::Could not finish cleaning up old deployment images.'
+    fi
     printf 'Deployed %s\n' "$IMAGE_TAG"
     exit 0
   fi
