@@ -218,7 +218,7 @@ def run_demo(context, cmd=None, transcript=None, history=()):
 ORDER_VERB = re.compile(r"\b(?:бери|беру|возьми|принимай|прими|откликнись|ставь|"
                         r"(?:отмени|отклони) (?:этот |эту )?(?:заказ|поездку|заявку))\b")
 ORDER_ACTIONS = {"accept", "bid", "decline", "proactive_accept", "proactive_bid", "proactive_skip",
-                 "request_cancel", "cancel_trip", "earnings_configure", "clarify_bid"}
+                 "request_cancel", "cancel_trip", "finish_direct", "earnings_configure", "clarify_bid"}
 
 
 def demo_events(context, cmd=None, transcript=None, history=(), *, streaming=True):
@@ -285,6 +285,8 @@ def demo_events(context, cmd=None, transcript=None, history=(), *, streaming=Tru
         return
     if transcript and cmd and cmd["action"] == "finish":
         cmd = {**cmd, "action": "request_finish"}
+    elif transcript and cmd and cmd["action"] == "finish_direct":
+        cmd = {"action": "finish", "order": ride.state["order"]}
     elif transcript and cmd and cmd["action"] == "confirm_finish" and ride.state.get("trip_prompt") == "finish":
         cmd = {"action": "finish", "order": ride.state["order"]}
     notice = ride.state.get("recommended_notice")
