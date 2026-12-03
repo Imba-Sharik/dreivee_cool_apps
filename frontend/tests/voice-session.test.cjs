@@ -731,8 +731,7 @@ test("chat selects a specific order, reload clears chat and restores the trip", 
   assert.equal(await page.locator(".phone-turn").count(), 0);
   await send("Я на месте", /Прибытие отмечено/);
   await send("Начни поездку", /Поездка началась/);
-  await send("Заверши поездку", /Вы выполнили заказ/);
-  await send("Да", /Поездка завершена/);
+  await send("Заверши поездку", /Поездка завершена/);
   await send("Четыре звезды", /Оценка сохранена: 4/);
   await page.getByRole("button", { name: "К карте заказов" }).click();
   await page.getByRole("article", { name: "Заказ · Анна" }).waitFor();
@@ -741,7 +740,7 @@ test("chat selects a specific order, reload clears chat and restores the trip", 
 
 test("one microphone session recommends, accepts, drives and skips the rating", async t => {
   const page = await setup(t, { startOnMap: true, realCommands: true, realPlayer: true });
-  const phrases = ["Какой заказ лучше?", "Бери его", "Я на месте", "Начни поездку", "Заверши поездку", "Да", "Пропусти оценку"];
+  const phrases = ["Какой заказ лучше?", "Бери его", "Я на месте", "Начни поездку", "Заверши поездку", "Пропусти оценку"];
   // Exercise real playback for synthesized questions without calling an external speech service.
   await page.route("**/api/voice/synthesize/**", route => route.fulfill({
     contentType: "audio/mpeg", path: require("node:path").join(__dirname, "../public/voice/006c839cb1aefe74cc9acf29.mp3"),
@@ -755,7 +754,6 @@ test("one microphone session recommends, accepts, drives and skips the rating", 
     [/Отклик отправлен/, page.getByText("Двигайтесь к пассажиру", { exact: true })],
     [/Прибытие отмечено/, page.getByRole("img", { name: "Ждём пассажира" })],
     [/Поездка началась/, page.getByText("Двигайтесь к месту назначения", { exact: true })],
-    [/Вы выполнили заказ/, page.getByRole("dialog", { name: "Вы выполнили заказ?" })],
     [/Поездка завершена/, page.getByRole("dialog", { name: "Оцените заказ" })],
     [/Оценка пропущена/, page.getByRole("article", { name: "Заказ · Иван" })],
   ];
