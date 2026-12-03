@@ -38,6 +38,62 @@ def write_replay_files(folder):
 
 
 class ReplayTests(TestCase):
+    def test_final_offer_rejects_stale_terms_and_preserves_a_submitted_order(self):
+        with TemporaryDirectory() as folder, patch("voice.demo_api.time.time", return_value=10000) as clock:
+            write_replay_files(folder)
+            session = self.client.post("/api/demo/replay/final/", {
+                file.stem: SimpleUploadedFile(file.name, file.read_bytes())
+                for file in Path(folder).glob("*.csv")
+            }).json()
+            snapshot_url = f"/api/demo/replay/{session['session']}/"
+            action = {"session": session["session"], "revision": 0, "action": "bid", "order": "101",
+                      "request_id": str(uuid4()), "value": 450}
+            old_version = session["state"]["order_versions"]["101"]
+            clock.return_value += 5
+            stale = self.client.post("/api/demo/command/", {**action, "order_version": old_version}).json()
+            self.assertIn("Условия заказа изменились", stale["answer"])
+            self.assertIsNone(stale["state"]["earnings"]["offer"])
+            current = self.client.get(snapshot_url).json()["state"]
+            sent = {**action, "order_version": current["order_versions"]["101"]}
+            accepted = self.client.post("/api/demo/command/", sent).json()
+            self.assertEqual(accepted["state"]["earnings"]["offer"], {"order": "101", "price": 450})
+            clock.return_value = 10023
+            moved = self.client.get(snapshot_url).json()["state"]
+            self.assertNotIn("101", moved["visible"])
+            self.assertEqual(moved["orders"]["101"]["pickup_m"], 450)
+            retried = self.client.post("/api/demo/command/", sent).json()
+            self.assertEqual(retried["state"]["revision"], accepted["state"]["revision"])
+            self.assertEqual(retried["answer"], accepted["answer"])
+            concurrent = self.client.post("/api/demo/command/", {**sent, "request_id": str(uuid4())}).json()
+            self.assertIn("уже отправлен", concurrent["answer"])
+            self.assertEqual(concurrent["state"]["revision"], accepted["state"]["revision"])
+            self.assertEqual(concurrent["log_details"]["bid"], 450)
+
+    def test_final_decline_and_recommendation_are_scoped_to_the_effective_feed_occurrence(self):
+        with TemporaryDirectory() as folder, patch("voice.demo_api.time.time", return_value=10000) as clock:
+            write_replay_files(folder)
+            uploads = {file.stem: SimpleUploadedFile(file.name, file.read_bytes())
+                       for file in Path(folder).glob("*.csv")}
+            uploads["smart_notifications"] = SimpleUploadedFile(
+                "smart_notifications.csv", b"sent_ts,order_id,pickup_m,price\n")
+            session = self.client.post("/api/demo/replay/final/", uploads).json()
+            context = {"session": session["session"], "revision": 0, "request_id": str(uuid4())}
+            endpoint = "/api/demo/recommendation/"
+            first = self.client.post(endpoint, context).json()
+            self.assertEqual(self.client.post(endpoint, {
+                **context, "candidate": first["order"], "bid": first["bid"], "order_version": first["order_version"],
+            }).status_code, 200)
+            clock.return_value += 5
+            self.assertEqual(self.client.post(endpoint, context).status_code, 204)
+            declined = self.client.post("/api/demo/command/", {
+                **context, "request_id": str(uuid4()), "order": "101", "action": "decline",
+            }).json()
+            self.assertNotIn("101", declined["state"]["visible"])
+            clock.return_value = 10023
+            repeated = self.client.post(endpoint, {**context, "revision": declined["state"]["revision"]}).json()
+            self.assertEqual(repeated["order"], "101")
+            self.assertNotEqual(repeated["order_version"], first["order_version"])
+
     def test_named_preference_is_preserved_and_explained_in_both_csv_modes(self):
         from .models import DemoDriverPreferences
 
@@ -104,6 +160,13 @@ class ReplayTests(TestCase):
                 self.assertIn("102", repeated["notification_ids"])
                 self.assertNotIn("fare_paused_at_ms", repeated["orders"]["102"])
                 self.assertEqual(self.client.post("/api/demo/recommendation/", validation).status_code, 204)
+                skipped = self.client.post("/api/demo/command/", {
+                    **context, "request_id": str(uuid4()), "revision": repeated["revision"], "order": "101",
+                    "action": "notice_skip", "notification_expires_at_ms": repeated["orders"]["101"]["notification_expires_at_ms"],
+                }).json()["state"]
+                self.assertIn("101", skipped["feed_ids"])
+                self.assertIn("101", skipped["visible"])
+                self.assertNotIn("101", skipped["notification_ids"])
 
     def test_feed_update_invalidates_spoken_terms_even_when_the_order_remains(self):
         with TemporaryDirectory() as folder:

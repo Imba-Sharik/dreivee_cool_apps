@@ -73,12 +73,16 @@ test("local audio starts the reply once and two tabs export the same journal", {
       turn.command("Проверка аудиометки");
       const audio = new Audio();
       let nativeStart = 0;
+      let validatedAt = 0;
       audio.addEventListener("playing", () => { nativeStart = performance.timeOrigin + performance.now(); }, { once: true });
       let starts = 0;
       await playSpeech(audio, origin, "Локальная реплика", new AbortController(), undefined, () => {
         starts++;
         turn.spoken("Локальная реплика");
-      }, clip);
+      }, clip, async () => {
+        validatedAt = performance.timeOrigin + performance.now();
+        return true;
+      });
       await playSpeech(audio, origin, "Просроченная реплика", new AbortController(), undefined, () => { starts++; },
         clip, async () => false);
       let dynamicStarts = 0;
@@ -86,7 +90,7 @@ test("local audio starts the reply once and two tabs export the same journal", {
       await playSpeech(dynamic, origin, "Динамическая реплика", new AbortController(),
         undefined, () => { dynamicStarts++; });
       const saved = log.readDemoLog().entries.find(entry => entry.id === "first");
-      return { starts, dynamicStarts, nativeStart, driver: saved.driver.real, assistant: saved.assistant.real,
+      return { starts, dynamicStarts, nativeStart, validatedAt, driver: saved.driver.real, assistant: saved.assistant.real,
         mediaSource: typeof MediaSource !== "undefined" && MediaSource.isTypeSupported("audio/mpeg") };
     }, { logSource, player: source("play-speech.ts"), session, clip, origin });
     const independent = second.evaluate(async ({ logSource, session }) => {
@@ -99,8 +103,9 @@ test("local audio starts the reply once and two tabs export the same journal", {
     assert.equal(measurement.starts, 1);
     assert.equal(measurement.dynamicStarts, 1);
     assert.ok(measurement.nativeStart >= measurement.driver);
+    assert.ok(measurement.nativeStart >= measurement.validatedAt);
     assert.ok(Math.abs(measurement.assistant - measurement.nativeStart) < 50);
-    console.log(`Browser playback timestamp delta: ${Math.round(measurement.assistant - measurement.nativeStart)} ms. MediaSource MP3: ${measurement.mediaSource}`);
+    console.log(`Browser validation to playing: ${Math.round(measurement.nativeStart - measurement.validatedAt)} ms. Journal timestamp delta: ${Math.round(measurement.assistant - measurement.nativeStart)} ms. MediaSource MP3: ${measurement.mediaSource}`);
     for (const page of [first, second]) {
       const csv = await page.evaluate(async logSource => {
         const log = await import(URL.createObjectURL(new Blob([logSource], { type: "text/javascript" })));

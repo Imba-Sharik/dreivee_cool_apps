@@ -44,6 +44,7 @@ export const demoOrders = [
     passenger: "Иван", distance: "2,4 км", meeting: "У главного входа в театр", reason: "Высокий спрос у финиша", x: 73, y: 30, dropoff: { x: 23, y: 22 } },
 ] as const;
 type Order = {
+  orderVersion?: string;
   on_way_zones?: number[];
   id: string; pausedAt?: number; noticeDeadline?: number; feedDeadline?: number; feedStartedAt?: number; photo: StaticImageData; fare: number; suggestedFare: number; counterLimit?: number; minutes: number; tripMinutes: number; tripKm: number;
   pickup: string; destination: string; passenger: string; distance: string; meeting: string; reason: string;
@@ -67,7 +68,7 @@ export const replaySessionKey = "drive-case-session";
 export type OrderStage = "offer" | "bidding" | "pickup" | "waiting" | "trip" | "completed";
 export const arrivalCommand = "Сообщить пассажиру, что я на месте";
 export type Ride = ReturnType<typeof useDemoRide>;
-type RideCommand = Pick<DemoCommandRequestRequest, "action" | "order" | "value" | "notification_expires_at_ms" | "expected_fare" | "text" | "district" | "period" | "weekday" | "hour">;
+type RideCommand = Pick<DemoCommandRequestRequest, "action" | "order" | "value" | "notification_expires_at_ms" | "expected_fare" | "order_version" | "text" | "district" | "period" | "weekday" | "hour">;
 
 function matchesRouteFilter(filter: RouteDestination, origin: RidePoint, order: Pick<Order, "id" | "destination" | "on_way_zones">, homeDemo: boolean) {
   if ("zone" in filter) return order.on_way_zones?.includes(filter.zone) ?? (findRouteDestination(order.destination, true)?.name === filter.name);
@@ -255,6 +256,7 @@ export function useDemoRide(apiOrigin: string, replaySession: ReplaySession | un
       ...(relocation?.district && !showDemand && !route ? { map_district: relocation.district, map_event_id: null } : {}),
       driver_position: replaySession ? undefined : route ? drivePosition(route, clock.now()) : position,
       feed_order_ids: feedOrderIds, enroute_order: enrouteOrder, smart_enabled: smartEnabled,
+      displayed_order_versions: serverState.current.order_versions,
       destination_zone: filter && "zone" in filter ? filter.zone : undefined,
       shown_notice: notice?.id, shown_notice_deadline: notice?.deadline };
   }
@@ -379,6 +381,7 @@ export function useDemoRide(apiOrigin: string, replaySession: ReplaySession | un
       pausedAt: item.fare_paused_at_ms,
       photo: demo?.photo ?? teamPhotos[Number(BigInt(item.id) % BigInt(teamPhotos.length))],
       distance: `${new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 }).format(item.pickup_m / 1000)} км`,
+      orderVersion: snapshot.order_versions?.[item.id],
       noticeDeadline: snapshot.notification_ids?.includes(item.id) ? item.notification_expires_at_ms : undefined,
       feedDeadline: item.feed_expires_at_ms, feedStartedAt: item.feed_started_at_ms,
       reason: demo?.reason ?? (snapshot.notification_ids?.includes(item.id) ? "Смарт-уведомление" : "Лента заказов"),
@@ -425,6 +428,9 @@ export function useDemoRide(apiOrigin: string, replaySession: ReplaySession | un
       if (item.noticeDeadline !== undefined) {
         const deadline = item.noticeDeadline;
         setDismissedNotices(previous => ({ ...previous, [item.id]: deadline }));
+        if (snapshot.replay?.shift_id === -1) {
+          void command({ action: "notice_skip", order: item.id, notification_expires_at_ms: deadline });
+        }
       }
     },
     submittedOrder: availableOrders.find(item => item.id === snapshot.earnings?.offer?.order),
@@ -452,7 +458,7 @@ export function useDemoRide(apiOrigin: string, replaySession: ReplaySession | un
     },
     visibleOrders: snapshot.visible.flatMap(id => availableOrders.filter(item => item.id === id)),
     respond: (item: Order, amount?: number) => command({ action: amount === undefined ? "accept" : "bid",
-      order: item.id, notification_expires_at_ms: item.noticeDeadline,
+      order: item.id, notification_expires_at_ms: item.noticeDeadline, order_version: item.orderVersion,
       ...(amount !== undefined ? { value: amount } : { expected_fare: item.fare }) }),
     dismiss: (id: Order["id"], deadline?: number) => command({ action: "decline", order: id, notification_expires_at_ms: deadline }),
     advance: () => command({ action: stage === "trip" ? "finish" : stage === "waiting" ? "start" : "arrive", order: order.id }),

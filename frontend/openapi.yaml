@@ -476,6 +476,7 @@ components:
       - earnings_stop
       - smart_enable
       - smart_disable
+      - notice_skip
       - cancel_trip
       - request_finish
       - dismiss_trip_prompt
@@ -512,6 +513,7 @@ components:
         * `earnings_stop` - earnings_stop
         * `smart_enable` - smart_enable
         * `smart_disable` - smart_disable
+        * `notice_skip` - notice_skip
         * `cancel_trip` - cancel_trip
         * `request_finish` - request_finish
         * `dismiss_trip_prompt` - dismiss_trip_prompt
@@ -520,6 +522,12 @@ components:
     DemoCommandRequestRequest:
       type: object
       properties:
+        displayed_order_versions:
+          type: object
+          additionalProperties:
+            type: string
+            minLength: 1
+            pattern: ^[0-9a-f]{24}$
         speech_overlap:
           type: boolean
         map_zone:
@@ -604,6 +612,10 @@ components:
         expected_fare:
           type: integer
           minimum: 1
+        order_version:
+          type: string
+          minLength: 1
+          pattern: ^[0-9a-f]{24}$
         notification_expires_at_ms:
           type: integer
           minimum: 1
@@ -631,6 +643,12 @@ components:
     DemoContextRequest:
       type: object
       properties:
+        displayed_order_versions:
+          type: object
+          additionalProperties:
+            type: string
+            minLength: 1
+            pattern: ^[0-9a-f]{24}$
         speech_overlap:
           type: boolean
         map_zone:
@@ -777,6 +795,9 @@ components:
           $ref: '#/components/schemas/ZoneAdvice'
         revision:
           type: integer
+        snapshot_at_ms:
+          type: number
+          format: double
         stage:
           $ref: '#/components/schemas/StageEnum'
         stage_started_at_ms:
@@ -819,6 +840,10 @@ components:
         orders:
           type: object
           additionalProperties: {}
+        order_versions:
+          type: object
+          additionalProperties:
+            type: string
         notification_ids:
           type: array
           items:
@@ -837,9 +862,6 @@ components:
           type: boolean
         shift_ended_at_ms:
           type: integer
-        snapshot_at_ms:
-          type: number
-          format: double
         smart_enabled:
           type: boolean
         work_state:

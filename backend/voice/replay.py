@@ -159,6 +159,16 @@ def final_slice(session):
     from .models import FinalReplay
 
     metadata, orders, frames, notices = FinalReplay.objects.values_list("timeline", flat=True).get(pk=session)
+    # Equal timestamps represent one effective frame, with the last physical row winning.
+    frames = list({stamp: (stamp, entries) for stamp, entries in frames}.values())
+    starts = {}
+    previous = set()
+    for index, (_, entries) in enumerate(frames):
+        current = {key for key, _ in entries}
+        for key in current - previous:
+            starts.setdefault(key, []).append(index)
+        previous = current
+    metadata["feed_occurrence_starts"] = starts
     return metadata, orders, frames, [stamp for stamp, _ in frames], notices
 
 
@@ -359,9 +369,15 @@ def refresh(state, now=None):
         visible.append(key)
 
     if not ended:
+        dismissed = state.get("dismissed_notices", {}) if replay.get("final_session") else {}
+        suppressed = set()
         for sent, key, distance, price in reversed(notices):
             deadline = round((replay["started_at"] + sent + NOTIFICATION_LIFETIME) * 1000)
-            if sent <= elapsed and now * 1000 < deadline:
+            if sent <= elapsed and now * 1000 < deadline and key not in suppressed:
+                if dismissed.get(key) == deadline:
+                    # The latest matching notice shadows any earlier overlapping copies.
+                    suppressed.add(key)
+                    continue
                 add(key, distance, price, deadline)
     if index >= 0 and not ended:
         if demo or manual_feed_at is not None or ((replay.get("final_session") or replay.get("snapshot_feed")) and not ended):
@@ -379,6 +395,9 @@ def refresh(state, now=None):
                                     "notification_expires_at_ms": notice_deadline}
                 else:
                     add(key, distance)
+                if "feed_occurrence_starts" in metadata:
+                    starts = metadata["feed_occurrence_starts"][key]
+                    details[key]["feed_occurrence"] = starts[bisect_right(starts, index) - 1]
         elif not ended:
             starts = {}
             present = {key for key, _ in frames[index][1]}
@@ -427,12 +446,24 @@ def refresh(state, now=None):
             notification_ids.append(key)
         if "notification_expires_at_ms" not in item and key in notification_ids:
             notification_ids.remove(key)
+    declined = state.get("declined_occurrences", {})
+    if declined and replay.get("final_session"):
+        skipped = {key for key in visible if order_occurrences(details[key]).intersection(declined.get(key, ()))}
+        visible = [key for key in visible if key not in skipped]
+        feed_ids = [key for key in feed_ids if key not in skipped]
+        notification_ids = [key for key in notification_ids if key not in skipped]
+        for key in skipped:
+            details.pop(key)
     # Keep the accepted route and submitted offer readable after the feed moves.
     previous = state.get("orders", {})
     submitted = (state.get("earnings", {}).get("offer") or {}).get("order")
     for key in (state.get("order"), submitted):
         if key in previous:
-            details[key] = previous[key]
+            details[key] = previous[key].copy()
+            if replay.get("final_session"):
+                for source in (visible, feed_ids, notification_ids):
+                    if key in source:
+                        source.remove(key)
     for key in details.keys() & orders.keys():
         details[key]["created_offset"] = orders[key][0]
     if not demo:
@@ -442,3 +473,13 @@ def refresh(state, now=None):
     state.update(orders=details, visible=visible, notification_ids=notification_ids, feed_ids=feed_ids, replay_ended=ended)
     if state["stage"] == "offer" and state.get("focus") not in visible:
         state["focus"] = None
+
+
+def order_occurrences(item):
+    occurrences = set()
+    if "feed_occurrence" in item:
+        occurrences.add(f'feed:{item["feed_occurrence"]}')
+    deadline = item.get("notification_expires_at_ms")
+    if deadline:
+        occurrences.add(f"notice:{deadline}")
+    return occurrences or {"order"}
