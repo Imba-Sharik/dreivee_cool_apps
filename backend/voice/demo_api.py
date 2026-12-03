@@ -65,6 +65,7 @@ class DemoDraft(serializers.Serializer):
 class SubmittedOffer(serializers.Serializer):
     order = serializers.CharField()
     price = serializers.IntegerField()
+    confirmed = serializers.BooleanField(required=False)
 
 
 class EarningsMode(serializers.Serializer):

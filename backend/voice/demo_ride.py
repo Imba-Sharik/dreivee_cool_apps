@@ -159,6 +159,8 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, ne
         return f'{amount}. {duration}. {item["pickup"]}.'
     next_trip = (stage == "trip" and next_notice and smart_enabled and cmd.get("order") != current
                  and cmd.get("order") in state.get("notification_ids", ()))
+    if next_trip and action in ("accept", "bid") and mode["offer"]:
+        return "На следующий заказ уже отправлен отклик."
     if action in ("accept", "decline", "bid") and (stage == "offer" or next_trip):
         if next_notice and cmd.get("order") in orders:
             key = cmd["order"]
