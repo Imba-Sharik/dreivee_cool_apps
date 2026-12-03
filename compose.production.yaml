@@ -23,11 +23,18 @@ services:
       - path: ${WAKE_SECRETS_FILE:-/home/deploy/drivee-copilot/config/wake.env}
         required: false
         format: raw
+      - path: ${AI_BUDGET_ENV_FILE:-/home/deploy/drivee-copilot/config/ai-budget.env}
+        required: false
+        format: raw
     environment:
       GROQ_API_KEY: !reset null
       FISH_AUDIO_API_KEY: !reset null
       OPENAI_API_KEY: !reset null
       OPENAI_MODEL: !reset null
+      DRIVEE_AI_BUDGET_RUN: !reset null
+      DRIVEE_AI_BUDGET_REQUIRED: !reset null
+      DRIVEE_AI_LIVE_EGRESS: !reset null
+      DRIVEE_QA_MANUAL_VOICE: !reset null
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY}
       DJANGO_PRODUCTION: "1"

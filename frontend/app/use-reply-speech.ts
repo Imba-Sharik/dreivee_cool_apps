@@ -145,6 +145,7 @@ export function useReplySpeech(apiOrigin: string, workspace: RefObject<HTMLEleme
     current.current = controller;
     if (!beforePlay) setSpeaking(true);
     let started = false;
+    let rejected = false;
     let stopMeter: (() => void) | undefined;
     signal.addEventListener("abort", () => stopMeter?.(), { once: true });
     const timeout = timeoutMs === undefined ? undefined : window.setTimeout(() => controller.abort(), timeoutMs);
@@ -170,7 +171,7 @@ export function useReplySpeech(apiOrigin: string, workspace: RefObject<HTMLEleme
       }
       const audio = player.current ??= new Audio();
       // Each synthesis request accepts up to 1000 characters.
-      async function speak(part: string, previous?: Promise<void>, clip?: string) {
+      async function speak(part: string, previous?: Promise<void>, clip?: string, continuation = false) {
         signal.throwIfAborted();
         const chunks = part.match(/[\s\S]{1,1000}(?:\s+|$)|[\s\S]{1,1000}/gu) ?? [];
         for (const chunk of chunks) {
@@ -186,16 +187,21 @@ export function useReplySpeech(apiOrigin: string, workspace: RefObject<HTMLEleme
             stopMeter = trackSpeechLevel(audio, cueContext.current, workspace.current);
             if (beforePlay) setSpeaking(true);
             if (log && !log.competition) log.spoken(spoken, log.epochAt(playedAt));
-            timing?.finish("playing", source, playedAt);
-          }, chunks.length === 1 ? clip : undefined, beforePlay);
+            timing?.finish("playing", source, undefined, playedAt);
+          }, chunks.length === 1 ? clip : undefined, beforePlay && (async signal => {
+            if (await beforePlay(signal)) return true;
+            rejected = true;
+            controller.abort();
+            return false;
+          }));
           if (log?.competition && audibleAt !== undefined && !signal.aborted) {
-            log.spoken(spoken, log.epochAt(audibleAt));
+            log.spoken(spoken, log.epochAt(audibleAt), continuation);
           }
         }
       }
       if (!clipUrl && !remainder && !beforePlay) {
         const { passenger_confirmed, auto_offer_enabled, trip_started, order_selected, bid_limit,
-          waiting_for_minimum, waiting_for_passenger } = preparedReplies;
+          waiting_for_minimum } = preparedReplies;
         const prefix = [passenger_confirmed, auto_offer_enabled, trip_started, order_selected, bid_limit,
           waiting_for_minimum].find(clip => text.startsWith(clip.text + " "));
         if (prefix) {
@@ -203,21 +209,15 @@ export function useReplySpeech(apiOrigin: string, workspace: RefObject<HTMLEleme
           await Promise.all([first, speak(text.slice(prefix.text.length).trim(), first)]);
           return started;
         }
-        const suffix = " " + waiting_for_passenger.text;
-        if (/^(?:Откликнулась за|Предложила|Отклик на|Ставка на) /u.test(text) && text.endsWith(suffix)) {
-          const first = speak(waiting_for_passenger.text, undefined, waiting_for_passenger.url);
-          const confirmation = text.slice(0, -suffix.length).replace(/^Откликнулась за /u, "Отклик за ");
-          await Promise.all([first, speak(confirmation, first)]);
-          return started;
-        }
       }
       const first = speak(text, undefined, clipUrl);
       // Fetch the continuation while the first phrase plays. Preserve playback order.
-      await Promise.all([first, remainder?.then(tail => speak(tail, first))]);
+      await Promise.all([first, remainder?.then(tail => speak(tail, first, undefined, true))]);
     } catch (error) {
       timing?.finish(signal.aborted ? "cancelled" :
         error instanceof DOMException && error.name === "NotAllowedError" ? "audio_blocked" : "audio_error");
       if (!signal.aborted) {
+        rejected = true;
         setSpeechError(error instanceof DOMException && error.name === "NotAllowedError"
           ? "Браузер заблокировал звук. В чате нажмите «Прослушать ответ»."
           : error instanceof SynthesisError ? "Сервис озвучки недоступен. Ответ есть в чате."
@@ -232,7 +232,7 @@ export function useReplySpeech(apiOrigin: string, workspace: RefObject<HTMLEleme
         setSpeaking(false);
       }
     }
-    return started;
+    return started && !rejected;
   }
 
   return { prepare, play, stop, waitingCue, speaking, playingText, mobilePlayback, speechError, audioContext: cueContext };

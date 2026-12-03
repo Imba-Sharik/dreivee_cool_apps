@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { baseSpeedScore, createLogEntry, logCsv, logRows, medianLatency, readDemoLog, responseLatency } from "../app/demo-log.ts";
+import { baseSpeedScore, createLogEntry, logCsv, logRows, medianLatency, readDemoLog, recommendationSource, responseLatency, startDemoLog, watchShiftLog } from "../app/demo-log.ts";
 
 test("exports the required seven CSV columns and measures actual spoken replies", t => {
   let stored;
@@ -17,7 +17,7 @@ test("exports the required seven CSV columns and measures actual spoken replies"
   const turn = createLogEntry("command", speechEnd);
   turn.command("Подскажи, какой заказ лучше");
   turn.spoken('ТЦ «Туймаада». Используй "500", если подходит.', speechEnd + 825);
-  turn.details({ action: "recommend", order_id: "market", bid: 500 });
+  turn.details({ action: "recommend", order_id: "market", bid: 500, source: recommendationSource() });
   turn.spoken("Подача четыре минуты.", speechEnd + 2000);
   const failed = createLogEntry("failed", speechEnd + 4000);
   failed.command("Где больше заказов?");
@@ -27,15 +27,20 @@ test("exports the required seven CSV columns and measures actual spoken replies"
   const manual = createLogEntry("manual");
   manual.command("Метка конца речи неизвестна");
   manual.timing({ outcome: "stt_error", elapsed_ms: 1000, capture_ms: 300 });
+  const smart = createLogEntry("popup", undefined, { action: "recommend", order_id: "market", bid: 550,
+    source: recommendationSource(speechEnd + 20000) });
+  smart.spoken("Пассажир предлагает 550 рублей.", speechEnd + 7000);
 
   const log = readDemoLog();
   const rows = logRows(log);
-  assert.deepEqual(rows.map(row => row.action), ["command", "recommend", "command", "announce"]);
+  assert.deepEqual(rows.map(row => row.action), ["command", "recommend", "command", "announce", "recommend"]);
+  assert.deepEqual(rows.map(row => row.source), [undefined, "feed", undefined, undefined, "smart"]);
+  assert.deepEqual(rows.map(row => row.latencyMs), [undefined, 825, undefined, undefined, undefined]);
   assert.equal(rows[0].order_id, "market");
   assert.equal(rows[1].real_ts, "2026-12-01T08:00:00.950Z");
   assert.equal(rows[1].ts, "2026-12-01 18:00:00");
-  assert.deepEqual(log.entries.map(responseLatency), [825, undefined, undefined, undefined]);
-  assert.equal(log.entries.at(-1).unmeasuredCommand, "Метка конца речи неизвестна");
+  assert.deepEqual(log.entries.map(responseLatency), [825, undefined, undefined, undefined, undefined]);
+  assert.equal(log.entries.find(entry => entry.id === "manual").unmeasuredCommand, "Метка конца речи неизвестна");
   const csv = logCsv(log);
   assert.equal(csv.split("\r\n")[0], "ts,speaker,order_id,action,bid,text,real_ts");
   assert.match(csv, /"Подскажи, какой заказ лучше"/);
@@ -74,5 +79,42 @@ test("competition CSV expands multi-order speech, filters bids and stops at minu
     '2025-12-22 07:55:00,assistant,00101,info,500,"Тариф ""500"", рядом",2026-12-04 08:00:00.750',
     '2025-12-22 07:55:00,assistant,102,info,500,"Тариф ""500"", рядом",2026-12-04 08:00:00.750',
     '2025-12-22 07:55:00,assistant,102,info,,"Подача 500 метров, всего 7 минут",2026-12-04 08:00:00.900',
+  ]);
+});
+
+test("the live journal updates for local and same-owner tab writes", t => {
+  function storage() {
+    const data = new Map();
+    return { get length() { return data.size; }, key: i => [...data.keys()][i],
+      getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) };
+  }
+  let stop;
+  t.after(() => stop?.());
+  const browser = new EventTarget();
+  const shared = storage();
+  for (const [key, value] of Object.entries({ window: browser, sessionStorage: storage(), localStorage: shared })) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, key);
+    Object.defineProperty(globalThis, key, { configurable: true, value });
+    t.after(() => original ? Object.defineProperty(globalThis, key, original) : delete globalThis[key]);
+  }
+  const session = "journal";
+  const start = Date.parse("2026-12-01T08:00:00Z");
+  startDemoLog({ session, start: "2026-12-01 17:00:00", started_at: start / 1000, competition: true });
+  let log;
+  stop = watchShiftLog(session, value => { log = value; });
+  createLogEntry("first", start).command("Какой заказ лучше?");
+  assert.deepEqual(log.entries.map(entry => entry.id), ["first"]);
+  const key = "drive-demo-log-journal:second";
+  shared.setItem(key, JSON.stringify({ id: "second" }));
+  browser.dispatchEvent(Object.assign(new Event("storage"), { key }));
+  assert.deepEqual(log.entries.map(entry => entry.id), ["first", "second"]);
+
+  const advice = createLogEntry("advice", undefined, { action: "recommend", order_id: "101", bid: 500 });
+  advice.spoken("Пассажир предлагает 500 рублей.", start + 500);
+  advice.spoken("Подача две минуты. Берём?", start + 2000, true);
+  assert.deepEqual(logRows(log).filter(row => row.speaker === "assistant")
+    .map(({ order_id, action, bid, text, real }) => [order_id, action, bid, text, real]), [
+    ["101", "recommend", 500, "Пассажир предлагает 500 рублей.", start + 500],
+    ["101", "info", undefined, "Подача две минуты. Берём?", start + 2000],
   ]);
 });

@@ -66,9 +66,10 @@ export async function playSpeech(audio: HTMLAudioElement, apiOrigin: string, tex
     const attempt = new AbortController();
     const cancel = () => attempt.abort();
     signal.addEventListener("abort", cancel, { once: true });
-    audio.src = clipUrl;
-    const source = audio.src;
+    let source: string | undefined;
     try {
+      audio.src = clipUrl;
+      source = audio.src;
       if (beforePlay) {
         if (typeof audio.load === "function" && audio.readyState < 3) {
           const ready = waitForEvent(audio, "canplay", attempt.signal);

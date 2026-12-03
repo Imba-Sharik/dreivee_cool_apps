@@ -12,7 +12,7 @@ assert.ok(["localhost", "127.0.0.1"].includes(new URL(origin).hostname));
 test("replay clock survives skew, delayed polling and reload", { timeout: 35000 }, async () => {
   const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
   try {
-    const page = await browser.newPage();
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await page.addInitScript(() => {
       const localNow = Date.now;
       window.testClockSkew = 600_000;
@@ -28,13 +28,13 @@ test("replay clock survives skew, delayed polling and reload", { timeout: 35000 
     await start.click();
     const snapshot = (await (await response).json()).state;
     await start.waitFor({ state: "hidden" });
-    const display = page.locator(".case-clock strong");
+    const display = page.locator(".case-playbar .case-clock strong");
     const originTime = Date.parse(snapshot.replay.start.replace(" ", "T") + "Z");
     const elapsed = async () => Date.parse(snapshot.replay.start.slice(0, 10) + "T" + await display.innerText() + "Z") - originTime;
     assert.ok(await elapsed() >= 0 && await elapsed() < 5000);
     await page.evaluate(() => { window.testClockSkew = -3_600_000; });
     await page.waitForFunction(({ originTime, date }) => {
-      const displayed = document.querySelector(".case-clock strong")?.textContent;
+      const displayed = document.querySelector(".case-playbar .case-clock strong")?.textContent;
       const delta = Date.parse(date + "T" + displayed + "Z") - originTime;
       return delta >= 1000 && delta < 6500;
     }, { originTime, date: snapshot.replay.start.slice(0, 10) }, { timeout: 6500 });

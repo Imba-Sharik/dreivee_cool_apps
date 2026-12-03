@@ -107,7 +107,7 @@ class ShiftSummaryTests(TestCase):
             response = self.client.post("/api/voice/answer/", {
                 "transcript": "Подведи итоги архивной смены",
                 "demo": {"session": opened["session"], "request_id": str(uuid4()),
-                         "revision": opened["state"]["revision"], "driver_id": 1126},
+                         "revision": opened["state"]["revision"]},
             }, content_type="application/json").json()
         self.assertIn("1000 рублей, 2 поездки", response["answer"])
         self.assertIn("примерно 30 минут, включая возможные перерывы", response["answer"])

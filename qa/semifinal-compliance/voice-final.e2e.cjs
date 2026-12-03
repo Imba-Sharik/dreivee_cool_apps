@@ -41,7 +41,8 @@ async function saveRunManifest(download, prepared, state, files, browser) {
     session_id: prepared.session,
     origin: "synthetic_fixture",
     run_type: "synthetic",
-    app_version: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(),
+    app_version: process.env.VOICE_QA_APP_VERSION
+      || execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(),
     captured_at: new Date().toISOString(),
     shift_start: historicalStart,
     shift_end: historicalEnd,
@@ -79,7 +80,16 @@ test("final shift recommends twice with microphone active and binds the bid to t
     assert.equal(upload.status(), 201, await upload.text());
     const prepared = await upload.json();
     assert.equal(prepared.state.replay.started_at, null);
-    await page.addInitScript(() => {
+    await page.addInitScript(disableSharedLog => {
+      if (disableSharedLog) {
+        const setItem = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (key, value) {
+          if (this === localStorage && key.startsWith("drive-demo-log-")) {
+            throw new DOMException("Test shared log storage failure", "QuotaExceededError");
+          }
+          return setItem.call(this, key, value);
+        };
+      }
       navigator.mediaDevices.getUserMedia = async constraints => {
         if (constraints.audio?.channelCount === 1) throw new DOMException("Wake test is separate", "NotAllowedError");
         const context = window.voiceQaContext ??= new AudioContext();
@@ -93,7 +103,7 @@ test("final shift recommends twice with microphone active and binds the bid to t
         window.voiceQaGain = gain.gain;
         return stream.stream;
       };
-    });
+    }, process.env.VOICE_QA_STORAGE_FAILURE === "1");
     const syntheses = [];
     await page.route("**/api/voice/synthesize/**", async route => {
       syntheses.push(route.request().postDataJSON().text);

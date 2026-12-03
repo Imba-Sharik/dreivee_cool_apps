@@ -97,7 +97,12 @@ test("mocked wake word activates the conversation microphone", { timeout: 35000 
         }
       });
     });
-    await page.goto("http://localhost/", { waitUntil: "domcontentloaded" });
+    await page.goto("http://localhost/#demo", { waitUntil: "domcontentloaded" });
+    const microphone = page.getByRole("button", { name: "Микрофон", exact: true });
+    await microphone.waitFor();
+    assert.equal(await microphone.getAttribute("aria-pressed"), "false");
+    assert.equal(await page.evaluate(() => window.wakeTracks.length), 0);
+    await microphone.click();
     if (process.env.VOICE_ACCEPTANCE_DEBUG) {
       await page.waitForTimeout(500);
       console.log(await page.evaluate(() => ({
@@ -116,8 +121,12 @@ test("mocked wake word activates the conversation microphone", { timeout: 35000 
     assert.ok(authenticated);
     assert.ok(sentBinary);
     await page.reload();
-    await page.waitForFunction(() => window.wakeTracks.length > 0);
+    await microphone.waitFor();
+    assert.equal(await microphone.getAttribute("aria-pressed"), "false");
+    assert.equal(await page.evaluate(() => window.wakeTracks.length), 0);
     assert.equal(await page.getByRole("button", { name: "Завершить голосовой разговор", exact: true }).count(), 0);
+    await microphone.click();
+    await page.waitForFunction(() => window.wakeTracks.length > 0);
   } finally {
     await browser.close();
   }

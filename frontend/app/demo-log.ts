@@ -1,4 +1,9 @@
-export type LogDetails = { action: "announce" | "recommend" | "info"; order_id?: string; order_ids?: string[]; bid?: number; driver_bid?: number };
+export const orderSourceLabels = { feed: "Лента", smart: "Смарт-уведомление" } as const;
+type OrderSource = keyof typeof orderSourceLabels;
+export function recommendationSource(deadline?: number | null): OrderSource {
+  return deadline == null ? "feed" : "smart";
+}
+export type LogDetails = { action: "announce" | "recommend" | "info"; order_id?: string; order_ids?: string[]; bid?: number; driver_bid?: number; source?: OrderSource };
 
 type Event = {
   speaker: "driver" | "assistant";
@@ -7,6 +12,7 @@ type Event = {
   order_ids?: string[];
   bid?: number;
   verifiedBid?: boolean;
+  source?: OrderSource;
   text: string;
   real: number;
 };
@@ -19,6 +25,7 @@ export type LogEntry = {
   unmeasuredCommand?: string;
   timing?: {
     outcome: string;
+    http_status?: number;
     capture_ms: number;
     elapsed_ms: number;
     stt_ms?: number;
@@ -42,6 +49,10 @@ function readTabLog(key: string): DemoLog | undefined {
     const value = sessionStorage.getItem(key);
     return value ? JSON.parse(value) : undefined;
   } catch { return undefined; }
+}
+
+export function readShiftLog(session: string) {
+  return readDemoLog(`${storageKey}-${session}`);
 }
 
 export function readDemoLog(key = logKey()): DemoLog | undefined {
@@ -92,7 +103,29 @@ export function resetHomeDemoLog(session: string | null) {
 }
 
 function saveDemoLog(key: string, log: DemoLog) {
-  try { sessionStorage.setItem(key, JSON.stringify(log)); } catch { /* Storage may be disabled. */ }
+  try { sessionStorage.setItem(key, JSON.stringify(log)); } catch { return; }
+  notifyLogChange(key);
+}
+
+function notifyLogChange(key: string) {
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("drive-log-update", { detail: key }));
+}
+
+export function watchShiftLog(session: string, update: (log: DemoLog | undefined) => void) {
+  const key = `${storageKey}-${session}`;
+  const changed = (event: globalThis.Event) => {
+    if ((event as CustomEvent<string>).detail === key) update(readDemoLog(key));
+  };
+  const storageChanged = (event: StorageEvent) => {
+    if (event.key === null || event.key === key || event.key.startsWith(key + ":")) update(readDemoLog(key));
+  };
+  window.addEventListener("drive-log-update", changed);
+  window.addEventListener("storage", storageChanged);
+  update(readDemoLog(key));
+  return () => {
+    window.removeEventListener("drive-log-update", changed);
+    window.removeEventListener("storage", storageChanged);
+  };
 }
 
 export function createLogEntry(id: string, speechEnd?: number, details: LogDetails = { action: "info" },
@@ -106,6 +139,7 @@ export function createLogEntry(id: string, speechEnd?: number, details: LogDetai
         if (localStorage.getItem(key)) {
           // One key per interaction prevents simultaneous tabs from replacing each other's log.
           localStorage.setItem(`${key}:${id}`, JSON.stringify(entry));
+          notifyLogChange(key);
           return;
         }
       } catch { /* Keep recording in the tab if shared storage is full or disabled. */ }
@@ -130,10 +164,14 @@ export function createLogEntry(id: string, speechEnd?: number, details: LogDetai
       for (const segment of entry.assistantSegments ?? []) Object.assign(segment, value);
       if (entry.driver || entry.assistant) save();
     },
-    spoken(text: string, at = epochOffset + performance.now()) {
+    spoken(text: string, at = epochOffset + performance.now(), continuation = false) {
       if (entry.assistant) entry.assistant.text += " " + text;
       else entry.assistant = { speaker: "assistant", ...details, text, real: at };
-      if (competition) (entry.assistantSegments ??= []).push({ speaker: "assistant", ...details, text, real: at });
+      if (competition) {
+        const segmentDetails: LogDetails = continuation && details.action === "recommend"
+          ? { ...details, action: "info", bid: undefined } : details;
+        (entry.assistantSegments ??= []).push({ speaker: "assistant", ...segmentDetails, text, real: at });
+      }
       save();
     },
     timing(value: LogEntry["timing"]) {
@@ -152,9 +190,9 @@ const columns = ["ts", "speaker", "order_id", "action", "bid", "text", "real_ts"
 export function logRows(log: DemoLog) {
   const shiftStart = Date.parse(log.shiftStart ? log.shiftStart.replace(" ", "T") + "Z" : shiftDate.format(log.start) + "T18:00:00Z");
   const shiftEnd = log.shiftEnd ? Date.parse(log.shiftEnd.replace(" ", "T") + "Z") : Infinity;
-  return log.entries.flatMap(({ id, driver, assistant, assistantSegments }) =>
-    [driver, ...(assistantSegments ?? [assistant])].filter((event): event is Event => event !== undefined)
-      .map(event => ({ ...event, entryId: id })))
+  return log.entries.flatMap(entry =>
+    [entry.driver, ...(entry.assistantSegments ?? [entry.assistant])].filter((event): event is Event => event !== undefined)
+      .map(event => ({ ...event, entryId: entry.id, latencyMs: event.speaker === "assistant" ? responseLatency(entry) : undefined })))
     .sort((a, b) => a.real - b.real)
     .map(event => ({
       ...event,
@@ -185,11 +223,23 @@ export function logCsv(log: DemoLog) {
   return [columns.join(","), ...rows].join("\r\n") + "\r\n";
 }
 
+export function downloadLogCsv(log: DemoLog) {
+  const url = URL.createObjectURL(new Blob([logCsv(log)], { type: "text/csv;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = log.competition ? "LEDOROOB_log.csv" : "log.csv";
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export function responseLatency({ driver, assistant }: LogEntry) {
   if (driver && assistant && assistant.real >= driver.real) {
     return Math.trunc(assistant.real) - Math.trunc(driver.real);
   }
 }
+
+const seconds = new Intl.NumberFormat("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const formatDuration = (ms?: number) => ms === undefined ? "—" : `${seconds.format(ms / 1000)} с`;
 
 export function medianLatency(values: number[]) {
   if (!values.length) return undefined;

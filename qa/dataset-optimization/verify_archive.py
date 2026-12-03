@@ -5,6 +5,7 @@ import time
 import urllib.request
 from collections import defaultdict
 from datetime import timedelta
+from http.cookiejar import CookieJar
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -54,10 +55,12 @@ def check_api():
     base = "http://127.0.0.1:8000"
     session = str(uuid4())
 
+    browser = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(CookieJar()))
+
     def request(method, path, body=None):
         req = urllib.request.Request(base + path, method=method, headers={"Content-Type": "application/json"},
                                      data=json.dumps(body).encode() if body is not None else None)
-        with urllib.request.urlopen(req, timeout=10) as response:
+        with browser.open(req, timeout=10) as response:
             return response.status, json.load(response)["state"]
 
     ready, _ = request("POST", "/api/demo/replay/",

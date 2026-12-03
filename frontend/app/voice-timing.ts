@@ -20,11 +20,11 @@ export function startVoiceTiming(apiOrigin: string, speechEnd: number, endSource
     },
     answerReady() { answer ??= performance.now(); },
     cueStarted() { cue ??= performance.now(); },
-    finish(outcome: Outcome, audioSource?: "clip" | "tts", end = performance.now()) {
+    finish(outcome: Outcome, audioSource?: "clip" | "tts", httpStatus?: number, end = performance.now()) {
       if (done) return;
       done = true;
       const record = {
-        request_id: requestId, outcome, end_source: endSource,
+        request_id: requestId, outcome, end_source: endSource, http_status: httpStatus,
         speech_end_at: endSource === "vad" ? new Date(epochOffset + speechEnd).toISOString() : null,
         manual_send_at: endSource === "manual" ? new Date(epochOffset + speechEnd).toISOString() : undefined,
         capture_ms: Math.round(upload - speechEnd),

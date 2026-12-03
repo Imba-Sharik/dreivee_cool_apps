@@ -303,47 +303,53 @@ test("MP3 plays before the stream ends and closing voice cancels the download", 
   await page.waitForFunction(() => window.streamCancelled && window.streamPlayer.paused);
 });
 
-test("after reload the map avatar appears only when the banner avatar lands", async t => {
+test("after reload the demo avatar appears only when the presentation avatar lands", async t => {
   const page = await setup(t, { startOnMap: true, width: 1100 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(new URL("#assistant-intro", page.url()).href);
   await page.addInitScript(() => {
-    window.introFrames = { banner: 0, flight: 0, overlap: false };
+    window.introFrames = { intro: 0, flight: 0, overlap: false };
     function observe() {
-      const orb = document.querySelector(".assistant-entry .voice-orb");
-      const phase = document.querySelector(".banner-avatar") ? "banner" :
-        document.querySelector(".avatar-flight") ? "flight" : null;
-      if (phase && orb) {
-        window.introFrames[phase]++;
-        if (getComputedStyle(orb).opacity !== "0") window.introFrames.overlap = true;
+      const orb = document.querySelector("#assistant-intro .voice-orb");
+      const launcher = document.querySelector("#demo .assistant-entry");
+      if (orb && launcher) {
+        const moving = orb.parentElement.getAnimations().some(animation => animation.playState === "running");
+        window.introFrames[moving ? "flight" : "intro"]++;
+        const style = getComputedStyle(launcher);
+        if (style.visibility !== "hidden" && style.opacity !== "0") window.introFrames.overlap = true;
       }
-      if (!phase && window.introFrames.flight) return;
+      if (!orb && window.introFrames.flight) return;
       requestAnimationFrame(observe);
     }
     requestAnimationFrame(observe);
   });
   await page.reload();
-  await page.waitForFunction(() => window.introFrames.flight > 0 && !document.querySelector(".avatar-flight"));
+  await page.locator("#assistant-intro .voice-orb").scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => window.introFrames.flight > 0 && !document.querySelector("#assistant-intro .voice-orb"));
   const frames = await page.evaluate(() => window.introFrames);
-  assert.ok(frames.banner > 0);
+  assert.ok(frames.intro > 0);
   assert.equal(frames.overlap, false);
-  assert.equal(await page.locator(".assistant-entry .voice-orb").evaluate(e => getComputedStyle(e).opacity), "1");
+  await page.getByRole("button", { name: "Начать голосовой разговор на карте" }).waitFor();
 });
 
-test("mobile opens directly on the map and does not prompt for an unavailable wake service", async t => {
+test("mobile presentation opens the embedded map without prompting for an unavailable wake service", async t => {
   const page = await setup(t, { startOnMap: true });
   const hint = page.getByText("Скажите «Привет, Драйви»", { exact: true });
-  await page.locator(".assistant-entry svg").waitFor();
+  await page.getByRole("link", { name: "К демо", exact: true }).click();
+  await page.waitForURL("**/#demo");
+  await page.locator("#demo .assistant-entry svg").waitFor();
   assert.equal(await hint.count(), 0);
-  const phone = await page.locator(".demo-device-screen").boundingBox();
+  const phone = await page.locator("#demo .demo-device-screen").boundingBox();
   const footer = await page.getByRole("navigation", { name: "Разделы приложения" }).boundingBox();
-  assert.deepEqual(phone, { x: 0, y: 0, width: 360, height: 800 });
-  assert.ok(footer.y >= 0 && footer.y + footer.height <= 800);
-  assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), 800);
+  assert.ok(phone.width >= 300 && phone.x >= 0 && phone.x + phone.width <= 360);
+  assert.equal(phone.height, 800);
+  assert.ok(footer.y >= phone.y && footer.y + footer.height <= phone.y + phone.height);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360);
   await page.getByRole("button", { name: "Открыть карту спроса" }).click();
   await page.getByRole("button", { name: "Вернуться в ленту" }).click();
   assert.equal(await hint.count(), 0);
   await page.reload();
-  await page.locator(".assistant-entry svg").waitFor();
+  await page.locator("#demo .assistant-entry svg").waitFor();
   assert.equal(await hint.count(), 0);
   assert.equal(await page.evaluate(() => window.requests), 0);
 });
@@ -637,7 +643,7 @@ for (const delivered of [false, true]) {
         return route.abort("internetdisconnected");
       });
       await speak(page);
-      const expected = recovered ? "Отклик на 500 рублей отправлен. Ждём пассажира." :
+      const expected = recovered ? "Отклик отправлен. Ждём ответа пассажира." :
         "Связь прервалась. Не удалось проверить статус команды.";
       await page.getByText(expected, { exact: true }).waitFor();
       assert.equal(requests.length, 2);
@@ -738,7 +744,7 @@ test("chat selects a specific order, reload clears chat and restores the trip", 
   }
   await openChat();
   await send("Прими заказ", /Назови имя пассажира/);
-  await send("Иван", /Отклик на 620 рублей отправлен/);
+  await send("Иван", /Отклик отправлен/);
   await page.reload();
   await page.getByText("Двигайтесь к пассажиру", { exact: true }).waitFor();
   await openChat();
@@ -755,6 +761,8 @@ test("chat selects a specific order, reload clears chat and restores the trip", 
 
 test("one microphone session recommends, accepts, drives and skips the rating", async t => {
   const page = await setup(t, { startOnMap: true, realCommands: true, realPlayer: true });
+  const trace = process.env.VOICE_QA_TRIP_TRACE;
+  if (trace) await page.context().tracing.start({ screenshots: true, snapshots: true });
   const phrases = ["Какой заказ лучше?", "Бери его", "Я на месте", "Начни поездку", "Заверши поездку", "Да", "Пропусти оценку"];
   // Exercise real playback for synthesized questions without calling an external speech service.
   await page.route("**/api/voice/synthesize/**", route => route.fulfill({
@@ -765,8 +773,8 @@ test("one microphone session recommends, accepts, drives and skips the rating", 
   }));
   await startOnMap(page);
   const stages = [
-    [/^500 рублей\. Ставить\?$/, page.getByRole("article", { name: "Заказ · Анна" })],
-    [/Отклик на 500 рублей отправлен/, page.getByText("Двигайтесь к пассажиру", { exact: true })],
+    [/(?:500 рублей.*Туймаада|Туймаада.*500 рублей)/, page.getByRole("article", { name: "Заказ · Анна" })],
+    [/Отклик отправлен/, page.getByText("Двигайтесь к пассажиру", { exact: true })],
     [/Прибытие отмечено/, page.getByRole("img", { name: "Ждём пассажира" })],
     [/Поездка началась/, page.getByText("Двигайтесь к месту назначения", { exact: true })],
     [/Вы выполнили заказ/, page.getByRole("dialog", { name: "Вы выполнили заказ?" })],
@@ -782,6 +790,7 @@ test("one microphone session recommends, accepts, drives and skips the rating", 
         transcribed: phrases[0] !== expectedPhrase,
         voiceStatus: await page.locator(".map-voice-status").allTextContents(),
       }));
+      if (trace) await page.context().tracing.stop({ path: trace });
       throw error;
     });
     assert.match(result.headers()["content-type"], /text\/event-stream/);
@@ -813,6 +822,7 @@ test("one microphone session recommends, accepts, drives and skips the rating", 
   }
   await page.getByRole("article", { name: "Заказ · Иван" }).waitFor();
   assert.equal(await page.evaluate(() => window.requests), 1);
+  if (trace) await page.context().tracing.stop();
 });
 
 test("ending voice allows text-only chat and reloading never restarts the mic", async t => {
@@ -918,7 +928,11 @@ test("processing and spoken replies keep one device and one microphone setting",
 });
 
 test("mute during transcription survives reply and a round trip through the orb", async t => {
-  const page = await setup(t, { width: 1280 });
+  const page = await setup(t, { width: 1280, startOnMap: true });
+  await page.getByRole("link", { name: "К демо", exact: true }).click();
+  await page.waitForURL("**/#demo");
+  await enterAssistant(page);
+  await page.getByRole("button", { name: "Вернуться к разговору" }).click();
   let release;
   await page.route("**/api/voice/transcribe/**", async route => {
     await new Promise(resolve => { release = resolve; });
@@ -976,7 +990,7 @@ test("chat docks its orb in the header and keeps active voice controls on one in
   await composer.locator(".mic-toggle").waitFor();
   await composer.locator(".voice-exit").waitFor();
   assert.equal(await page.locator(".phone-header .voice-orb").count(), 0);
-  await page.locator(".phone-header").getByRole("button", { name: "Включить автоотклик" }).waitFor();
+  await page.locator(".phone-header").getByRole("button", { name: "Откликаться за меня" }).waitFor();
   await page.locator(".orb-open").click();
   const header = page.locator(".phone-header");
   await header.getByRole("button", { name: "Вернуться к разговору" }).waitFor();
@@ -1304,7 +1318,7 @@ test("360px order flow changes shortcuts and requires confirmation before a demo
   await offer.getByText("1,2 км").waitFor();
   await enterAssistant(page);
   assert.deepEqual(await suggestions.getByRole("button").allTextContents(), [
-    "Включи автоотклик", "Какой заказ лучше?", "Где выше спрос?",
+    "Начнём смену", "Откликайся сама от 600 рублей", "Какой заказ лучше?", "Где выше спрос?",
     "Сколько я заработал?", "Подведи итоги смены", "Какие события сегодня?",
   ]);
   assert.equal(await card.count(), 0);
