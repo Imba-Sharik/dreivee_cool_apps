@@ -105,7 +105,9 @@ ACCEPT_FARE = re.compile(rf"(?:прими|принять|бери|беру|во�
 CORRECTED_BID = re.compile(rf"(?:не {PRICE} а|{PRICE} (?:нет|ой|то есть|лучше)) (?P<amount>{AMOUNT})(?: руб(?:лей|ля)?)?")
 ARRIVAL = {"на месте", "я на месте", "подъехал", "я подъехал", "на точке", "жду клиента"}
 START_TRIP = re.compile(r"(?:(?:я )?(?:приехал|подъехал) )?(?:можем )?(?:начать|начнем|начни|начинаем) поездку")
-FINISH_TRIP = {"мы завершили поездку", "завершили поездку", "заверши заказ", "закончили поездку", "мы приехали"}
+FINISH_TRIP = {"мы завершили поездку", "завершили поездку", "заверши заказ", "закончили поездку"}
+TRIP_ACTION = re.compile(r"(?:не )?(?:заверш(?:и|ай|ить)|закончи|отмен(?:и|яй|ить))(?: (?:поездку|заказ))?\b")
+TRIP_CORRECTION = re.compile(r"\b(?:передумал[аи]?|пока не надо|не отменяй|не завершай|не надо (?:отменять|завершать))\b")
 CLOSE_DIALOG = re.compile(
     r"(?:помолчи|помолчать|замолчи|все пока|хватит|отбой|"
     r"(?:заверши(?:ть)?|закончи(?:ть)?|закрой) (?:голосовой )?(?:разговор|диалог))"
@@ -169,13 +171,22 @@ def local_intent(text, state):
     stage = state["stage"]
     request = REQUEST_PREFIX.sub("", phrase)
     prompt = state.get("trip_prompt")
+    cancel_command = r"отмен(?:и|ить) (?:поездку|заказ)"
+    cancel_reasons = {"отказываюсь выполнить заказ", "ложный вызов", "сломалась машина", "неверный адрес",
+                      "пассажир не вышел", "пассажир не отвечает", "пассажир не пришел"}
+    if stage in {"pickup", "waiting", "trip"} and "?" not in text:
+        explicit_reason = re.fullmatch(rf"\s*{cancel_command}(?:\s*[.,:;—-]\s*|\s+(?:потому что|причина(?: отмены)?)\s*[:,—-]?\s+)(.+?)\s*", text, re.I | re.S)
+        bare_reason = re.fullmatch(rf"{cancel_command} (.+)", request)
+        reason = explicit_reason[1] if explicit_reason else bare_reason[1].capitalize() if bare_reason and bare_reason[1] in cancel_reasons else ""
+        if 0 < len(reason) <= 500 and normalize(reason) not in {"", "отмена", "нет", "не надо", "не отменяй", "передумал", "передумала"}:
+            return {"action": "cancel_trip", "order": state["order"], "text": reason}
     if prompt and "?" not in text:
         if request in {"нет", "отмена", "не отменяй", "продолжить поездку", "продолжаем поездку"}:
             return {"action": "dismiss_trip_prompt"}
         if prompt == "finish" and request in {"да", "подтверждаю", "да выполнил", "заказ выполнен"}:
             return {"action": "confirm_finish"}
         if prompt == "cancel":
-            if request in {"отказываюсь выполнить заказ", "ложный вызов", "сломалась машина", "неверный адрес"}:
+            if request in cancel_reasons:
                 return {"action": "cancel_trip", "order": state["order"], "text": request.capitalize()}
             reason = re.fullmatch(r"\s*причина(?: отмены)?\s*[:,—-]?\s+(.+?)\s*", text, re.I)
             if reason and phrase not in {"причина", "причина отмены"} and len(reason[1].strip()) <= 500:
@@ -262,6 +273,8 @@ def local_intent(text, state):
                 return {"action": "clarify_finish"}
         if stage == "waiting" and (request in {"поехали", "начинаем", "начнем поездку"} or START_TRIP.fullmatch(request)):
             return {"action": "start"}
+        if stage == "trip" and request in {"мы приехали", "заверши поездку"}:
+            return {"action": "finish_direct"}
         if stage == "trip" and request in FINISH_TRIP:
             return {"action": "finish"}
         if stage == "offer":
@@ -470,6 +483,18 @@ def prepare_recommendation(text, state, *, use_model, request_id, streaming=Fals
 
 def interpret(text, state, history, streaming, request_id):
     phrase = normalize(text)
+    request = REQUEST_PREFIX.sub("", phrase)
+    if request == "сколько осталось до завершения поездки":
+        reply = "Оставшееся время поездки сейчас недоступно."
+        return None, {"text": reply, "tts_text": reply}
+    if TRIP_ACTION.match(request) and (
+        request.startswith("не ") or TRIP_CORRECTION.search(request)
+        or re.search(r"[,.…—-]\s*нет(?:\s*[,!.…—-]|\s*$)", text, re.I) or "?" in text
+    ):
+        if state.get("trip_prompt") and "?" not in text:
+            return {"action": "dismiss_trip_prompt"}, None
+        reply = "Поездку не меняю."
+        return None, {"text": reply, "tts_text": reply}
     wellbeing_action = None
     if re.fullmatch(r"(?:(?:у меня|мне) )?(?:(?:сердце|в груди) болит|болит (?:сердце|в груди)|боль в груди)(?: сейчас)?", phrase):
         reply = "Если едешь, безопасно остановись. Вызови скорую и опиши симптомы."

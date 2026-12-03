@@ -82,7 +82,20 @@ class ReplayTests(TestCase):
                         name: SimpleUploadedFile(name + ".csv", value) for name, value in files.items()
                     })
                     self.assertEqual(response.status_code, 201, response.content)
-                    self.assertEqual(response.json()["state"]["orders"]["101"]["on_way_zones"], expected)
+                    opened = response.json()
+                    state = opened["state"]
+                    self.assertEqual(state["orders"]["101"]["on_way_zones"], expected)
+                    for zone, answer in ((4, "Ищу заказы по пути в зону 4."),
+                                         (99, "Этой зоны нет в матрице текущей смены."),
+                                         ("other", "В этой смене укажите номер зоны.")):
+                        result = self.client.post("/api/voice/answer/", {
+                            "demo": {"session": opened["session"], "revision": state["revision"],
+                                     "request_id": str(uuid4())},
+                            "transcript": f"Найди заказы по пути в зону {zone}",
+                        }, content_type="application/json").json()
+                        self.assertEqual(result["answer"], answer)
+                        state = result["state"]
+                        self.assertEqual(state["demand"]["district"], "Зона 4")
 
     def test_competition_sources_do_not_depend_on_commands_or_assistant_pause(self):
         with TemporaryDirectory() as folder, patch("voice.demo_api.time.time", return_value=10000) as clock:
@@ -1162,6 +1175,59 @@ class ReplayVoiceCommandsTests(TestCase):
         self.state = result["state"]
         return result["answer"]
 
+    def test_voice_searches_for_orders_on_the_way_to_numbered_zone(self):
+        self.assertEqual(self.turn("Найди заказы по пути в зону 22."), "Ищу заказы по пути в зону 22.")
+        self.assertEqual(self.state["demand"]["action"], "demand_depart")
+        self.assertEqual(self.state["demand"]["district"], "Зона 22")
+
+    def test_voice_cancels_once_when_the_command_includes_a_reason(self):
+        self.client.defaults["REMOTE_ADDR"] = "192.0.2.43"
+        for phrase in ("Отмени заказ. Пассажир не вышел", "Отмени заказ потому что дорога перекрыта"):
+            with self.subTest(phrase=phrase):
+                self.turn("Возьми первый", feed_order_ids=self.state["visible"])
+                self.turn()
+                self.assertEqual(self.turn(phrase, speech_overlap=True), "Слышу несколько голосов. Повторите команду, пожалуйста.")
+                self.assertEqual(self.state["stage"], "pickup")
+                self.assertEqual(self.turn(phrase), "Поездка отменена.")
+                self.assertEqual(self.state["stage"], "offer")
+
+    def test_voice_arrival_at_destination_goes_straight_to_rating(self):
+        self.client.defaults["REMOTE_ADDR"] = "192.0.2.44"
+        self.turn("Возьми первый", feed_order_ids=self.state["visible"])
+        self.turn()
+        self.turn("Я на месте")
+        self.turn("Поехали")
+        self.assertIn("Повторите команду", self.turn("Мы приехали", speech_overlap=True))
+        self.assertEqual(self.state["stage"], "trip")
+        self.assertEqual(self.turn("Мы приехали."), "Поездка завершена. Сколько звёзд поставить пассажиру?")
+        self.assertEqual(self.state["stage"], "completed")
+
+    def test_corrected_or_negated_trip_command_does_not_change_active_trip(self):
+        self.client.defaults["REMOTE_ADDR"] = "192.0.2.45"
+        self.turn("Возьми первый", feed_order_ids=self.state["visible"])
+        self.turn()
+        self.turn("Я на месте")
+        self.turn("Поехали")
+        for phrase in ("Не завершай поездку", "Заверши… нет, пока не надо",
+                       "Не отменяй заказ", "Отмени заказ, нет, пассажир вышел"):
+            with self.subTest(phrase=phrase):
+                self.assertEqual(self.turn(phrase), "Поездку не меняю.")
+                self.assertEqual(self.state["stage"], "trip")
+                self.assertFalse(self.state.get("completed_fares"))
+        self.assertEqual(self.turn("Сколько осталось до завершения поездки?"),
+                         "Оставшееся время поездки сейчас недоступно.")
+        self.assertEqual(self.state["stage"], "trip")
+        self.turn("Закончи поездку")
+        self.assertEqual(self.state["trip_prompt"], "finish")
+        self.assertIn("Повторите команду", self.turn("Да", speech_overlap=True))
+        self.assertEqual(self.state["stage"], "trip")
+        self.assertFalse(self.state.get("completed_fares"))
+        self.turn("Заверши поездку")
+        fares = self.state["completed_fares"]
+        self.assertTrue(fares)
+        self.turn("Заверши поездку")
+        self.assertEqual(self.state["completed_fares"], fares)
+
     def test_positions_follow_displayed_ids_and_never_substitute_another_order(self):
         self.assertEqual(self.state["visible"], ["102", "101"])
         self.turn("Пропусти второй заказ")
@@ -1298,10 +1364,9 @@ class ReplayVoiceCommandsTests(TestCase):
         self.turn("Я на месте")
         self.turn("Поехали")
         self.assertIn(" 0 ₽", self.turn("Какой мой заработок за смену?"))
-        self.turn("Заверши поездку")
-        self.turn("Заверши поездку")
+        self.turn("Закончи поездку")
         self.assertIn(" 0 ₽", self.turn("Сколько я заработал?"))
-        self.turn("Да")
+        self.assertEqual(self.turn("Заверши поездку"), "Поездка завершена. Сколько звёзд поставить пассажиру?")
         self.assertIn(" 550 ₽", self.turn("Сколько я заработала?"))
         self.turn("Пять звёзд")
         self.turn("Возьми первый")
@@ -1309,7 +1374,6 @@ class ReplayVoiceCommandsTests(TestCase):
         self.turn("Я на месте")
         self.turn("Поехали")
         self.turn("Заверши поездку")
-        self.turn("Да")
         self.turn("Пропусти оценку")
         self.assertIn(" 1000 ₽", self.turn("Сколько я заработал за смену?"))
 

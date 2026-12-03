@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUpRight, CalendarDays, Database, GitBranch, Layers, Server, Upload, Workflow } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Database, GitBranch, Layers, Server, Upload, Workflow } from "lucide-react";
 import { NextSection } from "./next-section";
 import { IntroVideo } from "./intro-video";
 import { AssistantIntro } from "./assistant-intro";
@@ -8,7 +8,7 @@ import Link from "next/link";
 import Image from "next/image";
 import styles from "./scenarios.module.css";
 
-export const metadata = { title: "Что умеет Драйви · Drive Assistant" };
+export const metadata = { title: "Драйви — помощник водителя" };
 
 const stack = [
   { title: "Фронтенд", tools: "Next.js · React · TypeScript · shadcn/ui · Tailwind CSS",
@@ -81,9 +81,8 @@ export default function Presentation() {
   const apiOrigin = process.env.NEXT_PUBLIC_API_ORIGIN ?? "";
   return <main className={styles.page}>
     <div className={styles.intro}>
-      <a href="#demo" className={styles.back}><ArrowDown size={17} aria-hidden="true" /> К демо</a>
-        <h1 className="sr-only">Что умеет Драйви</h1>
-        <IntroVideo nextSectionId="assistant-intro" />
+      <h1 className="sr-only">Что умеет Драйви</h1>
+      <IntroVideo nextSectionId="assistant-intro" />
     </div>
     <PresentationAvatar><div className={styles.wrap}>
       <AssistantIntro />
@@ -144,7 +143,6 @@ export default function Presentation() {
           <a className={styles.next} href="https://github.com/NocarDvanSiegfried/dreivee_cool_apps">
             <GitBranch size={16} aria-hidden="true" /> GitHub
           </a>
-          <a className={styles.next} href={`${apiOrigin}/api/docs/`}>Документация API</a>
         </div>
       </section>
       </div>

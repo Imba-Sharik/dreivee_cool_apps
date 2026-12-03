@@ -335,7 +335,7 @@ test("after reload the demo avatar appears only when the presentation avatar lan
 test("mobile presentation opens the embedded map without prompting for an unavailable wake service", async t => {
   const page = await setup(t, { startOnMap: true });
   const hint = page.getByText("Скажите «Привет, Драйви»", { exact: true });
-  await page.getByRole("link", { name: "К демо", exact: true }).click();
+  await page.getByRole("link", { name: "Открыть демо", exact: true }).click();
   await page.waitForURL("**/#demo");
   await page.locator("#demo .assistant-entry svg").waitFor();
   assert.equal(await hint.count(), 0);
@@ -751,8 +751,7 @@ test("chat selects a specific order, reload clears chat and restores the trip", 
   assert.equal(await page.locator(".phone-turn").count(), 0);
   await send("Я на месте", /Прибытие отмечено/);
   await send("Начни поездку", /Поездка началась/);
-  await send("Заверши поездку", /Вы выполнили заказ/);
-  await send("Да", /Поездка завершена/);
+  await send("Заверши поездку", /Поездка завершена/);
   await send("Четыре звезды", /Оценка сохранена: 4/);
   await page.getByRole("button", { name: "К карте заказов" }).click();
   await page.getByRole("article", { name: "Заказ · Анна" }).waitFor();
@@ -763,7 +762,7 @@ test("one microphone session recommends, accepts, drives and skips the rating", 
   const page = await setup(t, { startOnMap: true, realCommands: true, realPlayer: true });
   const trace = process.env.VOICE_QA_TRIP_TRACE;
   if (trace) await page.context().tracing.start({ screenshots: true, snapshots: true });
-  const phrases = ["Какой заказ лучше?", "Бери его", "Я на месте", "Начни поездку", "Заверши поездку", "Да", "Пропусти оценку"];
+  const phrases = ["Какой заказ лучше?", "Бери его", "Я на месте", "Начни поездку", "Закончи поездку", "Да", "Пропусти оценку"];
   // Exercise real playback for synthesized questions without calling an external speech service.
   await page.route("**/api/voice/synthesize/**", route => route.fulfill({
     contentType: "audio/mpeg", path: require("node:path").join(__dirname, "../public/voice/006c839cb1aefe74cc9acf29.mp3"),
@@ -929,8 +928,7 @@ test("processing and spoken replies keep one device and one microphone setting",
 
 test("mute during transcription survives reply and a round trip through the orb", async t => {
   const page = await setup(t, { width: 1280, startOnMap: true });
-  await page.getByRole("link", { name: "К демо", exact: true }).click();
-  await page.waitForURL("**/#demo");
+  await page.locator("#demo").scrollIntoViewIfNeeded();
   await enterAssistant(page);
   await page.getByRole("button", { name: "Вернуться к разговору" }).click();
   let release;
@@ -1202,6 +1200,11 @@ async function checkParkRelocation(t, confirmation) {
   assert.match(await advice.innerText(), /Дорога — \d+ мин/);
   await speech;
   assert.equal(await button("Отменить маршрут").count(), 0);
+  // A new smart offer can arrive as soon as the route starts and obscure the map.
+  const smartOffer = page.getByRole("dialog", { name: "Новый заказ", exact: true });
+  await page.addLocatorHandler(smartOffer, async dialog => {
+    await dialog.getByRole("button", { name: "Пропустить", exact: true }).click();
+  });
   if (confirmation === "Поехать") {
     const tracePath = process.env.VOICE_QA_RELOCATION_TRACE;
     const responses = [];
