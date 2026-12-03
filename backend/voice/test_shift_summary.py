@@ -105,7 +105,7 @@ class ShiftSummaryTests(TestCase):
               patch("voice.shift_summary.archived_idle", return_value=1800)):
             opened = self.client.post("/api/demo/replay/").json()
             response = self.client.post("/api/voice/answer/", {
-                "transcript": "Подведи итоги смены",
+                "transcript": "Подведи итоги архивной смены",
                 "demo": {"session": opened["session"], "request_id": str(uuid4()),
                          "revision": opened["state"]["revision"], "driver_id": 1126},
             }, content_type="application/json").json()

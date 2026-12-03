@@ -13,6 +13,7 @@ from django.db import connection, DatabaseError, transaction
 from rest_framework.exceptions import APIException
 
 from .history import HistoryUnavailable, replay_frames
+from .archive_cache import archive_window_cache
 from .demand import DATA_DIR
 from .demo_ride import ORDERS
 from . import order_scoring, work_area
@@ -69,7 +70,7 @@ def replay_order(row):
     }
 
 
-@lru_cache(maxsize=2)
+@archive_window_cache(max_windows=4, max_bytes=4 * 1024 * 1024)
 def archive_slice(shift_id, start_text, end_text):
     start, end = instant(start_text), instant(end_text)
     try:
@@ -78,8 +79,8 @@ def archive_slice(shift_id, start_text, end_text):
         raise ArchiveUnavailable("Не удалось прочитать снимки ленты. Попробуйте ещё раз.") from exc
     rows = archive_rows("""
         SELECT sent_ts, order_id, pickup_m, price FROM drivee_data.smart_notifications
-        WHERE shift_id = %s AND sent_ts >= %s AND sent_ts < %s ORDER BY sent_ts, order_id
-    """, [shift_id, start, end])
+        WHERE shift_id = %s AND sent_ts > %s AND sent_ts < %s ORDER BY sent_ts, order_id
+    """, [shift_id, start - timedelta(seconds=NOTIFICATION_LIFETIME), end])
     notices = [((row["sent_ts"] - start).total_seconds(), str(row["order_id"]), row["pickup_m"], row["price"]) for row in rows]
     frames = [(stamp, pairs) for stamp, pairs, _ in snapshots]
     ids = {int(key) for _, pairs in frames for key, _ in pairs}

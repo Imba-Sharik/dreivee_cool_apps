@@ -97,7 +97,9 @@ def answer(state, now, metadata=None, idle=None):
         fares = state.get("completed_fares", {})
         earnings, rides = sum(fares.values()), len(fares)
         incomplete = state.get("income_history_incomplete") or ("completed_fares" not in state and state.get("ratings"))
-        scope = "По учтённым поездкам демосмены" if incomplete else "За демосмену"
+        scope = "По учтённым поездкам демосмены" if incomplete else (
+            "За текущий фрагмент" if state.get("replay", {}).get("shift_id") else "За демосмену"
+        )
         timing = state["shift_timing"]
         stamp = demo_clock(state, state.get("shift_ended_at", now))
         elapsed = max(0, stamp - timing["since"])

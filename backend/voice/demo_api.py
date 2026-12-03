@@ -464,7 +464,9 @@ def proactive_recommendation(request):
                          "answer": f"{reason}. Можно предложить {price} {rubles}. Предложить?"})
 
 
-def report_shift(state, now):
+def report_shift(state, now, *, archive=False):
+    if not archive:
+        return shift_summary.answer(state, now)
     shift = state.get("replay", {})
     metadata = idle = None
     if shift.get("shift_id") and not shift.get("final_session"):
@@ -479,6 +481,8 @@ def report_shift(state, now):
                     idle = shift_summary.archived_idle(metadata)
             except replay.ArchiveUnavailable:
                 pass
+    if metadata is None:
+        return "Итоги архивной смены недоступны."
     return shift_summary.answer(state, now, metadata, idle)
 
 
@@ -589,8 +593,8 @@ def commit_demo(ride, context, cmd, reply, speech, transcript=None):
             if deadline:
                 ride.state.setdefault("dismissed_notices", {})[key] = deadline
             reply = "Пропустила рекомендацию."
-        elif cmd and cmd["action"] == "shift_summary":
-            reply = report_shift(ride.state, now)
+        elif cmd and cmd["action"] in ("shift_summary", "archive_shift_summary"):
+            reply = report_shift(ride.state, now, archive=cmd["action"] == "archive_shift_summary")
         elif cmd and cmd["action"] == "break_advice":
             if ride.state.get("work_state") or ride.state.get("replay_ended"):
                 reply = "Смена на паузе." if ride.state.get("work_state") == "paused" else "Смена завершена."
@@ -622,9 +626,9 @@ def commit_demo(ride, context, cmd, reply, speech, transcript=None):
                     shift_summary.track(state, now)
                     replay.refresh(state, now)
                     reply = "Смена завершена. " + report_shift(state, now)
-        elif cmd and cmd["action"] == "shift_income" and ride.state.get("replay", {}).get("shift_id"):
-            shift = ride.state["replay"]
-            if "earnings" not in shift and not shift.get("final_session"):
+        elif cmd and cmd["action"] == "archive_shift_income":
+            shift = ride.state.get("replay", {})
+            if "earnings" not in shift and shift.get("shift_id", 0) > 0:
                 # Prepared fragments and sessions opened before the archive total was saved.
                 try:
                     with transaction.atomic():
@@ -634,11 +638,9 @@ def commit_demo(ride, context, cmd, reply, speech, transcript=None):
                 if metadata is not None:
                     shift["earnings"] = metadata["earnings"]
             if "earnings" in shift:
-                reply = f'За всю смену №{shift["shift_id"]} заработок составил {shift["earnings"]} ₽.'
-            elif shift.get("archive"):
-                reply = "Итог выбранной смены сейчас недоступен."
+                reply = f'За архивную смену №{shift["shift_id"]} заработок составил {shift["earnings"]} ₽.'
             else:
-                reply = "Итог всей смены недоступен. " + apply_command(ride.state, cmd)
+                reply = "Итог архивной смены сейчас недоступен."
         elif cmd and cmd["action"].startswith("demand_"):
             reply = demand.apply(ride.state, cmd, context)
         elif cmd:

@@ -34,6 +34,8 @@ def recommendation_options(state, cmd, origin, on_route, enroute_order, destinat
     direction = cmd.get("direction") or mode.get("home_direction")
     if cmd.get("unknown_direction"):
         return {}, "Не нашла этот район на карте демо. Назови район Якутска."
+    if work_area.has_incompatible_area(state, mode, direction):
+        return {}, work_area.REPLAY_AREA_WARNING
     if cmd.get("needs_direction") and not direction and not destination_zone and not (on_route and not cmd.get("home_requested")):
         if state.get("replay", {}).get("shift_id"):
             return {}, "В какую зону искать заказы по пути?"
@@ -114,6 +116,8 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, ne
     if action == "clarify_finish":
         return "Если приехали, скажи «Заверши поездку»."
     if action == "earnings_status":
+        if work_area.has_incompatible_area(state, mode):
+            return work_area.REPLAY_AREA_WARNING
         if mode["enabled"]:
             if state.get("work_state") == "paused":
                 return "Автоотклик на паузе. Условия сохранены."
@@ -130,7 +134,11 @@ def apply_command(state, cmd, *, on_district_route=False, enroute_order=None, ne
     if action == "earnings_step":
         return earnings.advance(state, orders, cmd.get("order"), origin, destination_zone)
     if action in ("earnings_configure", "earnings_clarify", "earnings_stop"):
-        return earnings.configure(mode, cmd, (orders[key] for key in visible if key != current), origin)
+        reply = earnings.configure(mode, cmd, (orders[key] for key in visible if key != current), origin)
+        if action == "earnings_configure" and work_area.has_incompatible_area(
+                state, {**mode, **mode.get("pending_preferences", {})}):
+            return f"{reply} {work_area.REPLAY_AREA_WARNING}" if reply else work_area.REPLAY_AREA_WARNING
+        return reply
     previous_bid = existing_bid_reply(state, cmd, enroute_order)
     if previous_bid:
         return previous_bid

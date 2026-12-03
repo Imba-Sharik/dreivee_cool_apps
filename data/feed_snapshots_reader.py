@@ -126,8 +126,12 @@ class FeedSnapshots:
         self.manifest_path = self.data_dir / "manifest.json"
         self._check_manifest()
         self._index = self._open_index()
-        self.days = self._load_days()
-        self.groups_per_day = self._load_group_counts()
+        try:
+            self.days = self._load_days()
+            self.groups_per_day = self._load_group_counts()
+        except Exception:
+            self.close()
+            raise
         self.stats = {
             "strategy": None,
             "candidates": 0,

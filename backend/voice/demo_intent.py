@@ -69,14 +69,21 @@ SHIFT_INCOME = re.compile(
 )
 # Include the observed STT variants of «подведи».
 SHIFT_SUMMARY = re.compile(r"(?:(?:подведи|подведя|отведи|покажи|скажи|расскажи) )?итоги (?:этой |текущей )?смены")
+ARCHIVE_INCOME = re.compile(
+    r"(?:сколько (?:я |мы )?заработал[аи]?|(?:какой |покажи )?(?:мой )?(?:доход|заработок))"
+    r" за (?:всю )?(?:архивную|исходную) смену"
+)
+ARCHIVE_SUMMARY = re.compile(r"(?:(?:подведи|покажи|скажи|расскажи) )?итоги (?:всей )?(?:архивной|исходной) смены")
 
 
 def asks_shift_income(text):
-    return SHIFT_INCOME.fullmatch(REQUEST_PREFIX.sub("", normalize(text))) is not None
+    phrase = REQUEST_PREFIX.sub("", normalize(text))
+    return bool(SHIFT_INCOME.fullmatch(phrase) or ARCHIVE_INCOME.fullmatch(phrase))
 
 
 def asks_shift_summary(text):
-    return SHIFT_SUMMARY.fullmatch(REQUEST_PREFIX.sub("", normalize(text))) is not None
+    phrase = REQUEST_PREFIX.sub("", normalize(text))
+    return bool(SHIFT_SUMMARY.fullmatch(phrase) or ARCHIVE_SUMMARY.fullmatch(phrase))
 AMOUNT = r"(?:[0-9]{1,6}|четыреста|пятьсот(?: пятьдесят)?|шестьсот(?: двадцать| пятьдесят)?)"
 PRICE = rf"{AMOUNT}(?: руб(?:лей|ля)?)?"
 BID_HEAD = (
@@ -173,6 +180,10 @@ def local_intent(text, state):
             return mode_command
     if SHIFT_SUMMARY.fullmatch(request):
         return {"action": "shift_summary"}
+    if ARCHIVE_SUMMARY.fullmatch(request):
+        return {"action": "archive_shift_summary"}
+    if ARCHIVE_INCOME.fullmatch(request):
+        return {"action": "archive_shift_income"}
     if SHIFT_INCOME.fullmatch(request):
         return {"action": "shift_income"}
     if not state["draft"]:

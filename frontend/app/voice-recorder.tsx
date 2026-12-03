@@ -682,6 +682,8 @@ export function VoiceRecorder({ apiOrigin, replaySession, settingsLinks, startFr
                 aria-checked={free} disabled={statusPending} onClick={() => void changeWorkStatus(free ? "smart_disable" : "smart_enable")}><span>{free ? "Свободен" : "Занят"}</span></button>
               <button type="button" aria-label="Настройки" onClick={() => openDriverDrawer("settings")}><Settings size={19} aria-hidden="true" /></button>
             </header>
+            {driverTab === 0 && Boolean(ride.replay?.shift_id && (mode?.work_area || mode?.home_direction)) &&
+              <p className="phone-notice" role="status">В этой смене доступны номера зон. Снимите ограничение по району, чтобы искать заказы по номеру зоны.</p>}
             {driverTab === 0 && <div className="demo-driver-filters" role="group" aria-label="Тип заказов">
               {["Все", "Город", "Курьер"].map(label => <button key={label} type="button" aria-pressed={filter === label} onClick={() => setFilter(label)}>{label}</button>)}
             </div>}

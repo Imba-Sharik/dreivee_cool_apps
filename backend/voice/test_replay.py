@@ -38,6 +38,31 @@ def write_replay_files(folder):
 
 
 class ReplayTests(TestCase):
+    def test_named_preference_is_preserved_and_explained_in_both_csv_modes(self):
+        from .models import DemoDriverPreferences
+
+        profile = DemoDriverPreferences.objects.create(id=uuid4(), conditions={"work_area": "Сайсары"})
+        suffix = f"?preference_profile={profile.pk}"
+        home = self.client.put(f"/api/demo/feed/{uuid4()}/{suffix}").json()
+        self.assertEqual(home["state"]["earnings"]["work_area"], "Сайсары")
+        archived = self.client.post(f"/api/demo/replay/{suffix}", {"shift_id": 70736}).json()
+        with TemporaryDirectory() as folder:
+            write_replay_files(folder)
+            uploads = {file.stem: SimpleUploadedFile(file.name, file.read_bytes())
+                       for file in Path(folder).glob("*.csv")}
+            final = self.client.post(f"/api/demo/replay/final/{suffix}", uploads).json()
+        for opened in (archived, final):
+            with self.subTest(shift=opened["state"]["replay"]["shift_id"]):
+                result = self.client.post("/api/demo/command/", {
+                    "session": opened["session"], "revision": opened["state"]["revision"],
+                    "request_id": str(uuid4()), "action": "recommend",
+                }).json()
+                self.assertIn("номера зон", result["answer"])
+                self.assertNotEqual(result.get("log_details", {}).get("action"), "recommend")
+                self.assertEqual(result["state"]["earnings"]["work_area"], "Сайсары")
+        profile.refresh_from_db()
+        self.assertEqual(profile.conditions["work_area"], "Сайсары")
+
     def test_notice_clock_and_reservation_share_the_official_deadline(self):
         with TemporaryDirectory() as folder:
             write_replay_files(folder)
@@ -932,11 +957,11 @@ class ReplayVoiceCommandsTests(TestCase):
         self.assertEqual(self.state["earnings"]["offer"]["order"], "101")
 
     def test_route_without_coordinates_vs_empty_feed(self):
-        self.assertIn("координат", self.turn("Найди выгодный заказ по пути в Сайсары"))
+        self.assertIn("номера зон", self.turn("Найди выгодный заказ по пути в Сайсары"))
         self.assertIn("Заказ ", self.turn("Найди выгодный заказ"))
         self.turn("Пропусти первый")
         self.turn("Пропусти первый")
-        self.assertEqual(self.turn("Найди выгодный заказ по пути в Сайсары"), "Подходящих заказов пока нет.")
+        self.assertEqual(self.turn("Найди выгодный заказ"), "Подходящих заказов пока нет.")
 
     def test_income_sums_agreed_fares_only_after_finishing(self):
         self.assertIn(" 0 ₽", self.turn("Сколько я заработал?"))
@@ -963,7 +988,8 @@ class ReplayVoiceCommandsTests(TestCase):
 
     def test_existing_shift_uses_its_archive_total_including_zero(self):
         with patch("voice.replay.archive_shift", return_value={"earnings": 0}) as lookup, patch("voice.demo_api.reply_for_driver") as driver_history:
-            self.assertEqual(self.turn("Сколько я заработал?", driver_id=141), "За всю смену №70736 заработок составил 0 ₽.")
-            self.assertEqual(self.turn("Покажи мой заработок за выбранную смену"), "За всю смену №70736 заработок составил 0 ₽.")
+            self.assertEqual(self.turn("Сколько я заработал?", driver_id=141), "За завершённые поездки в демофрагменте — 0 ₽.")
+            lookup.assert_not_called()
+            self.assertEqual(self.turn("Покажи мой заработок за архивную смену"), "За архивную смену №70736 заработок составил 0 ₽.")
             lookup.assert_called_once_with(70736)
             driver_history.assert_not_called()
