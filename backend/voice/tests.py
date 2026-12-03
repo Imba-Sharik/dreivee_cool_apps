@@ -8,7 +8,8 @@ from uuid import uuid4
 from django.test import SimpleTestCase, TestCase
 
 from .demo_api import run_demo
-from .demo_intent import stream_reply
+from .demo_intent import first_phrase, stream_reply
+from .llm_service import parse_reply
 from .models import DemoRide
 from .views import assistant_answer
 
@@ -16,6 +17,20 @@ from .views import assistant_answer
 @patch.dict(os.environ, {"OPENAI_API_KEY": "test-key", "OPENAI_MODEL": "gpt-6-luna"})
 @patch("voice.llm_service.get_openai_client")
 class AssistantReplyTests(SimpleTestCase):
+    @patch.dict(os.environ, {"DEEPSEEK_API_KEY": "test-key"})
+    def test_deepseek_reply_accepts_prose_before_json(self, openai):
+        create = openai.return_value.responses.create
+        create.return_value.output_text = (
+            'Короткая подача экономит время.\n\n'
+            '{"text": "Меньше времени на подачу.", "tts_text": "Быстрее подъедешь."}'
+        )
+
+        self.assertEqual(assistant_answer("Почему короткая подача выгоднее?"), {
+            "answer": "Меньше времени на подачу.",
+            "tts_text": "Быстрее подъедешь.",
+            "status": "ok",
+        })
+
     def test_returns_separate_text_and_speech(self, openai):
         create = openai.return_value.responses.create
         create.return_value.output_text = json.dumps({
@@ -51,6 +66,13 @@ class AssistantReplyTests(SimpleTestCase):
 
 
 class ProgressiveReplyTests(SimpleTestCase):
+    def test_long_model_reply_is_preserved_in_chat_and_speech(self):
+        text = "На короткой подаче ты тратишь меньше времени и топлива и быстрее берёшь новый заказ."
+        reply = {"tts_text": text, "text": text}
+        output = json.dumps(reply, ensure_ascii=False)
+        self.assertEqual(parse_reply(output), reply)
+        self.assertEqual(first_phrase(output), text)
+
     def test_partial_json_is_spoken_once_before_final_response(self):
         client = Mock()
         drained = []

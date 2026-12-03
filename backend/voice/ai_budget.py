@@ -7,10 +7,10 @@ from django.db import DatabaseError, connection, transaction
 
 KINDS = ("stt", "llm", "tts", "embeddings", "warmup")
 LIVE_HOSTS = {
-    "stt": "api.groq.com",
-    "llm": "api.openai.com",
-    "tts": "api.fish.audio",
-    "embeddings": "api.openai.com",
+    "stt": ("api.groq.com",),
+    "llm": ("api.openai.com", "api.deepseek.com"),
+    "tts": ("api.fish.audio",),
+    "embeddings": ("api.openai.com",),
 }
 
 
@@ -48,7 +48,7 @@ def allowed_destination(kind, url):
     return (
         kind in LIVE_HOSTS
         and url.scheme == "https"
-        and url.host == LIVE_HOSTS[kind]
+        and url.host in LIVE_HOSTS[kind]
         and url.port in (443, None)
         and not url.userinfo
     )

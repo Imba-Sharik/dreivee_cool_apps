@@ -270,7 +270,7 @@ async def transcribe_voice(request):
 
 @extend_schema(
     operation_id="askVoiceAssistant",
-    description="Transcribe audio with Groq and generate a text answer with OpenAI.",
+    description="Transcribe audio and generate a text answer with the configured providers.",
     request={"multipart/form-data": VoiceUpload},
     responses={
         200: VoiceAssistantResponse, 400: VoiceError, 413: VoiceError, 415: VoiceError,

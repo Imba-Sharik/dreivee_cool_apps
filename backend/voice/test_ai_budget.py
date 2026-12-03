@@ -27,7 +27,8 @@ class AIRequestBudgetTests(TransactionTestCase):
         self.addCleanup(env.stop)
         return run
 
-    @patch.dict("os.environ", {"GROQ_API_KEY": "mock", "OPENAI_API_KEY": "mock", "OPENAI_MODEL": "mock",
+    @patch.dict("os.environ", {"GROQ_API_KEY": "mock", "STT_PROVIDER": "groq", "DEEPSEEK_API_KEY": "",
+                               "OPENAI_API_KEY": "mock", "OPENAI_MODEL": "mock",
                                "OPENAI_BASE_URL": "https://api.openai.com/v1", "FISH_AUDIO_API_KEY": "mock",
                                "FISH_AUDIO_API_URL": "https://api.fish.audio/v1/tts",
                                "GROQ_STT_URL": transcription.STT_URL, "GROQ_STT_MODEL_URL": transcription.MODEL_URL})
@@ -144,6 +145,46 @@ class AIRequestBudgetTests(TransactionTestCase):
         run.refresh_from_db()
         self.assertEqual(sent, ["POST"])
         self.assertEqual(run.attempts, {"llm": 1})
+
+    @patch.dict("os.environ", {"DEEPSEEK_API_KEY": "mock", "DEEPSEEK_MODEL": "deepseek-flash"})
+    def test_deepseek_client_consumes_llm_quota_before_dispatch(self):
+        run = self.opened(1)
+        sent = []
+
+        def respond(request):
+            sent.append(request.url.host)
+            return httpx.Response(200, json={"output": [
+                {"type": "message", "content": [{"type": "output_text", "text": '{"text":"mock","tts_text":"mock"}'}]},
+            ]})
+
+        make_client = httpx.Client
+        mock_httpx = SimpleNamespace(
+            Client=lambda **kwargs: make_client(transport=httpx.MockTransport(respond), **kwargs),
+            Timeout=httpx.Timeout,
+            Limits=httpx.Limits,
+        )
+        with patch.object(llm_service, "_client", None), patch.object(llm_service, "httpx", mock_httpx):
+            try:
+                self.assertEqual(llm_service.generate_answer("mock")["text"], "mock")
+                with self.assertRaises(llm_service.AssistantUnavailable) as error:
+                    llm_service.generate_answer("mock")
+                self.assertIsInstance(error.exception.__cause__.__cause__, BudgetDenied)
+            finally:
+                llm_service._client.close()
+        run.refresh_from_db()
+        self.assertEqual(sent, ["api.deepseek.com"])
+        self.assertEqual((run.used, run.attempts), (1, {"llm": 1}))
+
+    @patch.dict("os.environ", {"STT_PROVIDER": "vosk", "DRIVEE_AI_LIVE_EGRESS": "0"})
+    def test_local_vosk_has_no_transport_charge(self):
+        run = self.opened(1)
+        result = {"transcript": "local transcript"}
+        with patch.object(transcription, "transcribe_vosk", return_value=result) as vosk, \
+             patch.object(transcription.client, "send", side_effect=AssertionError("unexpected dispatch")):
+            self.assertEqual(transcription.transcribe(b"audio", "voice.webm"), result)
+        vosk.assert_called_once_with(b"audio")
+        run.refresh_from_db()
+        self.assertEqual((run.used, run.attempts), (0, {}))
 
     def test_denials_leave_budget_intact(self):
         run = self.opened(5)

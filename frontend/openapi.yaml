@@ -1152,6 +1152,8 @@ components:
           type: string
         price:
           type: integer
+        confirmed:
+          type: boolean
       required:
       - order
       - price

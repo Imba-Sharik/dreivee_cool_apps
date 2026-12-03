@@ -589,8 +589,13 @@ class ReplayTests(TestCase):
                 state = response.json()["state"]
                 self.assertEqual(state["earnings"]["offer"], {"order": "102", "price": 525})
                 self.assertEqual((state["stage"], state["order"]), ("trip", "101"))
+                step("earnings_step")
+                self.assertTrue(state["earnings"]["offer"]["confirmed"])
+                self.assertEqual((state["stage"], state["order"]), ("trip", "101"))
                 clock.return_value = 10045
                 step("finish", order="101")
+                step("earnings_step")
+                self.assertEqual((state["stage"], state["order"]), ("completed", "101"))
                 step("rate", order="101", value=5)
                 step("earnings_step")
                 self.assertEqual((state["stage"], state["order"]), ("pickup", "102"))

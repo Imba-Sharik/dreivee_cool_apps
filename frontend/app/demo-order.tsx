@@ -1014,9 +1014,10 @@ export function DriverOrders({ ride, mapVoice, startVoice, startSmartVoice, endV
   const smartDeadline = smartOrder?.noticeDeadline;
   const shownNotice = ride.shownNotice;
   useLayoutEffect(() => {
-    shownNotice.current = smartId && smartDeadline ? { id: smartId, deadline: smartDeadline } : null;
-    return () => { shownNotice.current = null; };
-  }, [shownNotice, smartId, smartDeadline]);
+    if (smartId && smartDeadline) shownNotice.current = { id: smartId, deadline: smartDeadline };
+    else if (!assistantOpen || stage !== "trip" || !smartEnabled || waitingForPassenger) shownNotice.current = null;
+  }, [shownNotice, smartId, smartDeadline, assistantOpen, stage, smartEnabled, waitingForPassenger]);
+  useLayoutEffect(() => () => { shownNotice.current = null; }, [shownNotice]);
   useEffect(() => {
     if (!refreshMessage || refreshMessage === "Обновляем заказы…") return;
     const timer = window.setTimeout(() => setRefreshMessage(""), 1800);
@@ -1128,7 +1129,11 @@ export function DriverOrders({ ride, mapVoice, startVoice, startSmartVoice, endV
       data-advice-ready={stage === "offer" && !ride.replayEnded && !ride.workState && !showDemand && !drive &&
         !assistantOpen && !panel && !smartOrder && !detailsOpen && !enRouteOpen && !chat && !prompt || undefined}
       data-feed-view={feedVisible && !drive && !showDemand || undefined} ref={setSheetContainer}>
-      {ride.onRide && <header className="ride-active-top"><button type="button" disabled={submitting}
+      {ride.onRide && <header className="ride-active-top">
+        {trip && ride.earnings?.offer && <span className="ride-next-order" role="status">
+          {ride.earnings.offer.confirmed ? "Следующий заказ подтверждён" : "Отклик отправлен. Ждём ответа пассажира"}
+        </span>}
+        <button type="button" disabled={submitting}
         onClick={() => void changePrompt("request_cancel")}>Отменить поездку</button></header>}
       <div className="ride-map-area">
         {showDemand && !drive && !ride.onRide ? <section className={shiftStyles.workingDemand} aria-label="Карта спроса и заработка">

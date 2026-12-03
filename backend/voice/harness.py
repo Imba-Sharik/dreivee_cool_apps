@@ -69,7 +69,7 @@ def run_turn(request, messages, context, observations, command_schemas=COMMAND_S
         calls = [item for item in response.output if item.type == "function_call"]
         if not calls:
             logger.debug("Assistant reply step=%d", step + 1)
-            return None, parse_reply(response.output_text)
+            return None, parse_reply(response.output_text, model=getattr(response, "model", None))
         if len(calls) != 1:
             raise AssistantUnavailable("Expected a single tool call")
         call = calls[0]
